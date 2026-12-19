@@ -128,9 +128,14 @@ class ZeusController extends ChangeNotifier {
   /// اتصال واقعاً کار می‌کند (سرویس بالا + تونل تأیید شده)
   bool get online => connected && tunnel == TunnelState.ok;
   bool get warpReady => warpOn && (warp?.isValid ?? false);
-  ServerNode? get selected => selUri == null
-      ? null
-      : nodes.cast<ServerNode?>().firstWhere((n) => n!.rawUri == selUri, orElse: () => null);
+  ServerNode? get selected {
+    final uri = selUri;
+    if (uri == null) return null;
+    for (final n in nodes) {
+      if (n.rawUri == uri) return n;
+    }
+    return null;
+  }
   int get countryCount => nodes.map((n) => n.flag).toSet().length;
   int get avgPing {
     final ok = nodes.where((n) => n.pingMs >= 0).map((n) => n.pingMs).toList();
