@@ -469,13 +469,70 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                    Text('Ping: ${sel?.pingText ?? '--'}', style: TextStyle(color: kMuted, fontSize: 12)),
+                    Text(proto, style: TextStyle(color: kMuted, fontSize: 11)),
                   ],
                 ),
               ),
               Icon(Icons.chevron_left, color: kMuted),
             ],
           ),
+        ),
+
+        // HUD زنده: پینگ / تونل / ترافیک — ضربه روی پینگ = سنجش لحظه‌ای
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _HudTile(
+                label: 'پینگ',
+                value: c.pingingUris.contains(sel?.rawUri ?? '')
+                    ? '…'
+                    : (sel?.pingText ?? (c.speedTtfbMs >= 0 ? '${c.speedTtfbMs.round()} ms' : '--')),
+                color: sel == null ? kMuted : pingColor(sel.pingMs),
+                hint: 'ضربه = تازه‌سازی',
+                onTap: sel == null
+                    ? null
+                    : () async {
+                        HapticFeedback.selectionClick();
+                        await c.pingOne(sel);
+                        if (!mounted) return;
+                        _snack('پینگ لحظه‌ای: ${sel.pingText}');
+                      },
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _HudTile(
+                label: 'تونل',
+                value: switch (c.tunnel) {
+                  TunnelState.ok => 'سالم',
+                  TunnelState.failed => 'خراب',
+                  TunnelState.checking => 'بررسی…',
+                  TunnelState.idle => '—',
+                },
+                color: col,
+                hint: 'بررسی مجدد',
+                onTap: c.connected
+                    ? () async {
+                        HapticFeedback.selectionClick();
+                        await c.recheckTunnel();
+                      }
+                    : null,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _HudTile(
+                label: 'سرعت',
+                value: c.connected
+                    ? '↓\( {_fmtRate(c.downSpeed)}  ↑ \){_fmtRate(c.upSpeed)}'
+                    : '--',
+                color: kCyan,
+                hint: 'زنده',
+                onTap: null,
+              ),
+            ),
+          ],
         ),
 
         // ✅ A1: وضعیت واقعی تونل
@@ -882,6 +939,14 @@ class _SparkPainter extends CustomPainter {
 }
 
 /// نقشهٔ نقطه‌ای تزئینی با یک مسیر درخشان (رنگ = وضعیت تونل)
+
+  String _fmtRate(int bps) {
+    if (bps <= 0) return '0';
+    if (bps < 1024) return '${bps}B';
+    if (bps < 1024 * 1024) return '${(bps / 1024).toStringAsFixed(0)}K';
+    return '${(bps / (1024 * 1024)).toStringAsFixed(1)}M';
+  }
+
 class _MapPainter extends CustomPainter {
   final ValueListenable<double> anim;
   final Color color;
@@ -926,4 +991,52 @@ class _MapPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_MapPainter o) => o.color != color;
+}
+
+
+class _HudTile extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color color;
+  final String hint;
+  final Future<void> Function()? onTap;
+  const _HudTile({
+    required this.label,
+    required this.value,
+    required this.color,
+    required this.hint,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap == null ? null : () => onTap!(),
+        borderRadius: BorderRadius.circular(14),
+        child: Ink(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: color.withValues(alpha: 0.35)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: TextStyle(color: kMuted, fontSize: 10, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 4),
+              Text(value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 2),
+              Text(hint, style: TextStyle(color: kMuted.withValues(alpha: 0.9), fontSize: 9)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
