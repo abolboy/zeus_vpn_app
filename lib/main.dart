@@ -14,7 +14,7 @@ import 'ui/cyber.dart';
 import 'ui/theme.dart';
 import 'ui/transitions.dart';
 
-const String kAppVersion = '2.10.1';
+const String kAppVersion = '2.11.0';
 
 /// رنگ نوار ناوبری سیستم با تم فعلی هماهنگ می‌شود (هنگام شروع و هر بار تعویض تم)
 void _applyChrome() {
@@ -215,28 +215,37 @@ class _ZeusShellState extends State<ZeusShell> {
     zeusActive.value = c.connected && c.tunnel == TunnelState.ok;
   }
 
-  // ───────── navigation ─────────
+  // ───────── SPA navigation (IndexedStack — صفحات زنده می‌مانند) ─────────
+  int _tab = 0; // 0 خانه | 1 سرورها | 2 اشتراک | 3 تنظیمات | 4 لاگ
+
+  void _setTab(int i) {
+    if (!mounted) return;
+    if (_tab == i) return;
+    setState(() => _tab = i);
+  }
+
+  /// صفحات فرعی (رایگان / برنامه‌ها) هنوز با route باز می‌شوند
   Future<void> _push(Widget page) async {
     if (_navigating || !mounted) return;
     _navigating = true;
-    // قفل فقط برای ضربهٔ دوبل است. قبلاً تا «بسته‌شدن» صفحهٔ جدید باز می‌ماند و ناوبری تو‌در‌تو
-    // (سرورها←اشتراک، تنظیمات←لاگ‌ها) را بی‌صدا نادیده می‌گرفت.
     Future.delayed(const Duration(milliseconds: 500), () => _navigating = false);
     await Navigator.of(context).pushZeus(page);
   }
 
-  /// فقط وقتی route‌ای غیر از خانه روی استک باشد pop می‌کند (محافظ در برابر pop دوبل/ناخواسته)
-  void _pop() {
-    final nav = Navigator.of(context);
-    if (nav.canPop()) nav.pop();
-  }
+  void _popToHome() => _setTab(0);
 
-  void _goServers() => _push(ServersPage(onBack: _pop, onGoSubs: _goSubs));
-  void _goFree() => _push(FreePage(onBack: _pop));
-  void _goSubs() => _push(SubsPage(onBack: _pop, onGoFree: _goFree));
-  void _goLogs() => _push(LogsPage(onBack: _pop));
-  void _goApps() => _push(AppsPage(onBack: _pop));
-  void _goSettings() => _push(SettingsPage(onBack: _pop, onGoLogs: _goLogs, onGoApps: _goApps));
+  void _goServers() => _setTab(1);
+  void _goSubs() => _setTab(2);
+  void _goSettings() => _setTab(3);
+  void _goLogs() => _setTab(4);
+  void _goFree() => _push(FreePage(onBack: () {
+        final nav = Navigator.of(context);
+        if (nav.canPop()) nav.pop();
+      }));
+  void _goApps() => _push(AppsPage(onBack: () {
+        final nav = Navigator.of(context);
+        if (nav.canPop()) nav.pop();
+      }));
 
   void _openMenu() => _scaffoldKey.currentState?.openDrawer();
 
@@ -288,10 +297,130 @@ class _ZeusShellState extends State<ZeusShell> {
       key: _scaffoldKey,
       backgroundColor: Colors.transparent,
       drawer: _drawer(),
-      body: HomePage(
-        onGoServers: _goServers,
-        onGoSettings: _goSettings,
-        onOpenMenu: _openMenu,
+      body: Column(
+        children: [
+          Expanded(
+            child: IndexedStack(
+              index: _tab,
+              sizing: StackFit.expand,
+              children: [
+                HomePage(
+                  onGoServers: _goServers,
+                  onGoSettings: _goSettings,
+                  onOpenMenu: _openMenu,
+                ),
+                ServersPage(onBack: _popToHome, onGoSubs: _goSubs),
+                SubsPage(onBack: _popToHome, onGoFree: _goFree),
+                SettingsPage(onBack: _popToHome, onGoLogs: _goLogs, onGoApps: _goApps),
+                LogsPage(onBack: _popToHome),
+              ],
+            ),
+          ),
+          _spaDock(),
+        ],
+      ),
+    );
+  }
+
+  /// داک پایین SPA — ناوبری تک‌صفحه‌ای حرفه‌ای
+  Widget _spaDock() {
+    final items = <(IconData, String)>[
+      (Icons.home_outlined, 'خانه'),
+      (Icons.public, 'سرورها'),
+      (Icons.link, 'اشتراک'),
+      (Icons.settings_outlined, 'تنظیمات'),
+      (Icons.article_outlined, 'لاگ'),
+    ];
+    return ListenableBuilder(
+      listenable: c,
+      builder: (_, __) {
+        return Material(
+          color: Colors.transparent,
+          child: Container(
+            decoration: BoxDecoration(
+              color: kSurface.withValues(alpha: 0.94),
+              border: Border(top: BorderSide(color: kBorder.withValues(alpha: 0.85))),
+              boxShadow: [
+                BoxShadow(color: kCyan.withValues(alpha: 0.12), blurRadius: 18, offset: const Offset(0, -2)),
+              ],
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
+                child: Row(
+                  children: [
+                    for (var i = 0; i < items.length; i++)
+                      Expanded(
+                        child: _dockItem(
+                          icon: items[i].$1,
+                          label: items[i].$2,
+                          selected: _tab == i,
+                          badge: switch (i) {
+                            1 => c.nodes.isEmpty ? null : '${c.nodes.length}',
+                            2 => c.subs.isEmpty ? null : '${c.subs.length}',
+                            4 => c.logs.isEmpty ? null : '${c.logs.length}',
+                            _ => null,
+                          },
+                          onTap: () => _setTab(i),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _dockItem({
+    required IconData icon,
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+    String? badge,
+  }) {
+    final color = selected ? kCyan : kMuted;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          color: selected ? kCyan.withValues(alpha: 0.10) : Colors.transparent,
+          border: Border.all(color: selected ? kCyan.withValues(alpha: 0.35) : Colors.transparent),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Icon(icon, size: 22, color: color),
+                if (badge != null)
+                  Positioned(
+                    left: -10,
+                    top: -6,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                      decoration: BoxDecoration(
+                        color: kGreen.withValues(alpha: 0.9),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(badge, style: const TextStyle(fontSize: 9, color: Colors.black, fontWeight: FontWeight.w700)),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(label, style: TextStyle(fontSize: 10, color: color, fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
+          ],
+        ),
       ),
     );
   }
@@ -385,7 +514,7 @@ class _ZeusShellState extends State<ZeusShell> {
                 const Divider(height: 16),
 
                 // ───── items ─────
-                _item(Icons.home_outlined, 'خانه', () => _scaffoldKey.currentState?.closeDrawer()),
+                _item(Icons.home_outlined, 'خانه', () { _scaffoldKey.currentState?.closeDrawer(); _setTab(0); }),
                 _item(Icons.public, 'سرورها', () => _fromMenu(_goServers),
                     badge: c.nodes.isEmpty ? null : '${c.nodes.length}'),
                 _item(Icons.card_giftcard, 'پروفایل‌های رایگان', () => _fromMenu(_goFree)),
