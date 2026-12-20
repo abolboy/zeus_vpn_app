@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/controller.dart';
+import '../core/version.dart';
 import '../ui/theme.dart';
 import '../warp.dart';
 
@@ -167,7 +168,8 @@ class _SettingsPageState extends State<SettingsPage> {
     if (err != null) {
       _snack(err, err: true);
     } else {
-      _snack('WARP با موفقیت ثبت شد');
+      _snack('WARP ثبت و روشن شد');
+      setState(() {});
       if (c.connected) setState(() => _dirty = true);
     }
   }
@@ -200,11 +202,18 @@ class _SettingsPageState extends State<SettingsPage> {
                         icon: Icons.cloud_outlined,
                         title: 'WARP روی سرور',
                         subtitle: c.warp?.isValid == true
-                            ? 'ثبت‌شده • ${c.warp!.addressV4}'
+                            ? (c.warpOn
+                                ? 'فعال • ${c.warp!.addressV4}'
+                                : 'ثبت‌شده ولی خاموش • ${c.warp!.addressV4}')
                             : 'ثبت نشده — اول «ثبت WARP» را بزنید',
                         value: c.warpOn,
                         onChanged: (v) async {
+                          if (v && c.warp?.isValid != true) {
+                            _snack('اول WARP را ثبت کنید', err: true);
+                            return;
+                          }
                           await c.setWarpOn(v);
+                          setState(() {});
                           if (c.connected) setState(() => _dirty = true);
                         },
                       ),
@@ -608,6 +617,59 @@ class _SettingsPageState extends State<SettingsPage> {
                         title: const Text('بازنشانی تنظیمات هسته'),
                         subtitle: const Text('همهٔ موارد PattNG به پیش‌فرض برمی‌گردند', style: TextStyle(fontSize: 11)),
                         onTap: _confirmReset,
+                      ),
+                    ],
+                  ),
+                ),
+
+
+                const SectionLabel('اپ و به‌روزرسانی'),
+                GlassCard(
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: Icon(Icons.system_update_alt, color: kGreen),
+                        title: const Text('بررسی به‌روزرسانی'),
+                        subtitle: Text(
+                          c.update == null ? 'نسخه فعلی: $kAppVersion' : 'نسخهٔ جدید آماده است',
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                        trailing: Icon(Icons.chevron_left, color: kMuted),
+                        onTap: () async {
+                          final msg = await c.checkUpdate(manual: true);
+                          if (!mounted) return;
+                          if (msg != null) _snack(msg);
+                        },
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: Icon(Icons.info_outline, color: kGreen),
+                        title: const Text('درباره ZEUS VPN'),
+                        subtitle: Text('نسخه $kAppVersion', style: const TextStyle(fontSize: 11)),
+                        trailing: Icon(Icons.chevron_left, color: kMuted),
+                        onTap: () {
+                          showDialog<void>(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                              title: const Text('ZEUS VPN'),
+                              content: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('نسخه $kAppVersion', style: TextStyle(color: kMuted)),
+                                  const SizedBox(height: 8),
+                                  const Text('هسته: Xray  •  PattNG  •  Cloudflare WARP'),
+                                  const SizedBox(height: 8),
+                                  Text('No logs. No limits. Your rules.',
+                                      style: TextStyle(color: kGreen, fontSize: 12, letterSpacing: 1)),
+                                ],
+                              ),
+                              actions: [
+                                FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('باشه')),
+                              ],
+                            ),
+                          );
+                        },
                       ),
                     ],
                   ),

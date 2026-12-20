@@ -14,8 +14,7 @@ import '../ui/theme.dart';
 class HomePage extends StatefulWidget {
   final VoidCallback onGoServers;
   final VoidCallback onGoSettings;
-  final VoidCallback onOpenMenu;
-  const HomePage({super.key, required this.onGoServers, required this.onGoSettings, required this.onOpenMenu});
+  const HomePage({super.key, required this.onGoServers, required this.onGoSettings});
   @override
   State<HomePage> createState() => _HomePageState();
 }
@@ -176,7 +175,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           backgroundColor: Colors.transparent,
           appBar: ZeusHeader(
             title: _title,
-            leading: IconButton(icon: const Icon(Icons.menu), onPressed: widget.onOpenMenu),
+            leading: const SizedBox(width: 48),
             actions: [
               Center(child: PaletteFlower(onTap: _nextTheme, onLongPress: _showPalette)),
               Padding(

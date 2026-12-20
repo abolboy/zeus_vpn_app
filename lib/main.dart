@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'core/controller.dart';
 import 'core/version.dart';
 import 'pages/apps_page.dart';
-import 'pages/free_page.dart';
 import 'pages/home_page.dart';
 import 'pages/logs_page.dart';
 import 'pages/servers_page.dart';
@@ -238,65 +237,20 @@ class _ZeusShellState extends State<ZeusShell> {
   void _goSubs() => _setTab(2);
   void _goSettings() => _setTab(3);
   void _goLogs() => _setTab(4);
-  void _goFree() => _push(FreePage(onBack: () {
-        final nav = Navigator.of(context);
-        if (nav.canPop()) nav.pop();
-      }));
   void _goApps() => _push(AppsPage(onBack: () {
         final nav = Navigator.of(context);
         if (nav.canPop()) nav.pop();
       }));
 
-  void _openMenu() => _scaffoldKey.currentState?.openDrawer();
 
-  Future<void> _checkUpdate() async {
-    final msg = await c.checkUpdate(manual: true);
-    if (!mounted || msg == null) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
-  }
 
-  void _fromMenu(VoidCallback go) {
-    // بستن drawer فقط اگر واقعاً باز است (قبلاً pop بی‌قید می‌توانست صفحه را ببندد)
-    if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
-      _scaffoldKey.currentState!.closeDrawer();
-    }
-    // بعد از بسته‌شدن drawer ناوبری کن تا دو انیمیشن متناقض هم‌زمان اجرا نشوند
-    Future.delayed(const Duration(milliseconds: 180), () {
-      if (mounted) go();
-    });
-  }
 
-  Future<void> _about() async {
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const NeonText('ZEUS VPN', size: 18),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('نسخه $kAppVersion', style: TextStyle(color: kMuted)),
-            SizedBox(height: 8),
-            Text('هسته: Xray  •  PattNG  •  Cloudflare WARP'),
-            SizedBox(height: 8),
-            Text('> matrix_hacker_edition --secure --no-logs',
-                style: TextStyle(color: kGreen, fontFamily: kMono, fontSize: 11, letterSpacing: 1)),
-            SizedBox(height: 8),
-            Text('No logs. No limits. Your rules.',
-                style: TextStyle(color: kGreen, fontSize: 12, letterSpacing: 1)),
-          ],
-        ),
-        actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('باشه'))],
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       key: _scaffoldKey,
       backgroundColor: Colors.transparent,
-      drawer: _drawer(),
       body: Column(
         children: [
           Expanded(
@@ -307,10 +261,9 @@ class _ZeusShellState extends State<ZeusShell> {
                 HomePage(
                   onGoServers: _goServers,
                   onGoSettings: _goSettings,
-                  onOpenMenu: _openMenu,
-                ),
+                                  ),
                 ServersPage(onBack: _popToHome, onGoSubs: _goSubs, embed: true),
-                SubsPage(onBack: _popToHome, onGoFree: _goFree, embed: true),
+                SubsPage(onBack: _popToHome, embed: true),
                 SettingsPage(onBack: _popToHome, onGoLogs: _goLogs, onGoApps: _goApps, embed: true),
                 LogsPage(onBack: _popToHome, embed: true),
               ],
@@ -425,130 +378,4 @@ class _ZeusShellState extends State<ZeusShell> {
     );
   }
 
-  // ───────── drawer ─────────
-  Widget _drawer() {
-    return Drawer(
-      width: 290,
-      shape: BeveledRectangleBorder(
-        borderRadius: BorderRadius.horizontal(left: Radius.circular(22)),
-        side: BorderSide(color: kBorder),
-      ),
-      child: ListenableBuilder(
-        listenable: c,
-        builder: (_, __) {
-          final sel = c.selected;
-          final Color statusColor;
-          final String statusText;
-          if (c.connected && c.tunnel == TunnelState.ok) {
-            statusColor = kGreen;
-            statusText = 'متصل';
-          } else if (c.connected && c.tunnel == TunnelState.failed) {
-            statusColor = kRed;
-            statusText = 'تونل خراب';
-          } else if (c.connected || c.connecting) {
-            statusColor = kAmber;
-            statusText = c.connecting ? 'در حال اتصال…' : 'تأیید تونل…';
-          } else {
-            statusColor = kMuted;
-            statusText = 'قطع';
-          }
-          return SafeArea(
-            child: Column(
-              children: [
-                // ───── header ─────
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 46,
-                        height: 46,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: kNeonGradient,
-                          boxShadow: neonGlow(kGreen, blur: 14, alpha: .5),
-                        ),
-                        child: const Icon(Icons.bolt, color: Colors.black, size: 28),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const NeonText('ZEUS VPN', size: 17),
-                            Row(
-                              children: [
-                                PulseDot(color: statusColor, size: 5),
-                                const SizedBox(width: 2),
-                                Text(statusText, style: TextStyle(color: statusColor, fontSize: 12)),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (sel != null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: GlassCard(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      onTap: () => _fromMenu(_goServers),
-                      child: Row(
-                        children: [
-                          Text(sel.flag, style: const TextStyle(fontSize: 20)),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(sel.displayName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                          ),
-                          Text(sel.pingText, style: TextStyle(color: pingColor(sel.pingMs), fontSize: 12)),
-                        ],
-                      ),
-                    ),
-                  ),
-                const Divider(height: 16),
-
-                // ───── items (اصلی در داک SPA؛ اینجا فقط اضافه) ─────
-                _item(Icons.card_giftcard, 'پروفایل‌های رایگان', () => _fromMenu(_goFree)),
-                _item(Icons.system_update_alt, 'بررسی به‌روزرسانی', () => _fromMenu(_checkUpdate),
-                    badge: c.update == null ? null : 'جدید'),
-                _item(Icons.info_outline, 'درباره', () => _fromMenu(_about)),
-                const Spacer(),
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      Icon(c.ready ? Icons.check_circle : Icons.error_outline,
-                          size: 14, color: c.ready ? kGreen : kRed),
-                      const SizedBox(width: 6),
-                      Text(c.ready ? 'هسته آماده' : 'هسته آماده نیست',
-                          style: TextStyle(color: c.ready ? kMuted : kRed, fontSize: 11)),
-                      const Spacer(),
-                      Text('v$kAppVersion', style: TextStyle(color: kMuted, fontSize: 11)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _item(IconData icon, String title, VoidCallback onTap, {String? badge}) {
-    return ListTile(
-      leading: Icon(icon, color: kGreen),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-      trailing: badge == null ? null : StatusBadge(badge, color: kGreen),
-      onTap: onTap,
-      dense: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-    );
-  }
 }
