@@ -308,6 +308,9 @@ class _ZeusShellState extends State<ZeusShell> {
                           label: items[i].$2,
                           selected: _tab == i,
                           badge: switch (i) {
+                            0 => c.connected
+                                ? (c.tunnel.name == 'ok' ? 'ON' : '…')
+                                : null,
                             1 => c.nodes.isEmpty ? null : '${c.nodes.length}',
                             2 => c.subs.isEmpty ? null : '${c.subs.length}',
                             4 => c.logs.isEmpty ? null : '${c.logs.length}',
