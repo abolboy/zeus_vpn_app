@@ -107,9 +107,9 @@ jobs:
           STABLE="v$VER"
           if gh release view "$STABLE" >/dev/null 2>&1; then
             gh release upload "$STABLE" dist/*.apk --clobber
-            gh release edit "$STABLE" --title "ZEUS VPN $STABLE" --notes "ZEUS VPN $STABLE"
+            gh release edit "$STABLE" --title "ZEUS VPN $STABLE" --notes "ZEUS VPN $STABLE — arm64 / armeabi / x86_64"
           else
             gh release create "$STABLE" dist/*.apk \
               --title "ZEUS VPN $STABLE" \
-              --notes "ZEUS VPN $STABLE"
+              --notes "ZEUS VPN $STABLE — arm64 / armeabi / x86_64"
           fi
