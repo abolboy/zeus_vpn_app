@@ -1,2 +1,2 @@
-// نسخهٔ نمایشی اپ
-const String kAppVersion = '2.11.1';
+// نسخهٔ نمایشی اپ — تنها منبع حقیقت برای UI/بنر آپدیت
+const String kAppVersion = '2.12.0';

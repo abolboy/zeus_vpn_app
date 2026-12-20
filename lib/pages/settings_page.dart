@@ -241,7 +241,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         const Divider(height: 1),
                         _dropdown<String>(
                           icon: Icons.router_outlined,
-                          title: 'Endpoint',
+                          title: 'آدرس Endpoint',
                           value: kWarpEndpoints.contains(c.warp!.endpoint) ? c.warp!.endpoint : kWarpEndpoints.first,
                           items: kWarpEndpoints,
                           onChanged: (v) async {
@@ -294,7 +294,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     children: [
                       _dropdown<String>(
                         icon: Icons.call_split,
-                        title: 'Fragment packets',
+                        title: 'قطعه‌بندی بسته',
                         value: _fragPackets.contains(p.frag) ? p.frag : 'none',
                         items: _fragPackets,
                         onChanged: (v) => _patt(() => p.frag = v),

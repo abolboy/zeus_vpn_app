@@ -175,7 +175,10 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           backgroundColor: Colors.transparent,
           appBar: ZeusHeader(
             title: _title,
-            leading: const SizedBox(width: 48),
+            leading: Padding(
+              padding: const EdgeInsetsDirectional.only(start: 8),
+              child: Icon(Icons.bolt_rounded, color: kCyan, size: 26),
+            ),
             actions: [
               Center(child: PaletteFlower(onTap: _nextTheme, onLongPress: _showPalette)),
               Padding(
@@ -544,7 +547,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
               child: _HudTile(
                 label: 'سرعت',
                 value: c.connected
-                    ? '↓\( {_fmtRate(c.downSpeed)}  ↑ \){_fmtRate(c.upSpeed)}'
+                    ? '↓ ${_fmtRate(c.downSpeed)}  ↑ ${_fmtRate(c.upSpeed)}'
                     : '--',
                 color: kCyan,
                 hint: 'زنده',

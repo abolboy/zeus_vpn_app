@@ -1,4 +1,4 @@
-// lib/main.dart — ورود اپ ZEUS، ناوبری و منوی کشویی
+// lib/main.dart — ورود اپ ZEUS، SPA shell + داک پایین
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -180,7 +180,6 @@ class ZeusShell extends StatefulWidget {
 
 class _ZeusShellState extends State<ZeusShell> {
   final c = ZeusController.I;
-  final _scaffoldKey = GlobalKey<ScaffoldState>();
   bool _navigating = false; // جلوگیری از push دوبل با ضربهٔ سریع
 
   @override
@@ -249,7 +248,6 @@ class _ZeusShellState extends State<ZeusShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      key: _scaffoldKey,
       backgroundColor: Colors.transparent,
       body: Column(
         children: [

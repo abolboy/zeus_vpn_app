@@ -501,6 +501,7 @@ class ZeusHeader extends StatelessWidget implements PreferredSizeWidget {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
+        automaticallyImplyLeading: false,
         leading: leading,
         actions: actions,
         title: title.isEmpty ? null : NeonText(title, size: 16),
