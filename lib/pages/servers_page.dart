@@ -11,8 +11,9 @@ import '../ui/theme.dart';
 
 class ServersPage extends StatefulWidget {
   final VoidCallback onBack;
+  final bool embed;
   final VoidCallback onGoSubs;
-  const ServersPage({super.key, required this.onBack, required this.onGoSubs});
+  const ServersPage({super.key, required this.onBack, required this.onGoSubs, this.embed = false});
   @override
   State<ServersPage> createState() => _ServersPageState();
 }
@@ -241,7 +242,7 @@ class _ServersPageState extends State<ServersPage> {
             backgroundColor: Colors.transparent,
             appBar: ZeusHeader(
               title: 'سرورها',
-              leading: IconButton(icon: const Icon(Icons.arrow_forward), onPressed: widget.onBack),
+              leading: widget.embed ? null : IconButton(icon: const Icon(Icons.arrow_forward), onPressed: widget.onBack),
               actions: [
                 IconButton(
                   tooltip: 'جستجو',
