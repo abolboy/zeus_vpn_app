@@ -499,7 +499,7 @@ class ZeusHeader extends StatelessWidget implements PreferredSizeWidget {
         automaticallyImplyLeading: false,
         leading: leading,
         actions: actions,
-        title: title.isEmpty ? null : Text(title, style: const TextStyle(color: kText, fontSize: 16, fontWeight: FontWeight.w700)),
+        title: title.isEmpty ? null : Text(title, style: TextStyle(color: kText, fontSize: 16, fontWeight: FontWeight.w700)),
       );
 }
 
