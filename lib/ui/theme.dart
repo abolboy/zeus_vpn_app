@@ -1,4 +1,4 @@
-// lib/ui/theme.dart — پالت Hacker Matrix، پس‌زمینهٔ متحرک و ویجت‌های مشترک
+// lib/ui/theme.dart — ZEUS TITAN X APEX ULTIMATE design system + shared widgets
 import 'dart:math';
 import 'dart:ui' show FontFeature, ImageFilter;
 
@@ -22,19 +22,56 @@ class ZeusPalette {
   const ZeusPalette(this.name, this.primary, this.secondary, this.deep, this.text, this.muted, this.surface, this.surface2);
 }
 
+// ZEUS TITAN X — APEX ULTIMATE design tokens
 const List<ZeusPalette> kPalettes = [
-  ZeusPalette('سبز ماتریکس', Color(0xFF00FF66), Color(0xFF00E5B0), Color(0xFF00A86B), Color(0xFFD9FFE9), Color(0xFF5F8F73),
-      Color(0xFF030B07), Color(0xFF0A1A10)),
-  ZeusPalette('نعنایی', Color(0xFF00E5B0), Color(0xFF00FF66), Color(0xFF00967A), Color(0xFFD9FFF5), Color(0xFF5F8F86),
-      Color(0xFF030B0A), Color(0xFF0A1A17)),
-  ZeusPalette('کهربایی', Color(0xFFFFC400), Color(0xFFFF9100), Color(0xFFB37F00), Color(0xFFFFF3D0), Color(0xFF8F7A4A),
-      Color(0xFF0B0803), Color(0xFF1A1405)),
-  ZeusPalette('قرمز هکری', Color(0xFFFF2E2E), Color(0xFFFF6E40), Color(0xFFA81F1F), Color(0xFFFFDADA), Color(0xFF8F5F5F),
-      Color(0xFF0B0303), Color(0xFF1A0A0A)),
+  ZeusPalette(
+    'تیتان سیان',
+    Color(0xFF20DDF5),
+    Color(0xFF55AFFF),
+    Color(0xFF8C7BFF),
+    Color(0xFFEDF4FA),
+    Color(0xFFAEBBC8),
+    Color(0xFF05080C),
+    Color(0xFF151D27),
+  ),
+  ZeusPalette(
+    'یخ الکتریک',
+    Color(0xFF55AFFF),
+    Color(0xFF20DDF5),
+    Color(0xFF8C7BFF),
+    Color(0xFFEDF4FA),
+    Color(0xFFAEBBC8),
+    Color(0xFF05080C),
+    Color(0xFF151D27),
+  ),
+  ZeusPalette(
+    'سیگنال امن',
+    Color(0xFF39E98A),
+    Color(0xFF20DDF5),
+    Color(0xFF55AFFF),
+    Color(0xFFEDF4FA),
+    Color(0xFFAEBBC8),
+    Color(0xFF05080C),
+    Color(0xFF151D27),
+  ),
+  ZeusPalette(
+    'ویولت پرمیوم',
+    Color(0xFF8C7BFF),
+    Color(0xFF55AFFF),
+    Color(0xFF20DDF5),
+    Color(0xFFEDF4FA),
+    Color(0xFFAEBBC8),
+    Color(0xFF05080C),
+    Color(0xFF151D27),
+  ),
 ];
 
-/// رنگ نمونهٔ هر تم برای نقطه‌های پالتِ دکمه (همیشه رنگ واقعی، مستقل از تم فعلی)
-const List<Color> kThemeSwatches = [Color(0xFF00FF66), Color(0xFF00E5B0), Color(0xFFFFC400), Color(0xFFFF2E2E)];
+const List<Color> kThemeSwatches = [
+  Color(0xFF20DDF5),
+  Color(0xFF55AFFF),
+  Color(0xFF39E98A),
+  Color(0xFF8C7BFF),
+];
 
 final ValueNotifier<int> zeusThemeIdx = ValueNotifier<int>(0);
 
@@ -64,12 +101,15 @@ Color get kText => zeusPalette.text;
 Color get kMuted => zeusPalette.muted;
 Color get kSurface => zeusPalette.surface;
 Color get kSurface2 => zeusPalette.surface2;
-Color get kBorder => zeusPalette.primary.withValues(alpha: .2);
-Color get kGreenDim => zeusPalette.primary.withValues(alpha: .13);
+Color get kBorder => const Color(0xFF252F3B);
+Color get kGreenDim => zeusPalette.primary.withValues(alpha: .12);
+Color get kGraphite => const Color(0xFF151D27);
+Color get kGunmetal => const Color(0xFF252F3B);
+Color get kNavy => const Color(0xFF091321);
 
-const Color kMagenta = Color(0xFFFF2E2E); // وضعیت قطع — قرمز (ثابت)
-const Color kAmber = Color(0xFFFFC400); // در حال اتصال / هشدار (ثابت)
-const Color kRed = Color(0xFFFF3131); // خطا (ثابت)
+const Color kMagenta = Color(0xFFFF4D5B); // Critical Red
+const Color kAmber = Color(0xFFFFB547); // Warning Amber
+const Color kRed = Color(0xFFFF4D5B); // Critical Red
 
 LinearGradient get kNeonGradient => LinearGradient(
       colors: [kCyan, Color.lerp(kCyan, Colors.black, .3) ?? kCyan],
@@ -77,8 +117,9 @@ LinearGradient get kNeonGradient => LinearGradient(
       end: Alignment.bottomRight,
     );
 
-List<BoxShadow> neonGlow(Color c, {double blur = 16, double alpha = .45}) => [
+List<BoxShadow> neonGlow(Color c, {double blur = 12, double alpha = .22}) => [
       BoxShadow(color: c.withValues(alpha: alpha), blurRadius: blur, spreadRadius: 0),
+      BoxShadow(color: const Color(0xFF000000).withValues(alpha: .35), blurRadius: 8, offset: const Offset(0, 2)),
     ];
 
 /// رنگ پینگ: -2 تست‌نشده، -1 timeout
