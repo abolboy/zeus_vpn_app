@@ -101,9 +101,17 @@ class CrtOverlay extends StatelessWidget {
   const CrtOverlay({super.key});
 
   @override
-  Widget build(BuildContext context) => const IgnorePointer(
-        child: RepaintBoundary(child: CustomPaint(size: Size.infinite, painter: _CrtPainter())),
-      );
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<int>(
+      valueListenable: zeusFx,
+      builder: (_, fx, __) {
+        if (fx == 0) return const SizedBox.shrink();
+        return const IgnorePointer(
+          child: RepaintBoundary(child: CustomPaint(size: Size.infinite, painter: _CrtPainter())),
+        );
+      },
+    );
+  }
 }
 
 class _CrtPainter extends CustomPainter {

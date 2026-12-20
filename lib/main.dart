@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'core/controller.dart';
+import 'core/version.dart';
 import 'pages/apps_page.dart';
 import 'pages/free_page.dart';
 import 'pages/home_page.dart';
@@ -14,7 +15,6 @@ import 'ui/cyber.dart';
 import 'ui/theme.dart';
 import 'ui/transitions.dart';
 
-const String kAppVersion = '2.11.1';
 
 /// رنگ نوار ناوبری سیستم با تم فعلی هماهنگ می‌شود (هنگام شروع و هر بار تعویض تم)
 void _applyChrome() {
@@ -513,21 +513,11 @@ class _ZeusShellState extends State<ZeusShell> {
                   ),
                 const Divider(height: 16),
 
-                // ───── items ─────
-                _item(Icons.home_outlined, 'خانه', () { _scaffoldKey.currentState?.closeDrawer(); _setTab(0); }),
-                _item(Icons.public, 'سرورها', () => _fromMenu(_goServers),
-                    badge: c.nodes.isEmpty ? null : '${c.nodes.length}'),
+                // ───── items (ناوبری اصلی = داک؛ اینجا فقط اضافه) ─────
                 _item(Icons.card_giftcard, 'پروفایل‌های رایگان', () => _fromMenu(_goFree)),
-                _item(Icons.link, 'اشتراک', () => _fromMenu(_goSubs),
-                    badge: c.subs.isEmpty ? null : '${c.subs.length}'),
-                _item(Icons.settings_outlined, 'تنظیمات', () => _fromMenu(_goSettings)),
-                _item(Icons.article_outlined, 'لاگ‌ها', () => _fromMenu(_goLogs),
-                    badge: c.logs.isEmpty ? null : '${c.logs.length}'),
-                const Divider(height: 16),
                 _item(Icons.system_update_alt, 'بررسی به‌روزرسانی', () => _fromMenu(_checkUpdate),
                     badge: c.update == null ? null : 'جدید'),
                 _item(Icons.info_outline, 'درباره', () => _fromMenu(_about)),
-
                 const Spacer(),
                 Padding(
                   padding: const EdgeInsets.all(16),

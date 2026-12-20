@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/controller.dart';
-import '../main.dart' show kAppVersion;
+import '../core/version.dart';
 import '../ui/cyber.dart';
 import '../ui/theme.dart';
 
