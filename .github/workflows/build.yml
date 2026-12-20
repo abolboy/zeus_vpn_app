@@ -104,7 +104,7 @@ jobs:
         run: |
           set -euo pipefail
           VER=$(grep '^version:' pubspec.yaml | sed -E 's/^version:[[:space:]]*//; s/\+.*//')
-          BUILD_TAG="build-\( {{ github.run_number }}- \){{ github.run_attempt }}"
+          BUILD_TAG="build-${{ github.run_number }}-${{ github.run_attempt }}"
           gh release create "$BUILD_TAG" dist/*.apk \
             --title "ZEUS VPN v${VER} (Build ${{ github.run_number }})" \
             --generate-notes
