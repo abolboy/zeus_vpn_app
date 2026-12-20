@@ -14,7 +14,7 @@ import 'ui/cyber.dart';
 import 'ui/theme.dart';
 import 'ui/transitions.dart';
 
-const String kAppVersion = '2.11.0';
+const String kAppVersion = '2.11.1';
 
 /// رنگ نوار ناوبری سیستم با تم فعلی هماهنگ می‌شود (هنگام شروع و هر بار تعویض تم)
 void _applyChrome() {
@@ -309,10 +309,10 @@ class _ZeusShellState extends State<ZeusShell> {
                   onGoSettings: _goSettings,
                   onOpenMenu: _openMenu,
                 ),
-                ServersPage(onBack: _popToHome, onGoSubs: _goSubs),
-                SubsPage(onBack: _popToHome, onGoFree: _goFree),
-                SettingsPage(onBack: _popToHome, onGoLogs: _goLogs, onGoApps: _goApps),
-                LogsPage(onBack: _popToHome),
+                ServersPage(onBack: _popToHome, onGoSubs: _goSubs, embed: true),
+                SubsPage(onBack: _popToHome, onGoFree: _goFree, embed: true),
+                SettingsPage(onBack: _popToHome, onGoLogs: _goLogs, onGoApps: _goApps, embed: true),
+                LogsPage(onBack: _popToHome, embed: true),
               ],
             ),
           ),
