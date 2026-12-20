@@ -513,7 +513,7 @@ class _ZeusShellState extends State<ZeusShell> {
                   ),
                 const Divider(height: 16),
 
-                // ───── items (ناوبری اصلی = داک؛ اینجا فقط اضافه) ─────
+                // ───── items (اصلی در داک SPA؛ اینجا فقط اضافه) ─────
                 _item(Icons.card_giftcard, 'پروفایل‌های رایگان', () => _fromMenu(_goFree)),
                 _item(Icons.system_update_alt, 'بررسی به‌روزرسانی', () => _fromMenu(_checkUpdate),
                     badge: c.update == null ? null : 'جدید'),
