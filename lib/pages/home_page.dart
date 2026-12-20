@@ -403,10 +403,10 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         padding: EdgeInsets.only(top: 6),
         child: Column(
           children: [
-            GlitchText('ZEUS VPN', size: 38, fontStyle: FontStyle.italic),
+            NeonText('ZEUS VPN', size: 34),
             SizedBox(height: 6),
             Text(
-              'NO LOGS  //  NO LIMITS  //  YOUR RULES',
+              'ZEUS NETWORK  //  VPN CLIENT',
               style: TextStyle(color: kMuted, fontFamily: kMono, fontSize: 10, letterSpacing: 2),
             ),
           ],

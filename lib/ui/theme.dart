@@ -1,4 +1,4 @@
-// lib/ui/theme.dart — پالت Hacker Matrix، پس‌زمینهٔ متحرک و ویجت‌های مشترک
+// lib/ui/theme.dart — Premium Tactical design system, ambient background and shared widgets
 import 'dart:math';
 import 'dart:ui' show FontFeature, ImageFilter;
 
@@ -23,8 +23,8 @@ class ZeusPalette {
 }
 
 const List<ZeusPalette> kPalettes = [
-  ZeusPalette('سبز ماتریکس', Color(0xFF00FF66), Color(0xFF00E5B0), Color(0xFF00A86B), Color(0xFFD9FFE9), Color(0xFF5F8F73),
-      Color(0xFF030B07), Color(0xFF0A1A10)),
+  ZeusPalette('Obsidian', Color(0xFF63E6D0), Color(0xFF79B8FF), Color(0xFF5368C8), Color(0xFFEAF2FF), Color(0xFF8997AD),
+      Color(0xFF080D17), Color(0xFF111A28)),
   ZeusPalette('نعنایی', Color(0xFF00E5B0), Color(0xFF00FF66), Color(0xFF00967A), Color(0xFFD9FFF5), Color(0xFF5F8F86),
       Color(0xFF030B0A), Color(0xFF0A1A17)),
   ZeusPalette('کهربایی', Color(0xFFFFC400), Color(0xFFFF9100), Color(0xFFB37F00), Color(0xFFFFF3D0), Color(0xFF8F7A4A),
@@ -219,82 +219,53 @@ class _BgPainter extends CustomPainter {
   final Color accent;
   _BgPainter(this.clock, this.accent) : super(repaint: clock);
 
-  static double _h(int a, int b) {
-    final v = sin(a * 127.1 + b * 311.7) * 43758.5453;
-    return (v - v.floorToDouble()).abs();
-  }
-
   @override
-  void paint(Canvas canvas, Size s) {
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final grid = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .65
+      ..color = accent.withValues(alpha: .035);
+    const step = 44.0;
+    for (double x = 0; x <= size.width; x += step) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
+    }
+    for (double y = 0; y <= size.height; y += step) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
+    }
+
     final t = clock.value;
+    final glowY = (t * 10) % (size.height + 180) - 90;
+    final glowRect = Rect.fromLTWH(0, glowY, size.width, 110);
+    canvas.drawRect(
+      glowRect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Colors.transparent, accent.withValues(alpha: .018), Colors.transparent],
+        ).createShader(glowRect),
+    );
 
-    // گرید پرسپکتیو
-    final hz = s.height * .62;
-    final cx = s.width / 2;
-    final gp = Paint()..strokeWidth = 1;
-    gp.color = accent.withValues(alpha: .10);
-    for (var i = -8; i <= 8; i++) {
-      canvas.drawLine(Offset(cx, hz), Offset(cx + i * s.width * .22, s.height), gp);
+    final marker = Paint()..color = accent.withValues(alpha: .10);
+    for (var i = 0; i < 18; i++) {
+      final x = (i * 73.0 + 29) % max(1.0, size.width);
+      final y = (i * 127.0 + 41) % max(1.0, size.height);
+      canvas.drawCircle(Offset(x, y), 1.1, marker);
     }
-    final move = (t * .22) % 1.0;
-    for (var k = 0; k < 9; k++) {
-      final p = (k + move) / 9;
-      final y = hz + (s.height - hz) * p * p;
-      gp.color = accent.withValues(alpha: .04 + .14 * p);
-      canvas.drawLine(Offset(0, y), Offset(s.width, y), gp);
-    }
-    gp
-      ..strokeWidth = 2
-      ..color = accent.withValues(alpha: .30);
-    canvas.drawLine(Offset(0, hz), Offset(s.width, hz), gp);
-
-    // بارش دادهٔ دیجیتال
-    const cell = 12.0;
-    final cols = (s.width / 16).floor();
-    final bar = Paint();
-    for (var c = 0; c < cols; c++) {
-      if (_h(c, 1) < .22) continue;
-      final speed = .45 + _h(c, 2) * 1.0;
-      final len = 7 + (_h(c, 3) * 12).floor();
-      final span = s.height / cell + len + 4;
-      final head = (t * speed * 5 + _h(c, 4) * span) % span - len;
-      final x = c * 16.0 + 3;
-      for (var j = 0; j < len; j++) {
-        final row = head - j;
-        final y = row * cell;
-        if (y < -cell || y > s.height) continue;
-        final w = 3 + _h(c, row.floor()) * 7;
-        if (j == 0) {
-          bar.color = Colors.white.withValues(alpha: .55);
-        } else {
-          bar.color = accent.withValues(alpha: .30 * (1 - j / len));
-        }
-        canvas.drawRect(Rect.fromLTWH(x, y, w, 3), bar);
-      }
-    }
-
-    // پرتو اسکن (چند نوار هم‌پوشان به‌جای shader)
-    final sy = ((t * .18) % 1.0) * (s.height + 160) - 80;
-    final beam = Paint();
-    for (var k = -2; k <= 2; k++) {
-      beam.color = accent.withValues(alpha: .012 + .03 * (3 - k.abs()) / 3);
-      canvas.drawRect(Rect.fromLTWH(0, sy + k * 14, s.width, 14), beam);
-    }
-
-    // گلیچ لحظه‌ای
-    final cyc = t / 6.5;
-    final ph = cyc - cyc.floorToDouble();
-    if (ph > .97) {
-      final n = cyc.floor();
-      final gy = _h(n, 9) * s.height;
-      final off = (_h(n, 8) - .5) * 24;
-      canvas.drawRect(Rect.fromLTWH(off, gy, s.width, 6 + _h(n, 7) * 14), Paint()..color = kMagenta.withValues(alpha: .10));
-      canvas.drawRect(Rect.fromLTWH(-off, gy + 4, s.width, 3), Paint()..color = kCyan.withValues(alpha: .10));
-    }
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = RadialGradient(
+          radius: 1.25,
+          colors: [Colors.transparent, kSurface.withValues(alpha: .20)],
+          stops: const [.68, 1],
+        ).createShader(rect),
+    );
   }
 
   @override
-  bool shouldRepaint(_BgPainter o) => o.accent != accent;
+  bool shouldRepaint(_BgPainter old) => old.accent != accent;
 }
 
 // ───────────── وضعیت سراسری افکت‌ها ─────────────
@@ -453,7 +424,7 @@ class GlassCard extends StatelessWidget {
   final EdgeInsetsGeometry margin;
   final Color? borderColor;
   final bool glow;
-  final bool hud; // براکت‌های گوشه برای کارت‌های مهم
+  final bool hud;
   final VoidCallback? onTap;
   final double radius;
   const GlassCard({
@@ -465,24 +436,48 @@ class GlassCard extends StatelessWidget {
     this.glow = false,
     this.hud = false,
     this.onTap,
-    this.radius = 16,
+    this.radius = 18,
   });
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: margin,
-        child: CyberBox(
-          color: borderColor ?? kBorder,
-          fill: kSurface2.withValues(alpha: .86),
-          cut: min(16.0, max(6.0, radius * .8)),
-          glow: glow,
-          blur: false, // بلور روی پس‌زمینهٔ متحرک هر فریم دوباره محاسبه می‌شد (سنگین‌ترین بخش)
-          brackets: hud || glow,
+  Widget build(BuildContext context) {
+    final r = BorderRadius.circular(radius);
+    final stroke = borderColor ?? (hud ? kCyan.withValues(alpha: .28) : kBorder);
+    return Padding(
+      padding: margin,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: r,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
           onTap: onTap,
-          padding: padding,
-          child: child,
+          borderRadius: r,
+          splashColor: kCyan.withValues(alpha: .08),
+          highlightColor: kCyan.withValues(alpha: .035),
+          child: Ink(
+            decoration: BoxDecoration(
+              borderRadius: r,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [kSurface2.withValues(alpha: .97), kSurface.withValues(alpha: .94)],
+              ),
+              border: Border.all(color: stroke, width: 1),
+              boxShadow: [
+                if (glow || hud)
+                  BoxShadow(
+                    color: stroke.withValues(alpha: .10),
+                    blurRadius: 16,
+                    spreadRadius: -5,
+                  ),
+              ],
+            ),
+            child: Padding(padding: padding, child: child),
+          ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 // ───────────────────────── هدر ─────────────────────────
@@ -504,7 +499,7 @@ class ZeusHeader extends StatelessWidget implements PreferredSizeWidget {
         automaticallyImplyLeading: false,
         leading: leading,
         actions: actions,
-        title: title.isEmpty ? null : NeonText(title, size: 16),
+        title: title.isEmpty ? null : Text(title, style: TextStyle(color: kText, fontSize: 16, fontWeight: FontWeight.w700)),
       );
 }
 
@@ -523,7 +518,7 @@ class SectionLabel extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
       child: Row(
         children: [
-          Text('▸', style: TextStyle(color: color, fontSize: 13, shadows: [Shadow(color: color, blurRadius: 8)])),
+          Container(width: 5, height: 5, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
           const SizedBox(width: 6),
           if (icon != null) ...[
             Icon(icon, size: 14, color: color),
@@ -575,10 +570,7 @@ class NeonText extends StatelessWidget {
         // letterSpacing اتصال حروف فارسی را می‌شکند
         letterSpacing: ascii ? 2 : 0,
         color: kText,
-        shadows: [
-          Shadow(color: color, blurRadius: 10),
-          Shadow(color: color.withValues(alpha: .6), blurRadius: 22),
-        ],
+        shadows: [Shadow(color: color.withValues(alpha: .16), blurRadius: 8)],
       ),
     );
   }
@@ -743,7 +735,6 @@ class StatBox extends StatelessWidget {
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
                     fontFeatures: const [FontFeature.tabularFigures()],
-                    shadows: [Shadow(color: color.withValues(alpha: .7), blurRadius: 8)],
                   )),
               const SizedBox(height: 2),
               Text(label, style: TextStyle(color: kMuted, fontSize: 10.5)),
