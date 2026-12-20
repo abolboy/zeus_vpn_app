@@ -157,10 +157,109 @@ def patch_icons() -> None:
     print(f"icons copied: {count} files")
 
 
+
+
+MAIN_ACTIVITY_MARK = "ZEUS: stats-notification-channel"
+
+
+def patch_main_activity() -> None:
+    """Rewrite MainActivity.kt so Flutter can update the VPN notification with live speeds."""
+    roots = [
+        os.path.join("android", "app", "src", "main", "kotlin"),
+        os.path.join("android", "app", "src", "main", "java"),
+    ]
+    targets = []
+    for root_dir in roots:
+        if not os.path.isdir(root_dir):
+            continue
+        for dirpath, _dirs, files in os.walk(root_dir):
+            for name in files:
+                if name in ("MainActivity.kt", "MainActivity.java"):
+                    targets.append(os.path.join(dirpath, name))
+    if not targets:
+        print("main activity: not found")
+        return
+    for path in targets:
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        if MAIN_ACTIVITY_MARK in text:
+            print("main activity: already patched", path)
+            continue
+        if not path.endswith(".kt"):
+            print("main activity: skip non-kt", path)
+            continue
+        pkg = "ir.zeus.zeus_vpn"
+        for line in text.splitlines():
+            if line.startswith("package "):
+                pkg = line.replace("package ", "").replace(";", "").strip()
+                break
+        content = (
+            "package " + pkg + "\n\n"
+            "// ZEUS: stats-notification-channel\n"
+            "import android.app.NotificationChannel\n"
+            "import android.app.NotificationManager\n"
+            "import android.os.Build\n"
+            "import androidx.core.app.NotificationCompat\n"
+            "import io.flutter.embedding.android.FlutterActivity\n"
+            "import io.flutter.embedding.engine.FlutterEngine\n"
+            "import io.flutter.plugin.common.MethodChannel\n\n"
+            "class MainActivity : FlutterActivity() {\n"
+            "    private val channelName = \"zeus.vpn/stats_notification\"\n"
+            "    private val notifId = 1\n"
+            "    private val channelId = \"A_FLUTTER_V2RAY_SERVICE_CH_ID\"\n\n"
+            "    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {\n"
+            "        super.configureFlutterEngine(flutterEngine)\n"
+            "        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)\n"
+            "            .setMethodCallHandler { call, result ->\n"
+            "                when (call.method) {\n"
+            "                    \"update\" -> {\n"
+            "                        val title = call.argument<String>(\"title\") ?: \"ZEUS VPN\"\n"
+            "                        val body = call.argument<String>(\"body\") ?: \"\"\n"
+            "                        try {\n"
+            "                            updateStatsNotification(title, body)\n"
+            "                            result.success(null)\n"
+            "                        } catch (e: Exception) {\n"
+            "                            result.error(\"notif\", e.message, null)\n"
+            "                        }\n"
+            "                    }\n"
+            "                    \"clear\" -> result.success(null)\n"
+            "                    else -> result.notImplemented()\n"
+            "                }\n"
+            "            }\n"
+            "    }\n\n"
+            "    private fun updateStatsNotification(title: String, body: String) {\n"
+            "        val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager\n"
+            "        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {\n"
+            "            val ch = NotificationChannel(channelId, \"ZEUS VPN\", NotificationManager.IMPORTANCE_LOW)\n"
+            "            ch.setShowBadge(false)\n"
+            "            nm.createNotificationChannel(ch)\n"
+            "        }\n"
+            "        val icon = applicationInfo.icon\n"
+            "        val notif = NotificationCompat.Builder(this, channelId)\n"
+            "            .setContentTitle(title)\n"
+            "            .setContentText(body)\n"
+            "            .setStyle(NotificationCompat.BigTextStyle().bigText(body))\n"
+            "            .setSmallIcon(if (icon != 0) icon else android.R.drawable.stat_sys_download)\n"
+            "            .setOngoing(true)\n"
+            "            .setOnlyAlertOnce(true)\n"
+            "            .setSilent(true)\n"
+            "            .setPriority(NotificationCompat.PRIORITY_LOW)\n"
+            "            .setCategory(NotificationCompat.CATEGORY_SERVICE)\n"
+            "            .build()\n"
+            "        nm.notify(notifId, notif)\n"
+            "    }\n"
+            "}\n"
+        )
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(content)
+        print("main activity: written", path)
+
+
 if __name__ == "__main__":
     patch_manifest()
     patch_gradle()
     patch_props()
     patch_icons()
     patch_lint()
+    patch_main_activity()
     print("ALL PATCHES DONE")
