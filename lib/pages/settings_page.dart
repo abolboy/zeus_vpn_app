@@ -610,7 +610,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         subtitle: Text(
                           s.bypassApps.isEmpty
                               ? (s.autoBypassIranApps ? 'لیست خودکار ایرانی + انتخاب دستی' : 'همهٔ برنامه‌ها از VPN عبور می‌کنند')
-                              : '\( {s.bypassApps.length} برنامه دستی \){s.autoBypassIranApps ? ' + ایرانی' : ''}',
+                              : '${s.bypassApps.length} برنامه دستی${s.autoBypassIranApps ? ' + ایرانی' : ''}',
                           style: const TextStyle(fontSize: 11),
                         ),
                         trailing: Icon(Icons.chevron_left, color: kMuted),
