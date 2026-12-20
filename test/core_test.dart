@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zeus_vpn/core/clash_import.dart';
 import 'package:zeus_vpn/core/models.dart';
+import 'package:zeus_vpn/core/version.dart';
 import 'package:zeus_vpn/core/iran_apps.dart';
 import 'package:zeus_vpn/warp.dart';
 
@@ -291,4 +292,10 @@ proxies:
       expect(t.autoBypassIranApps, false);
     });
   });
+  group('app version', () {
+    test('kAppVersion is semver', () {
+      expect(RegExp(r'^\d+\.\d+\.\d+$').hasMatch(kAppVersion), isTrue);
+    });
+  });
+
 }
