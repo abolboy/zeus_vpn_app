@@ -279,8 +279,6 @@ proxies:
       expect(looksLikeClash('vless://u@h.example:443#A'), isFalse);
     });
   });
-}
-
 
   group('split tunnel iran apps', () {
     test('catalog non-empty unique', () {
@@ -293,3 +291,4 @@ proxies:
       expect(t.autoBypassIranApps, false);
     });
   });
+}
