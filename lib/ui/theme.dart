@@ -499,7 +499,7 @@ class ZeusHeader extends StatelessWidget implements PreferredSizeWidget {
         automaticallyImplyLeading: false,
         leading: leading,
         actions: actions,
-        title: title.isEmpty ? null : NeonText(title, size: 16),
+        title: title.isEmpty ? null : Text(title, style: const TextStyle(color: kText, fontSize: 16, fontWeight: FontWeight.w700)),
       );
 }
 
@@ -518,7 +518,7 @@ class SectionLabel extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
       child: Row(
         children: [
-          Text('▸', style: TextStyle(color: color, fontSize: 13, shadows: [Shadow(color: color, blurRadius: 8)])),
+          Container(width: 5, height: 5, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
           const SizedBox(width: 6),
           if (icon != null) ...[
             Icon(icon, size: 14, color: color),
@@ -570,10 +570,7 @@ class NeonText extends StatelessWidget {
         // letterSpacing اتصال حروف فارسی را می‌شکند
         letterSpacing: ascii ? 2 : 0,
         color: kText,
-        shadows: [
-          Shadow(color: color, blurRadius: 10),
-          Shadow(color: color.withValues(alpha: .6), blurRadius: 22),
-        ],
+        shadows: [Shadow(color: color.withValues(alpha: .16), blurRadius: 8)],
       ),
     );
   }
@@ -738,7 +735,7 @@ class StatBox extends StatelessWidget {
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
                     fontFeatures: const [FontFeature.tabularFigures()],
-                    shadows: [Shadow(color: color.withValues(alpha: .7), blurRadius: 8)],
+                    
                   )),
               const SizedBox(height: 2),
               Text(label, style: TextStyle(color: kMuted, fontSize: 10.5)),
