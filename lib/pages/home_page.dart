@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/controller.dart';
+import '../main.dart' show kAppVersion;
 import '../ui/cyber.dart';
 import '../ui/theme.dart';
 
@@ -275,9 +276,28 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   /// بنر نسخهٔ جدید (از GitHub Releases)
   bool _updateHidden = false;
 
+  int _cmpVer(String a, String b) {
+    List<int> p(String s) {
+      final parts = s.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+      while (parts.length < 3) {
+        parts.add(0);
+      }
+      return parts.take(3).toList();
+    }
+    final pa = p(a), pb = p(b);
+    for (var i = 0; i < 3; i++) {
+      if (pa[i] != pb[i]) return pa[i].compareTo(pb[i]);
+    }
+    return 0;
+  }
+
   Widget _updateBanner() {
     final u = c.update;
     if (u == null || _updateHidden) return const SizedBox.shrink();
+    // اگر لیبل نسخه روی Release قدیمی‌تر/مساوی اپ فعلی است، بنر گمراه‌کننده نشان نده
+    if (u.version.isNotEmpty && _cmpVer(u.version, kAppVersion) <= 0) {
+      return const SizedBox.shrink();
+    }
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: GlassCard(
