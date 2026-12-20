@@ -8,8 +8,9 @@ import '../ui/theme.dart';
 
 class SubsPage extends StatefulWidget {
   final VoidCallback onBack;
+  final bool embed;
   final VoidCallback? onGoFree;
-  const SubsPage({super.key, required this.onBack, this.onGoFree});
+  const SubsPage({super.key, required this.onBack, this.onGoFree, this.embed = false});
   @override
   State<SubsPage> createState() => _SubsPageState();
 }
@@ -127,7 +128,7 @@ class _SubsPageState extends State<SubsPage> {
             backgroundColor: Colors.transparent,
             appBar: ZeusHeader(
               title: 'اشتراک',
-              leading: IconButton(icon: const Icon(Icons.arrow_forward), onPressed: widget.onBack),
+              leading: widget.embed ? null : IconButton(icon: const Icon(Icons.arrow_forward), onPressed: widget.onBack),
             ),
             body: ListView(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
