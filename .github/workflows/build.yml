@@ -103,8 +103,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          TAG="build-${{ github.run_number }}-${{ github.run_attempt }}"
           VER=$(grep '^version:' pubspec.yaml | sed -E 's/^version:[[:space:]]*//; s/\+.*//')
-          gh release create "$TAG" dist/*.apk \
+          BUILD_TAG="build-\( {{ github.run_number }}- \){{ github.run_attempt }}"
+          gh release create "$BUILD_TAG" dist/*.apk \
             --title "ZEUS VPN v${VER} (Build ${{ github.run_number }})" \
             --generate-notes
+
+          STABLE="v${VER}"
+          if gh release view "$STABLE" >/dev/null 2>&1; then
+            gh release upload "$STABLE" dist/*.apk --clobber
+            gh release edit "$STABLE" --title "ZEUS VPN ${STABLE}" --notes "Stable APKs for ${STABLE} (updated by build ${{ github.run_number }})."
+          else
+            gh release create "$STABLE" dist/*.apk \
+              --title "ZEUS VPN ${STABLE}" \
+              --notes "Stable APKs for ${STABLE} (build ${{ github.run_number }})."
+          fi
