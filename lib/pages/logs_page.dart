@@ -8,7 +8,8 @@ import '../ui/theme.dart';
 
 class LogsPage extends StatefulWidget {
   final VoidCallback onBack;
-  const LogsPage({super.key, required this.onBack});
+  final bool embed;
+  const LogsPage({super.key, required this.onBack, this.embed = false});
   @override
   State<LogsPage> createState() => _LogsPageState();
 }
@@ -110,7 +111,7 @@ class _LogsPageState extends State<LogsPage> {
             backgroundColor: Colors.transparent,
             appBar: ZeusHeader(
               title: 'لاگ‌ها',
-              leading: IconButton(icon: const Icon(Icons.arrow_forward), onPressed: widget.onBack),
+              leading: widget.embed ? null : IconButton(icon: const Icon(Icons.arrow_forward), onPressed: widget.onBack),
               actions: [
                 IconButton(tooltip: 'کپی همه', icon: const Icon(Icons.copy_all), onPressed: _copyAll),
                 IconButton(
