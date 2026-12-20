@@ -8,9 +8,10 @@ import '../warp.dart';
 
 class SettingsPage extends StatefulWidget {
   final VoidCallback onBack;
+  final bool embed;
   final VoidCallback onGoLogs;
   final VoidCallback onGoApps;
-  const SettingsPage({super.key, required this.onBack, required this.onGoLogs, required this.onGoApps});
+  const SettingsPage({super.key, required this.onBack, required this.onGoLogs, required this.onGoApps, this.embed = false});
   @override
   State<SettingsPage> createState() => _SettingsPageState();
 }
@@ -183,7 +184,7 @@ class _SettingsPageState extends State<SettingsPage> {
             backgroundColor: Colors.transparent,
             appBar: ZeusHeader(
               title: 'تنظیمات',
-              leading: IconButton(icon: const Icon(Icons.arrow_forward), onPressed: widget.onBack),
+              leading: widget.embed ? null : IconButton(icon: const Icon(Icons.arrow_forward), onPressed: widget.onBack),
             ),
             body: ListView(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
