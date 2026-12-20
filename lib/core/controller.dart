@@ -7,6 +7,7 @@ import 'dart:math';
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_v2ray_client/flutter_v2ray.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -50,6 +51,8 @@ class ZeusController extends ChangeNotifier {
 
   // ───────── deps ─────────
   late final V2ray _v2ray = V2ray(onStatusChanged: _onStatus);
+  static const MethodChannel _statsNotif = MethodChannel('zeus.vpn/stats_notification');
+  DateTime? _lastNotifPush;
   final Dio _dio = Dio(BaseOptions(
     connectTimeout: const Duration(seconds: 10),
     receiveTimeout: const Duration(seconds: 30),
@@ -296,6 +299,31 @@ class ZeusController extends ChangeNotifier {
       logs.reversed.map((l) => '[${l.timeText}] [${l.levelText}] [${l.kind.name}] ${l.text}').join('\n');
 
   // ───────── status from core ─────────
+
+  String _fmtNotifBps(int bps) {
+    if (bps < 1024) return '$bps B/s';
+    if (bps < 1024 * 1024) return '${(bps / 1024).toStringAsFixed(0)} KB/s';
+    return '${(bps / (1024 * 1024)).toStringAsFixed(1)} MB/s';
+  }
+
+  void _pushStatsNotification() {
+    if (!settings.notifications || !connected) return;
+    final now = DateTime.now();
+    if (_lastNotifPush != null && now.difference(_lastNotifPush!).inMilliseconds < 900) return;
+    _lastNotifPush = now;
+    final name = selected?.displayName ?? 'Connected';
+    final body = '↓ ${_fmtNotifBps(downSpeed)}  ↑ ${_fmtNotifBps(upSpeed)}  •  $duration';
+    _statsNotif.invokeMethod('update', {
+      'title': 'ZEUS • $name',
+      'body': body,
+    }).catchError((_) => null);
+  }
+
+  void _clearStatsNotification() {
+    _lastNotifPush = null;
+    _statsNotif.invokeMethod('clear').catchError((_) => null);
+  }
+
   void _onStatus(V2RayStatus s) {
     final st = s.state.toUpperCase();
     // بعد از «قطع» دستی، رویدادهای دیرهنگامِ CONNECTING/CONNECTED از هسته نباید صفحه را دوباره به
@@ -319,6 +347,7 @@ class ZeusController extends ChangeNotifier {
       _connectTimeout?.cancel();
       _connGen++;
       _resetTraffic();
+      _clearStatsNotification();
       log(LogKind.connection, 'Disconnected');
     }
 
@@ -356,6 +385,7 @@ class ZeusController extends ChangeNotifier {
       upHistory
         ..add(upSpeed)
         ..removeAt(0);
+      _pushStatsNotification();
     }
     notifyListeners();
   }
