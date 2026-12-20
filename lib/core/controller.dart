@@ -14,6 +14,7 @@ import '../warp.dart';
 import 'config_builder.dart';
 import 'clash_import.dart';
 import 'free_servers.dart';
+import 'iran_apps.dart';
 import 'models.dart';
 import 'updater.dart';
 
@@ -443,6 +444,13 @@ class ZeusController extends ChangeNotifier {
   }
 
   // ───────── connect / disconnect ─────────
+  List<String>? _blockedAppsForVpn() {
+    final set = <String>{...settings.bypassApps};
+    if (settings.autoBypassIranApps) set.addAll(kIranAppPackages);
+    if (set.isEmpty) return null;
+    return set.toList();
+  }
+
   Future<String?> toggle() async {
     if (busy) return null;
     if (!ready) {
@@ -472,7 +480,9 @@ class ZeusController extends ChangeNotifier {
       final ok = await _v2ray.requestPermission();
       if (!ok) throw Exception('مجوز VPN داده نشد');
       final cfg = warpOnly ? _builder.buildWarpOnly() : _builder.build(selUri!);
-      final remark = warpOnly ? 'ZEUS • WARP' : (selected?.displayName ?? 'ZEUS');
+      final remark = warpOnly
+          ? 'ZEUS VPN • WARP'
+          : 'ZEUS VPN • ${selected?.displayName ?? 'Connected'}';
       conn = ConnState.connecting;
       tunnel = TunnelState.idle;
       notifyListeners();
@@ -491,8 +501,8 @@ class ZeusController extends ChangeNotifier {
         config: jsonEncode(cfg),
         proxyOnly: false,
         // برنامه‌های مستثنی از VPN (Per-app routing)
-        blockedApps: settings.bypassApps.isEmpty ? null : List<String>.of(settings.bypassApps),
-        notificationDisconnectButtonName: 'قطع',
+        blockedApps: _blockedAppsForVpn(),
+        notificationDisconnectButtonName: 'قطع اتصال',
       );
       _connectTimeout?.cancel();
       _connectTimeout = Timer(const Duration(seconds: 20), () async {

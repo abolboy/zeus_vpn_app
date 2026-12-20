@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:installed_apps/installed_apps.dart';
 
 import '../core/controller.dart';
+import '../core/iran_apps.dart';
 import '../ui/theme.dart';
 
 class AppsPage extends StatefulWidget {
@@ -59,6 +60,22 @@ class _AppsPageState extends State<AppsPage> {
 
   Set<String> get _selected => c.settings.bypassApps.toSet();
 
+  void _applyIranList() {
+    final cur = c.settings.bypassApps;
+    final before = cur.length;
+    for (final p in kIranAppPackages) {
+      if (!cur.contains(p)) cur.add(p);
+    }
+    c.settings.autoBypassIranApps = true;
+    c.saveSettings();
+    c.refresh();
+    setState(() {});
+    final added = c.settings.bypassApps.length - before;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(added > 0 ? '$added بسته اضافه شد' : 'لیست از قبل اعمال شده'),
+    ));
+  }
+
   void _toggle(String pkg) {
     final cur = c.settings.bypassApps;
     if (cur.contains(pkg)) {
@@ -101,6 +118,11 @@ class _AppsPageState extends State<AppsPage> {
                 _system = !_system;
                 _load();
               },
+            ),
+            IconButton(
+              tooltip: 'اعمال لیست اپ‌های ایرانی',
+              icon: const Icon(Icons.flag_outlined),
+              onPressed: _applyIranList,
             ),
             IconButton(
               tooltip: 'پاک کردن انتخاب‌ها',

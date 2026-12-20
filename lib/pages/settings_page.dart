@@ -594,11 +594,23 @@ class _SettingsPageState extends State<SettingsPage> {
                         trailing: Icon(Icons.chevron_left, color: kMuted),
                         onTap: _editPingUrl,
                       ),
+                      _switch(
+                        icon: Icons.flag_outlined,
+                        title: 'مستثنی‌کردن خودکار اپ‌های ایرانی',
+                        subtitle: 'اسنپ، دیجی‌کالا، بازار، بانک‌ها و… بدون VPN',
+                        value: s.autoBypassIranApps,
+                        onChanged: (v) {
+                          _app(() => s.autoBypassIranApps = v);
+                          if (c.connected || c.connecting) _snack('از اتصال بعدی اعمال می‌شود');
+                        },
+                      ),
                       ListTile(
                         leading: Icon(Icons.alt_route, color: kGreen),
                         title: const Text('برنامه‌های مستثنی از VPN'),
                         subtitle: Text(
-                          s.bypassApps.isEmpty ? 'همهٔ برنامه‌ها از VPN عبور می‌کنند' : '${s.bypassApps.length} برنامه بدون VPN',
+                          s.bypassApps.isEmpty
+                              ? (s.autoBypassIranApps ? 'لیست خودکار ایرانی + انتخاب دستی' : 'همهٔ برنامه‌ها از VPN عبور می‌کنند')
+                              : '\( {s.bypassApps.length} برنامه دستی \){s.autoBypassIranApps ? ' + ایرانی' : ''}',
                           style: const TextStyle(fontSize: 11),
                         ),
                         trailing: Icon(Icons.chevron_left, color: kMuted),

@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zeus_vpn/core/clash_import.dart';
-import 'package:zeus_vpn/core/free_profiles.dart';
 import 'package:zeus_vpn/core/models.dart';
+import 'package:zeus_vpn/core/iran_apps.dart';
 import 'package:zeus_vpn/warp.dart';
 
 List<int> _hex(String s) => [for (var i = 0; i < s.length; i += 2) int.parse(s.substring(i, i + 2), radix: 16)];
@@ -101,13 +101,6 @@ void main() {
       expect(q.domainStrategy, 'IPOnDemand');
     });
 
-    test('free profile catalog is well formed', () {
-      expect(kBuiltinFreeProfiles.length, 3);
-      for (final f in kBuiltinFreeProfiles) {
-        expect(f.url, startsWith('https://'));
-        expect(f.title, isNotEmpty);
-      }
-    });
 
     test('AppSettings keeps the grid view flag', () {
       final s = AppSettings()..gridView = false;
@@ -287,3 +280,16 @@ proxies:
     });
   });
 }
+
+
+  group('split tunnel iran apps', () {
+    test('catalog non-empty unique', () {
+      expect(kIranAppPackages, isNotEmpty);
+      expect(kIranAppPackages.toSet().length, kIranAppPackages.length);
+    });
+    test('setting persists', () {
+      final s = AppSettings()..autoBypassIranApps = false;
+      final t = AppSettings()..loadJson(s.toJson());
+      expect(t.autoBypassIranApps, false);
+    });
+  });

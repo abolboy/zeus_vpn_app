@@ -429,6 +429,7 @@
     bool autoConnect = false;
     bool autoFailover = true;  // اگر تونل تأیید نشد، خودکار سرور بعدی امتحان شود
     List<String> bypassApps = <String>[]; // بستهٔ برنامه‌هایی که از VPN مستثنی‌اند
+    bool autoBypassIranApps = true; // ادغام خودکار اپ‌های ایرانی
     String chainUri = '';      // سرور واسطهٔ زنجیره (خالی = بدون زنجیره)
     String pingUrl = '';       // آدرس تست اتصال (خالی = پیش‌فرض)
     bool gridView = true;      // نمایش دو ستونهٔ سرورها (کارت‌های فشرده)
@@ -447,6 +448,7 @@
           'auto': autoConnect,
           'fail': autoFailover,
           'apps': bypassApps,
+          'irApps': autoBypassIranApps,
           'chain': chainUri,
           'purl': pingUrl,
           'gv': gridView,
@@ -465,6 +467,7 @@
       autoConnect = m['auto'] is bool ? m['auto'] : autoConnect;
       autoFailover = m['fail'] is bool ? m['fail'] : autoFailover;
       if (m['apps'] is List) bypassApps = [for (final e in m['apps'] as List) e.toString()];
+      autoBypassIranApps = m['irApps'] is bool ? m['irApps'] : autoBypassIranApps;
       chainUri = (m['chain'] ?? '').toString();
       pingUrl = (m['purl'] ?? '').toString();
       gridView = m['gv'] is bool ? m['gv'] : gridView;
