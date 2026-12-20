@@ -1,2 +1,1 @@
-// نسخهٔ نمایشی اپ
-const String kAppVersion = '2.13.0';
+const String kAppVersion = '2.14.0';
