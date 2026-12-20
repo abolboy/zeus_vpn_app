@@ -735,7 +735,6 @@ class StatBox extends StatelessWidget {
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
                     fontFeatures: const [FontFeature.tabularFigures()],
-                    
                   )),
               const SizedBox(height: 2),
               Text(label, style: TextStyle(color: kMuted, fontSize: 10.5)),
