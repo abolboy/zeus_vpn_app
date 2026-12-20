@@ -72,7 +72,7 @@ class ZeusApp extends StatelessWidget {
               }),
             ),
             // اسکن‌لاین و وینیت CRT روی کل برنامه (ورودی لمس را نمی‌گیرد)
-            const CrtOverlay(),
+            // CRT scanlines removed: keep the interface crisp and readable.
             // ترمینال بوت؛ با لمس رد می‌شود و بعد از چند ثانیه محو می‌شود
             const Positioned.fill(child: BootOverlay(version: kAppVersion)),
           ],
