@@ -270,6 +270,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           ),
         const SizedBox(height: 20),
         _trafficCard(),
+        const SizedBox(height: 12),
+        _apexMetricGrid(),
         _credit(),
       ],
     );
@@ -406,8 +408,13 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
             GlitchText('ZEUS VPN', size: 38, fontStyle: FontStyle.italic),
             SizedBox(height: 6),
             Text(
+              'APEX CONTROL CENTER',
+              style: TextStyle(color: kCyan, fontFamily: kMono, fontSize: 11, letterSpacing: 1.6, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 4),
+            Text(
               'NO LOGS  //  NO LIMITS  //  YOUR RULES',
-              style: TextStyle(color: kMuted, fontFamily: kMono, fontSize: 10, letterSpacing: 2),
+              style: TextStyle(color: kMuted, fontFamily: kMono, fontSize: 9.5, letterSpacing: 2),
             ),
           ],
         ),
@@ -606,12 +613,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           ),
         ),
         const SizedBox(height: 22),
-        Row(
-          children: [
-            Expanded(child: _totalCell(Icons.download_rounded, 'دانلود', c.downTotal, c.downSpeed, kGreen)),
-            Expanded(child: _totalCell(Icons.upload_rounded, 'آپلود', c.upTotal, c.upSpeed, kBlue)),
-          ],
-        ),
+        _apexMetricGrid(),
         const SizedBox(height: 14),
         GlassCard(
           child: Row(
@@ -771,6 +773,121 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           ),
         ),
       );
+
+  /// TITAN X — چهار کارت آمار واقعی (بدون عدد جعلی)
+  Widget _apexMetricGrid() {
+    final sel = c.selected;
+    final pingStr = c.pingingUris.contains(sel?.rawUri ?? '')
+        ? '…'
+        : (sel?.pingText ?? (c.speedTtfbMs >= 0 ? '${c.speedTtfbMs.round()} ms' : '--'));
+    final pingCol = sel == null ? kMuted : pingColor(sel.pingMs);
+    final totalBytes = c.downTotal + c.upTotal;
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _apexMetricCard(
+                Icons.download_rounded,
+                'دانلود',
+                fmtRate(c.downSpeed),
+                kGreen,
+                sub: fmtSize(c.downTotal),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _apexMetricCard(
+                Icons.upload_rounded,
+                'آپلود',
+                fmtRate(c.upSpeed),
+                kBlue,
+                sub: fmtSize(c.upTotal),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _apexMetricCard(
+                Icons.speed_rounded,
+                'پینگ',
+                pingStr,
+                pingCol,
+                sub: 'لمس برای سنجش',
+                onTap: sel == null
+                    ? null
+                    : () async {
+                        HapticFeedback.selectionClick();
+                        await c.pingOne(sel);
+                        if (!mounted) return;
+                        _snack('پینگ لحظه‌ای: ${sel.pingText}');
+                      },
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _apexMetricCard(
+                Icons.data_usage_rounded,
+                'مصرف',
+                fmtSize(totalBytes),
+                kCyan,
+                sub: c.connected ? c.duration : 'قطع',
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _apexMetricCard(
+    IconData icon,
+    String label,
+    String value,
+    Color col, {
+    String? sub,
+    VoidCallback? onTap,
+  }) {
+    final card = GlassCard(
+      hud: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 16, color: col),
+                const SizedBox(width: 6),
+                Text(label, style: TextStyle(color: kMuted, fontSize: 11, fontWeight: FontWeight.w600)),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: col,
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            if (sub != null) ...[
+              const SizedBox(height: 4),
+              Text(sub, style: TextStyle(color: kMuted, fontSize: 10.5)),
+            ],
+          ],
+        ),
+      ),
+    );
+    if (onTap == null) return card;
+    return InkWell(onTap: onTap, borderRadius: BorderRadius.circular(16), child: card);
+  }
 
   Widget _totalCell(IconData i, String label, int total, int rate, Color col) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6),
