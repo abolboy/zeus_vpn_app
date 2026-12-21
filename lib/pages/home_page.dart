@@ -269,8 +269,6 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
             ),
           ),
         const SizedBox(height: 20),
-        _trafficCard(),
-        const SizedBox(height: 12),
         _apexMetricGrid(),
         _credit(),
       ],
