@@ -19,6 +19,7 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   final c = ZeusController.I;
+  bool _showAdvanced = false;
   bool _dirty = false; // تغییری انجام شده که نیاز به اتصال مجدد دارد
   int _resetGen = 0; // با هر بازنشانی، فیلدهای متنی دوباره ساخته می‌شوند
 
@@ -312,6 +313,19 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ),
 
+                GlassCard(
+                  child: _switch(
+                    icon: Icons.science_outlined,
+                    title: 'تنظیمات پیشرفته هسته',
+                    subtitle: _showAdvanced
+                        ? 'PattNG / TLS / Transport باز است'
+                        : 'Fragment، Noise، REALITY، Transport',
+                    value: _showAdvanced,
+                    onChanged: (v) => setState(() => _showAdvanced = v),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                if (_showAdvanced) ...[
                 // ───────── Fragment / Noise / Mux ─────────
                 const SectionLabel('پیشرفته · PattNG — Fragment و Noise'),
                 GlassCard(
@@ -446,6 +460,8 @@ class _SettingsPageState extends State<SettingsPage> {
                     ],
                   ),
                 ),
+
+                ], // end advanced core settings
 
                 // ───────── DNS / Routing ─────────
                 const SectionLabel('DNS و مسیریابی'),
