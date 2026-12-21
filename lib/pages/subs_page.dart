@@ -53,13 +53,14 @@ class _SubsPageState extends State<SubsPage> {
     final url = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('وارد کردن لینک اشتراک'),
+        title: const Text('اشتراک یا کانفیگ تکی'),
         content: TextField(
           controller: ctl,
           autofocus: true,
           keyboardType: TextInputType.url,
           textDirection: TextDirection.ltr,
-          decoration: const InputDecoration(hintText: 'https://…'),
+          decoration: const InputDecoration(hintText: 'https://… یا vless:// / vmess:// / trojan:// / ss://'),
+          maxLines: 6,
           onSubmitted: (v) => Navigator.pop(ctx, v),
         ),
         actions: [
