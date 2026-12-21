@@ -447,7 +447,7 @@ class _ServersPageState extends State<ServersPage> {
           children: [
             Icon(Icons.dns_outlined, size: 48, color: kMuted),
             const SizedBox(height: 10),
-            Text('هنوز سروری ندارید', style: TextStyle(color: kMuted)),
+            Text('سروری در لیست نیست', style: TextStyle(color: kMuted)),
             const SizedBox(height: 12),
             NeonButton(label: 'افزودن اشتراک', icon: Icons.add_link, onTap: widget.onGoSubs),
           ],
