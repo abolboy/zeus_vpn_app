@@ -52,9 +52,9 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          if [ -z "${KEYSTORE_B64:-}" ]; then
-            echo "::warning::No KEYSTORE_B64 secret -> debug signing: every build gets a DIFFERENT signature, so Android will refuse to update over the previous one. See tools/make_keystore.sh"
-            exit 0
+          if [ -z "\( {KEYSTORE_B64:-}" ] || [ -z " \){KEYSTORE_PASSWORD:-}" ] || [ -z "\( {KEY_ALIAS:-}" ] || [ -z " \){KEY_PASSWORD:-}" ]; then
+            echo "::error::Release signing secrets missing. Refusing debug-signed APK."
+            exit 1
           fi
           echo "$KEYSTORE_B64" | base64 -d > android/app/zeus.jks
           printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=zeus.jks\n' "$KEYSTORE_PASSWORD" "$KEY_PASSWORD" "$KEY_ALIAS" > android/key.properties
