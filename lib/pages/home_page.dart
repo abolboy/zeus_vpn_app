@@ -403,7 +403,18 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         padding: EdgeInsets.only(top: 6),
         child: Column(
           children: [
-            GlitchText('ZEUS VPN', size: 38, fontStyle: FontStyle.italic),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Image.asset(
+                'assets/brand/zeus_guardian.jpg',
+                height: 72,
+                width: 72,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Icon(Icons.bolt, color: kCyan, size: 40),
+              ),
+            ),
+            const SizedBox(height: 8),
+            GlitchText('ZEUS VPN', size: 34, fontStyle: FontStyle.italic),
             SizedBox(height: 6),
             Text(
               'APEX CONTROL CENTER',

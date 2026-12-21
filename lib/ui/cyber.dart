@@ -219,17 +219,62 @@ class _BootOverlayState extends State<BootOverlay> with SingleTickerProviderStat
               opacity: fade.clamp(0.0, 1.0).toDouble(),
               child: Material(
                 color: kSurface,
-                child: SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 56, 24, 28),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        GlitchText('ZEUS VPN', size: 34),
-                        const SizedBox(height: 6),
-                        Text('zeus//os ${widget.version}', style: dim),
-                        const SizedBox(height: 30),
-                        ...lines,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Positioned.fill(
+                      child: Image.asset(
+                        'assets/brand/zeus_splash_bg.jpg',
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                      ),
+                    ),
+                    Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              kSurface.withValues(alpha: .55),
+                              kSurface.withValues(alpha: .92),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    SafeArea(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 28, 24, 28),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Center(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(18),
+                                child: Image.asset(
+                                  'assets/brand/zeus_guardian.jpg',
+                                  height: 150,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => Icon(Icons.bolt, color: kCyan, size: 64),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            Center(child: GlitchText('ZEUS VPN', size: 32)),
+                            const SizedBox(height: 4),
+                            Center(
+                              child: Text(
+                                'SECURE • FAST • LIMITLESS',
+                                style: TextStyle(fontFamily: kMono, fontSize: 10, color: kCyan, letterSpacing: 1.4),
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Center(
+                              child: Text('zeus//os ${widget.version}', style: dim),
+                            ),
+                            const SizedBox(height: 18),
+                            ...lines,
                         if (v > .74)
                           const Padding(
                             padding: EdgeInsets.only(top: 10),
@@ -258,9 +303,11 @@ class _BootOverlayState extends State<BootOverlay> with SingleTickerProviderStat
                         ),
                         const SizedBox(height: 8),
                         Text('tap to skip', style: TextStyle(fontFamily: kMono, fontSize: 10, color: kMuted)),
-                      ],
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ),
             );
