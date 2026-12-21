@@ -1,4 +1,4 @@
-// lib/ui/theme.dart — ZEUS TITAN X APEX ULTIMATE design system + shared widgets
+// lib/ui/theme.dart — ZEUS VPN LEGENDARY CARTOON CYBER design system + shared widgets
 import 'dart:math';
 import 'dart:ui' show FontFeature, ImageFilter;
 
@@ -23,54 +23,57 @@ class ZeusPalette {
 }
 
 // ZEUS TITAN X — APEX ULTIMATE design tokens
+// ZEUS VPN — LEGENDARY CARTOON CYBER palette
+// Deep black #03060B | Navy #071426 | Cyan #00E5FF | Emerald #00FF9D
+// Royal #176BFF | Purple #873BFF | Silver #C8D6E5 | White #F5FAFF
 const List<ZeusPalette> kPalettes = [
   ZeusPalette(
-    'تیتان سیان',
-    Color(0xFF20DDF5),
-    Color(0xFF55AFFF),
-    Color(0xFF8C7BFF),
-    Color(0xFFEDF4FA),
-    Color(0xFFAEBBC8),
-    Color(0xFF05080C),
-    Color(0xFF151D27),
+    'سایبر زمرد',
+    Color(0xFF00FF9D),
+    Color(0xFF00E5FF),
+    Color(0xFF176BFF),
+    Color(0xFFF5FAFF),
+    Color(0xFFC8D6E5),
+    Color(0xFF03060B),
+    Color(0xFF071426),
   ),
   ZeusPalette(
-    'یخ الکتریک',
-    Color(0xFF55AFFF),
-    Color(0xFF20DDF5),
-    Color(0xFF8C7BFF),
-    Color(0xFFEDF4FA),
-    Color(0xFFAEBBC8),
-    Color(0xFF05080C),
-    Color(0xFF151D27),
+    'سیان الکتریک',
+    Color(0xFF00E5FF),
+    Color(0xFF00FF9D),
+    Color(0xFF873BFF),
+    Color(0xFFF5FAFF),
+    Color(0xFFC8D6E5),
+    Color(0xFF03060B),
+    Color(0xFF071426),
   ),
   ZeusPalette(
-    'سیگنال امن',
-    Color(0xFF39E98A),
-    Color(0xFF20DDF5),
-    Color(0xFF55AFFF),
-    Color(0xFFEDF4FA),
-    Color(0xFFAEBBC8),
-    Color(0xFF05080C),
-    Color(0xFF151D27),
+    'آبی سلطنتی',
+    Color(0xFF176BFF),
+    Color(0xFF00E5FF),
+    Color(0xFF873BFF),
+    Color(0xFFF5FAFF),
+    Color(0xFFC8D6E5),
+    Color(0xFF03060B),
+    Color(0xFF071426),
   ),
   ZeusPalette(
-    'ویولت پرمیوم',
-    Color(0xFF8C7BFF),
-    Color(0xFF55AFFF),
-    Color(0xFF20DDF5),
-    Color(0xFFEDF4FA),
-    Color(0xFFAEBBC8),
-    Color(0xFF05080C),
-    Color(0xFF151D27),
+    'بنفش نئون',
+    Color(0xFF873BFF),
+    Color(0xFF00E5FF),
+    Color(0xFF00FF9D),
+    Color(0xFFF5FAFF),
+    Color(0xFFC8D6E5),
+    Color(0xFF03060B),
+    Color(0xFF071426),
   ),
 ];
 
 const List<Color> kThemeSwatches = [
-  Color(0xFF20DDF5),
-  Color(0xFF55AFFF),
-  Color(0xFF39E98A),
-  Color(0xFF8C7BFF),
+  Color(0xFF00FF9D),
+  Color(0xFF00E5FF),
+  Color(0xFF176BFF),
+  Color(0xFF873BFF),
 ];
 
 final ValueNotifier<int> zeusThemeIdx = ValueNotifier<int>(0);
@@ -101,7 +104,7 @@ Color get kText => zeusPalette.text;
 Color get kMuted => zeusPalette.muted;
 Color get kSurface => zeusPalette.surface;
 Color get kSurface2 => zeusPalette.surface2;
-Color get kBorder => const Color(0xFF252F3B);
+Color get kBorder => zeusPalette.primary.withValues(alpha: .28);
 Color get kGreenDim => zeusPalette.primary.withValues(alpha: .12);
 Color get kGraphite => const Color(0xFF151D27);
 Color get kGunmetal => const Color(0xFF252F3B);
