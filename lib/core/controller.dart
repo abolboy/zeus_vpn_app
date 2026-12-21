@@ -598,12 +598,54 @@ class ZeusController extends ChangeNotifier {
   // ───────── subscriptions ─────────
   Future<String?> addSub(String url) async {
     final u = url.trim();
-    if (!u.startsWith('http')) return 'لینک معتبر نیست';
-    if (subs.any((s) => s.url == u)) return 'این اشتراک قبلاً اضافه شده';
-    subs.add(SubRecord(url: u, name: Uri.tryParse(u)?.host ?? ''));
-    await _saveSubs();
+    if (u.isEmpty) return 'متن خالی است';
+
+    // ۱) یک یا چند لینک تکی (vless/vmess/trojan/ss/…)
+    final shareLinks = parseSubscriptionBody(u);
+    if (shareLinks.isNotEmpty) {
+      return importShareLinks(shareLinks);
+    }
+    if (isSupportedLink(u)) {
+      return importShareLinks([u]);
+    }
+
+    // ۲) آدرس اشتراک HTTP/HTTPS
+    if (u.startsWith('http://') || u.startsWith('https://')) {
+      if (subs.any((s) => s.url == u)) return 'این اشتراک قبلاً اضافه شده';
+      subs.add(SubRecord(url: u, name: Uri.tryParse(u)?.host ?? ''));
+      await _saveSubs();
+      notifyListeners();
+      return syncAll();
+    }
+
+    return 'فرمت پشتیبانی نمی‌شود. لینک vless / vmess / trojan / ss / socks یا آدرس اشتراک https را وارد کنید';
+  }
+
+  /// افزودن مستقیم لینک‌های share به لیست سرور
+  Future<String?> importShareLinks(List<String> links) async {
+    var added = 0;
+    for (final raw in links) {
+      final uri = normalizeLink(raw.trim());
+      if (!isSupportedLink(uri)) continue;
+      if (nodes.any((n) => n.rawUri == uri)) continue;
+      try {
+        nodes.add(ServerNode.fromUri(uri, 'M'));
+        added++;
+      } catch (e) {
+        log(LogKind.system, 'Skip bad link: $e', LogLevel.warn);
+      }
+    }
+    if (added == 0) {
+      return 'هیچ لینک معتبری پیدا نشد یا همه تکراری بودند';
+    }
+    await _saveNodes();
+    if (selUri == null && nodes.isNotEmpty) {
+      selUri = nodes.last.rawUri;
+      await _saveSel();
+    }
     notifyListeners();
-    return syncAll();
+    log(LogKind.system, 'Imported $added share link(s)');
+    return null;
   }
 
   /// افزودن اشتراک از فهرست «رایگان» با نام دلخواه
