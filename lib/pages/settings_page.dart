@@ -194,6 +194,31 @@ class _SettingsPageState extends State<SettingsPage> {
                 if (_dirty && c.connected) _reconnectBanner(),
 
                 // ───────── WARP ─────────
+
+                GlassCard(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        Icon(Icons.tune_rounded, color: kCyan, size: 22),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('مرکز پیکربندی ZEUS',
+                                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: kText)),
+                              const SizedBox(height: 2),
+                              Text('WARP و مسیریابی در بالا • گزینه‌های پیشرفته (Fragment/TLS) را در بخش مربوطه باز کنید',
+                                  style: TextStyle(color: kMuted, fontSize: 11)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 const SectionLabel('Cloudflare WARP'),
                 GlassCard(
                   child: Column(
@@ -288,7 +313,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
 
                 // ───────── Fragment / Noise / Mux ─────────
-                const SectionLabel('PattNG — Fragment و Noise'),
+                const SectionLabel('پیشرفته · PattNG — Fragment و Noise'),
                 GlassCard(
                   child: Column(
                     children: [
@@ -337,7 +362,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
 
                 // ───────── TLS / REALITY ─────────
-                const SectionLabel('TLS و REALITY'),
+                const SectionLabel('پیشرفته · TLS و REALITY'),
                 GlassCard(
                   child: Column(
                     children: [
@@ -388,7 +413,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
 
                 // ───────── Transport ─────────
-                const SectionLabel('Transport'),
+                const SectionLabel('پیشرفته · Transport'),
                 GlassCard(
                   child: Column(
                     children: [
