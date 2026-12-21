@@ -85,6 +85,12 @@ jobs:
         run: |
           set -euo pipefail
           VER=$(grep '^version:' pubspec.yaml | sed -E 's/^version:[[:space:]]*//; s/\+.*//')
+          # اگر version.dart جلوتر بود، همان را بگیر
+          if [ -f lib/core/version.dart ]; then
+            V2=$(sed -n "s/.*kAppVersion = '\([^']*\)'.*/\1/p" lib/core/version.dart | head -1)
+            if [ -n "$V2" ]; then VER="$V2"; fi
+          fi
+          echo "RELEASE_VER=$VER"
           mkdir -p dist
           for abi in arm64-v8a armeabi-v7a x86_64; do
             cp "build/app/outputs/flutter-apk/app-${abi}-release.apk" "dist/ZEUS-VPN-v${VER}-${abi}.apk"
@@ -99,19 +105,24 @@ jobs:
           if-no-files-found: error
 
       - name: Publish to Releases
-        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           VER=$(grep '^version:' pubspec.yaml | sed -E 's/^version:[[:space:]]*//; s/\+.*//')
+          if [ -f lib/core/version.dart ]; then
+            V2=$(sed -n "s/.*kAppVersion = '\([^']*\)'.*/\1/p" lib/core/version.dart | head -1)
+            if [ -n "$V2" ]; then VER="$V2"; fi
+          fi
           STABLE="v$VER"
-          # تگ/ریلیز نصفه را پاک کن
-          gh release delete "$STABLE" --yes --cleanup-tag 2>/dev/null || true
-          git push origin ":refs/tags/$STABLE" 2>/dev/null || true
-          sleep 2
-          gh release create "$STABLE" dist/*.apk \
-            --target ${{ github.sha }} \
-            --title "ZEUS VPN $STABLE" \
-            --notes "ZEUS VPN $STABLE — download arm64 APK" \
-            || echo "::warning::Release publish failed; APK still in Actions artifacts"
+          echo "Publishing $STABLE"
+          # اگر ریلیز همین تگ هست، فقط APKها را عوض کن؛ وگرنه بساز
+          if gh release view "$STABLE" >/dev/null 2>&1; then
+            gh release upload "$STABLE" dist/*.apk --clobber
+            gh release edit "$STABLE" --title "ZEUS VPN $STABLE" --notes "ZEUS VPN $STABLE — signed release (arm64 / armeabi-v7a / x86_64)"
+          else
+            gh release create "$STABLE" dist/*.apk \
+              --target ${{ github.sha }} \
+              --title "ZEUS VPN $STABLE" \
+              --notes "ZEUS VPN $STABLE — signed release (arm64 / armeabi-v7a / x86_64)"
+          fi
