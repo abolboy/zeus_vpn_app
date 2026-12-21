@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import 'theme.dart';
+import 'zeus_rive_hero.dart';
 
 double _bump(double v, double at, double w) => max(0.0, 1 - (v - at).abs() / w);
 
@@ -249,16 +250,8 @@ class _BootOverlayState extends State<BootOverlay> with SingleTickerProviderStat
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Center(
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(18),
-                                child: Image.asset(
-                                  'assets/brand/zeus_guardian.jpg',
-                                  height: 150,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => Icon(Icons.bolt, color: kCyan, size: 64),
-                                ),
-                              ),
+                            const Center(
+                              child: ZeusHeroSafe(size: 150),
                             ),
                             const SizedBox(height: 14),
                             Center(child: GlitchText('ZEUS VPN', size: 32)),

@@ -1,7 +1,7 @@
 name: zeus_vpn
 description: ZEUS VPN — Hacker Matrix HUD with PattNG
 publish_to: 'none'
-version: 2.21.0+1
+version: 2.22.0+1
 
 environment:
   sdk: '>=3.6.0 <4.0.0'
@@ -20,6 +20,9 @@ dependencies:
   yaml: ^3.1.2
   qr_flutter: ^4.1.0
   shared_preferences: ^2.2.2
+
+  # انیمیشن کاراکتر / هیرو
+  rive: ^0.13.20
 
 dev_dependencies:
   flutter_test:
