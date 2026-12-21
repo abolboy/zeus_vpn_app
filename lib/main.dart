@@ -214,7 +214,7 @@ class _ZeusShellState extends State<ZeusShell> {
   }
 
   // ───────── SPA navigation (IndexedStack — صفحات زنده می‌مانند) ─────────
-  int _tab = 0; // 0 خانه | 1 سرورها | 2 اشتراک | 3 تنظیمات | 4 لاگ
+  int _tab = 0; // 0 خانه | 1 سرورها | 2 اشتراک | 3 برنامه‌ها | 4 فعالیت | 5 تنظیمات
 
   void _setTab(int i) {
     if (!mounted) return;
@@ -234,9 +234,10 @@ class _ZeusShellState extends State<ZeusShell> {
 
   void _goServers() => _setTab(1);
   void _goSubs() => _setTab(2);
-  void _goSettings() => _setTab(3);
+  void _goSettings() => _setTab(5);
   void _goLogs() => _setTab(4);
-  void _goApps() => _push(AppsPage(onBack: () {
+  void _goApps() => _setTab(3);
+  void _goAppsLegacy() => _push(AppsPage(onBack: () {
         final nav = Navigator.of(context);
         if (nav.canPop()) nav.pop();
       }));
@@ -259,11 +260,12 @@ class _ZeusShellState extends State<ZeusShell> {
                 HomePage(
                   onGoServers: _goServers,
                   onGoSettings: _goSettings,
-                                  ),
+                ),
                 ServersPage(onBack: _popToHome, onGoSubs: _goSubs, embed: true),
                 SubsPage(onBack: _popToHome, embed: true),
-                SettingsPage(onBack: _popToHome, onGoLogs: _goLogs, onGoApps: _goApps, embed: true),
+                AppsPage(onBack: _popToHome),
                 LogsPage(onBack: _popToHome, embed: true),
+                SettingsPage(onBack: _popToHome, onGoLogs: _goLogs, onGoApps: _goApps, embed: true),
               ],
             ),
           ),
@@ -279,8 +281,9 @@ class _ZeusShellState extends State<ZeusShell> {
       (Icons.home_outlined, 'خانه'),
       (Icons.public, 'سرورها'),
       (Icons.link, 'اشتراک'),
+      (Icons.apps_outlined, 'برنامه‌ها'),
+      (Icons.insights_outlined, 'فعالیت'),
       (Icons.settings_outlined, 'تنظیمات'),
-      (Icons.article_outlined, 'لاگ'),
     ];
     return ListenableBuilder(
       listenable: c,
