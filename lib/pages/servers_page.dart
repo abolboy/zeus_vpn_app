@@ -21,7 +21,7 @@ class ServersPage extends StatefulWidget {
 class _ServersPageState extends State<ServersPage> {
   final c = ZeusController.I;
   final _search = TextEditingController();
-  int _tab = 0; // 0 همه | 1 پیشنهادی | 2 پینگ کمتر | 3 علاقه‌مندی‌ها
+  int _tab = 0; // همیشه همه (نوار تب حذف شد)
   String _proto = 'همه';
   String _group = ''; // برچسب اشتراک (S1، S2… یا *other)؛ خالی = همه (وقتی اشتراکی نیست)
   bool _searchOpen = false;
@@ -301,11 +301,6 @@ class _ServersPageState extends State<ServersPage> {
                     selected: _group,
                     onSelect: (k) => setState(() => _group = k),
                   ),
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: PillTabs(items: _tabs, index: _tab, onChanged: (i) => setState(() => _tab = i)),
-                ),
-                const SizedBox(height: 12),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Row(
