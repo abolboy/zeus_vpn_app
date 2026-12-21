@@ -195,12 +195,20 @@
   }
 
   bool isSupportedLink(String uri) {
-    final u = uri.toLowerCase();
+    final u = uri.trim().toLowerCase();
     return u.startsWith('vless://') ||
         u.startsWith('vmess://') ||
         u.startsWith('trojan://') ||
         u.startsWith('ss://') ||
-        u.startsWith('socks://');
+        u.startsWith('ssr://') ||
+        u.startsWith('socks://') ||
+        u.startsWith('socks5://') ||
+        u.startsWith('hysteria://') ||
+        u.startsWith('hysteria2://') ||
+        u.startsWith('hy2://') ||
+        u.startsWith('tuic://') ||
+        u.startsWith('wireguard://') ||
+        u.startsWith('wg://');
   }
 
   String? tryB64Decode(String s) {
@@ -224,7 +232,7 @@
       if (d != null && d.contains('://')) text = d;
     }
     return text
-        .split(RegExp(r'[\r\n]+'))
+        .split(RegExp(r'[\r\n\s]+'))
         .map((e) => e.trim())
         .where((e) => e.isNotEmpty && isSupportedLink(e) && !_isPlaceholder(e))
         .toList();
