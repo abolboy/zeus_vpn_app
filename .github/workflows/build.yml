@@ -99,17 +99,19 @@ jobs:
           if-no-files-found: error
 
       - name: Publish to Releases
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           VER=$(grep '^version:' pubspec.yaml | sed -E 's/^version:[[:space:]]*//; s/\+.*//')
           STABLE="v$VER"
-          # اگر release خراب/نیمه‌کاره بود پاک کن و از نو بساز
-          if gh release view "$STABLE" >/dev/null 2>&1; then
-            gh release delete "$STABLE" --yes --cleanup-tag || true
-            sleep 2
-          fi
+          # تگ/ریلیز نصفه را پاک کن
+          gh release delete "$STABLE" --yes --cleanup-tag 2>/dev/null || true
+          git push origin ":refs/tags/$STABLE" 2>/dev/null || true
+          sleep 2
           gh release create "$STABLE" dist/*.apk \
+            --target ${{ github.sha }} \
             --title "ZEUS VPN $STABLE" \
-            --notes "ZEUS VPN $STABLE — arm64 / armeabi / x86_64"
+            --notes "ZEUS VPN $STABLE — download arm64 APK" \
+            || echo "::warning::Release publish failed; APK still in Actions artifacts"
