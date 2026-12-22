@@ -759,7 +759,7 @@ FutureBuilder<VpnEngine>(
                                 children: [
                                   Text('نسخه $kAppVersion', style: TextStyle(color: kMuted)),
                                   const SizedBox(height: 8),
-                                  const Text('هسته: Xray (flutter_v2ray_client 3.5.0)  •  PattNG  •  WARP'),
+                                  const Text('هسته: Xray v26.9.9 (flutter_v2ray_client 3.5.0) • هدف: patterniha v26.12.20'),
                                   const SizedBox(height: 8),
                                   Text('No logs. No limits. Your rules.',
                                       style: TextStyle(color: kGreen, fontSize: 12, letterSpacing: 1)),
