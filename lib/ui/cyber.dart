@@ -151,7 +151,7 @@ class BootOverlay extends StatefulWidget {
 }
 
 class _BootOverlayState extends State<BootOverlay> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2800));
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200));
   bool _done = false;
   bool _own = false;
   static bool _played = false;
@@ -198,7 +198,7 @@ class _BootOverlayState extends State<BootOverlay> with SingleTickerProviderStat
           animation: _c,
           builder: (_, __) {
             final v = _c.value;
-            final fade = v > .88 ? (1 - (v - .88) / .12) : 1.0;
+            final fade = v > .82 ? (1 - (v - .82) / .18) : 1.0;
             final dim = TextStyle(fontFamily: kMono, fontSize: 12.5, color: kMuted, height: 1.2);
             final ok = TextStyle(fontFamily: kMono, fontSize: 12.5, color: kCyan, fontWeight: FontWeight.w800);
             final lines = <Widget>[];
