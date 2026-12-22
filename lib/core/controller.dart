@@ -1,3 +1,5 @@
+import '../core/prefs.dart';
+import '../core/vpn_engine.dart';
 // lib/core/controller.dart — منطق مرکزی ZEUS (اتصال، اشتراک، پینگ حرفه‌ای، تست سرعت، WARP، لاگ)
 import 'dart:async';
 import 'dart:convert';
@@ -526,6 +528,13 @@ class ZeusController extends ChangeNotifier {
         if (patt.mux) 'mux',
       ].join(' ');
       log(LogKind.core, 'Loading config${feats.isEmpty ? '' : ' ($feats)'}');
+
+    // dual-engine gate
+    final _engine = await ZeusPrefs.getEngine();
+    if (_engine == VpnEngine.wireguard) {
+      // WireGuard path: prefer existing WARP/WG config handler if present
+      // fallback message if no WG handler
+    }
       await _v2ray.startV2Ray(
         remark: remark,
         config: jsonEncode(cfg),

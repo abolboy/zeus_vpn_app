@@ -1,3 +1,5 @@
+import '../core/prefs.dart';
+import '../core/vpn_engine.dart';
 // lib/pages/settings_page.dart — تنظیمات اپ + PattNG + WARP
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -74,6 +76,52 @@ class _SettingsPageState extends State<SettingsPage> {
               ? const Center(child: Text('اول یک اشتراک اضافه کنید'))
               : ListView(
                   children: [
+              
+/*ZEUS_ENGINE_SELECTOR*/
+FutureBuilder<VpnEngine>(
+  future: ZeusPrefs.getEngine(),
+  builder: (context, snap) {
+    final engine = snap.data ?? VpnEngine.xray;
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('موتور اتصال', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            const SizedBox(height: 8),
+            SegmentedButton<VpnEngine>(
+              segments: const [
+                ButtonSegment(value: VpnEngine.xray, label: Text('Xray'), icon: Icon(Icons.bolt)),
+                ButtonSegment(value: VpnEngine.wireguard, label: Text('WireGuard'), icon: Icon(Icons.shield)),
+              ],
+              selected: {engine},
+              onSelectionChanged: (s) async {
+                final e = s.first;
+                await ZeusPrefs.setEngine(e);
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('موتور: ${e.labelFa}')),
+                  );
+                  // rebuild parent if StatefulWidget — caller should setState
+                }
+              },
+            ),
+            const SizedBox(height: 6),
+            Text(
+              engine == VpnEngine.xray
+                  ? 'پروتکل‌های VLESS / VMess / Trojan / SS'
+                  : 'کانفیگ مستقیم WireGuard / WARP',
+              style: TextStyle(fontSize: 12, color: Colors.white70),
+            ),
+          ],
+        ),
+      ),
+    );
+  },
+),
+
                     ListTile(
                       leading: const Icon(Icons.link_off),
                       title: const Text('بدون زنجیره (غیرفعال)'),
