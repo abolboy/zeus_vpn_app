@@ -293,7 +293,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         trailing: Icon(Icons.chevron_left, color: kMuted),
                         onTap: _importWarp,
                       ),
-                      if (c.warp?.isValid == true) ...[
+                      if (c.warp?.isValid == true && _showAdvanced) ...[
                         const Divider(height: 1),
                         _dropdown<String>(
                           icon: Icons.router_outlined,
@@ -373,48 +373,86 @@ class _SettingsPageState extends State<SettingsPage> {
                         value: p.bypassIran,
                         onChanged: (v) => _patt(() => p.bypassIran = v),
                       ),
+
+                
+
+
+                // ── پیشرفته (جمع‌شده) ──
+
+GlassCard(
+                  child: _switch(
+                    icon: Icons.science_outlined,
+                    title: 'تنظیمات پیشرفته هسته',
+                    subtitle: _showAdvanced
+                        ? 'PattNG / TLS / Transport باز است'
+                        : 'Fragment، Noise، REALITY، Transport',
+                    value: _showAdvanced,
+                    onChanged: (v) => setState(() => _showAdvanced = v),
+                  ),
+                ),
+                const SizedBox(height: 8),
+
+                      if (_showAdvanced) ...[
+                      /*adv:Bypass China*/
                       _switch(
                         icon: Icons.public,
                         title: 'Bypass China',
                         subtitle: 'سایت‌ها و IPهای چین مستقیم باز می‌شوند',
                         value: p.bypassCn,
                         onChanged: (v) => _patt(() => p.bypassCn = v),
+                      ],
                       ),
+                      if (_showAdvanced) ...[
+                      /*adv:Bypass Russia*/
                       _switch(
                         icon: Icons.public,
                         title: 'Bypass Russia',
                         subtitle: 'سایت‌ها و IPهای روسیه مستقیم باز می‌شوند',
                         value: p.bypassRu,
                         onChanged: (v) => _patt(() => p.bypassRu = v),
+                      ],
                       ),
+                      if (_showAdvanced) ...[
+                      /*adv:مسدودساز تبلیغات و ردیاب‌ها*/
                       _switch(
                         icon: Icons.shield_moon_outlined,
                         title: 'مسدودساز تبلیغات و ردیاب‌ها',
                         subtitle: 'دامنه‌های تبلیغاتی مسدود می‌شوند؛ شروع اتصال کمی کندتر می‌شود',
                         value: p.blockAds,
                         onChanged: (v) => _patt(() => p.blockAds = v),
+                      ],
                       ),
+                      if (_showAdvanced) ...[
+                      /*adv:مسدود کردن QUIC (UDP 443)*/
                       _switch(
                         icon: Icons.block,
                         title: 'مسدود کردن QUIC (UDP 443)',
                         subtitle: 'برنامه‌ها به TCP برمی‌گردند و از تونل راحت‌تر عبور می‌کنند',
                         value: p.blockQuic,
                         onChanged: (v) => _patt(() => p.blockQuic = v),
+                      ],
                       ),
+                      if (_showAdvanced) ...[
+                      /*adv:BitTorrent مستقیم*/
                       _switch(
                         icon: Icons.swap_vert,
                         title: 'BitTorrent مستقیم',
                         subtitle: 'ترافیک تورنت از تونل عبور نمی‌کند',
                         value: p.bypassTorrent,
                         onChanged: (v) => _patt(() => p.bypassTorrent = v),
+                      ],
                       ),
+                      if (_showAdvanced) ...[
+                      /*adv:SNI با حروف ترکیبی*/
                       _switch(
                         icon: Icons.text_fields,
                         title: 'SNI با حروف ترکیبی',
                         subtitle: 'حروف بزرگ/کوچک SNI تصادفی می‌شود (ترفند TLS؛ فقط با امنیت TLS)',
                         value: p.mixedSni,
                         onChanged: (v) => _patt(() => p.mixedSni = v),
+                      ],
                       ),
+                      if (_showAdvanced) ...[
                       _dropdown<String>(
                         icon: Icons.alt_route,
                         title: 'استراتژی دامنهٔ مسیریابی',
@@ -422,6 +460,9 @@ class _SettingsPageState extends State<SettingsPage> {
                         items: const ['AsIs', 'IPIfNonMatch', 'IPOnDemand'],
                         onChanged: (v) => _patt(() => p.domainStrategy = v),
                       ),
+                      ],
+                      if (_showAdvanced) ...[
+                      const Divider(height: 1),
                       ListTile(
                         leading: Icon(Icons.link, color: c.settings.chainUri.isEmpty ? kMuted : kGreen),
                         title: const Text('سرور واسطه (زنجیرهٔ دو سرور)'),
@@ -429,6 +470,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         trailing: Icon(Icons.chevron_left, color: kMuted),
                         onTap: _pickChain,
                       ),
+                      ],
                     ],
                   ),
                 ),
@@ -438,6 +480,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 GlassCard(
                   child: Column(
                     children: [
+                      if (_showAdvanced) ...[
                       _dropdown<int>(
                         icon: Icons.network_check,
                         title: 'روش پینگ',
@@ -445,22 +488,28 @@ class _SettingsPageState extends State<SettingsPage> {
                         items: const [0, 1],
                         label: (v) => v == 0 ? 'واقعی (از طریق هسته) — دقیق‌تر' : 'TCP — سریع‌تر',
                         onChanged: (v) => _app(() => s.delayMode = v),
+                      ],
                       ),
+                      if (_showAdvanced) ...[
                       _switch(
                         icon: Icons.receipt_long_outlined,
                         title: 'ذخیرهٔ لاگ',
                         subtitle: 'لاگ‌های اطلاعاتی در صفحهٔ لاگ نگه داشته شوند',
                         value: s.saveLogs,
                         onChanged: (v) => _app(() => s.saveLogs = v),
+                      ],
                       ),
+                      if (_showAdvanced) ...[
                       _dropdown<String>(
                         icon: Icons.bug_report_outlined,
                         title: 'سطح لاگ هسته',
                         value: _logLevels.contains(p.logLevel) ? p.logLevel : 'warning',
                         items: _logLevels,
                         onChanged: (v) => _patt(() => p.logLevel = v),
+                      ],
                       ),
                       const Divider(height: 1),
+                      if (_showAdvanced) ...[
                       _dropdown<int>(
                         icon: Icons.speed,
                         title: 'کیفیت افکت‌ها',
@@ -472,13 +521,16 @@ class _SettingsPageState extends State<SettingsPage> {
                           setState(() {});
                         },
                       ),
+                      ],
                       const Divider(height: 1),
+                      if (_showAdvanced) ...[
                       _switch(
                         icon: Icons.bolt,
                         title: 'اتصال خودکار به سریع‌ترین سرور',
                         subtitle: 'هنگام باز شدن اپ، بهترین سرور پیدا و وصل می‌شود',
                         value: s.autoConnect,
                         onChanged: (v) => _app(() => s.autoConnect = v),
+                      ],
                       ),
                       _switch(
                         icon: Icons.swap_horiz,
@@ -487,27 +539,34 @@ class _SettingsPageState extends State<SettingsPage> {
                         value: s.autoFailover,
                         onChanged: (v) => _app(() => s.autoFailover = v),
                       ),
+                      if (_showAdvanced) ...[
                       _switch(
                         icon: Icons.speed,
                         title: 'پینگ خودکار بعد از به‌روزرسانی اشتراک',
                         subtitle: 'بعد از هر دریافت اشتراک، همهٔ سرورها سنجیده می‌شوند',
                         value: s.autoTestAfterSync,
                         onChanged: (v) => _app(() => s.autoTestAfterSync = v),
+                      ],
                       ),
+                      if (_showAdvanced) ...[
                       _switch(
                         icon: Icons.cleaning_services_outlined,
                         title: 'حذف خودکار سرورهای بی‌پاسخ',
                         subtitle: 'بعد از پینگ خودکار، سرورهای timeout از لیست پاک می‌شوند',
                         value: s.autoRemoveDead,
                         onChanged: (v) => _app(() => s.autoRemoveDead = v),
+                      ],
                       ),
+                      if (_showAdvanced) ...[
                       _dropdown<int>(
                         icon: Icons.tune,
                         title: 'تعداد پینگ همزمان',
                         value: const [2, 4, 6, 8, 12].contains(s.pingConcurrency) ? s.pingConcurrency : 6,
                         items: const [2, 4, 6, 8, 12],
                         onChanged: (v) => _app(() => s.pingConcurrency = v),
+                      ],
                       ),
+                      if (_showAdvanced) ...[
                       ListTile(
                         leading: Icon(Icons.network_ping, color: kGreen),
                         title: const Text('آدرس تست اتصال (پینگ)'),
@@ -515,6 +574,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         trailing: Icon(Icons.chevron_left, color: kMuted),
                         onTap: _editPingUrl,
                       ),
+                      ],
                       _switch(
                         icon: Icons.flag_outlined,
                         title: 'مستثنی‌کردن خودکار اپ‌های ایرانی',
@@ -615,18 +675,6 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
 
                 // ───────── Advanced (bottom) ─────────
-GlassCard(
-                  child: _switch(
-                    icon: Icons.science_outlined,
-                    title: 'تنظیمات پیشرفته هسته',
-                    subtitle: _showAdvanced
-                        ? 'PattNG / TLS / Transport باز است'
-                        : 'Fragment، Noise، REALITY، Transport',
-                    value: _showAdvanced,
-                    onChanged: (v) => setState(() => _showAdvanced = v),
-                  ),
-                ),
-                const SizedBox(height: 8),
                 if (_showAdvanced) ...[
                 // ───────── Fragment / Noise / Mux ─────────
                 const SectionLabel('پیشرفته · PattNG — Fragment و Noise'),
@@ -764,8 +812,6 @@ GlassCard(
                 ),
 
                 ], // end advanced core settings
-
-                
               ],
             ),
           ),
