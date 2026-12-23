@@ -278,71 +278,26 @@ class _BgPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size s) {
-    final t = clock.value;
-
-    // گرید پرسپکتیو
-    final hz = s.height * .62;
-    final cx = s.width / 2;
-    final gp = Paint()..strokeWidth = 1;
-    gp.color = accent.withValues(alpha: .10);
-    for (var i = -8; i <= 8; i++) {
-      canvas.drawLine(Offset(cx, hz), Offset(cx + i * s.width * .22, s.height), gp);
-    }
-    final move = (t * .22) % 1.0;
-    for (var k = 0; k < 9; k++) {
-      final p = (k + move) / 9;
-      final y = hz + (s.height - hz) * p * p;
-      gp.color = accent.withValues(alpha: .04 + .14 * p);
-      canvas.drawLine(Offset(0, y), Offset(s.width, y), gp);
-    }
-    gp
-      ..strokeWidth = 2
-      ..color = accent.withValues(alpha: .30);
-    canvas.drawLine(Offset(0, hz), Offset(s.width, hz), gp);
-
-    // بارش دادهٔ دیجیتال
-    const cell = 12.0;
-    final cols = (s.width / 16).floor();
-    final bar = Paint();
-    for (var c = 0; c < cols; c++) {
-      if (_h(c, 1) < .22) continue;
-      final speed = .45 + _h(c, 2) * 1.0;
-      final len = 7 + (_h(c, 3) * 12).floor();
-      final span = s.height / cell + len + 4;
-      final head = (t * speed * 5 + _h(c, 4) * span) % span - len;
-      final x = c * 16.0 + 3;
-      for (var j = 0; j < len; j++) {
-        final row = head - j;
-        final y = row * cell;
-        if (y < -cell || y > s.height) continue;
-        final w = 3 + _h(c, row.floor()) * 7;
-        if (j == 0) {
-          bar.color = Colors.white.withValues(alpha: .55);
-        } else {
-          bar.color = accent.withValues(alpha: .30 * (1 - j / len));
-        }
-        canvas.drawRect(Rect.fromLTWH(x, y, w, 3), bar);
-      }
-    }
-
-    // پرتو اسکن (چند نوار هم‌پوشان به‌جای shader)
-    final sy = ((t * .18) % 1.0) * (s.height + 160) - 80;
-    final beam = Paint();
-    for (var k = -2; k <= 2; k++) {
-      beam.color = accent.withValues(alpha: .012 + .03 * (3 - k.abs()) / 3);
-      canvas.drawRect(Rect.fromLTWH(0, sy + k * 14, s.width, 14), beam);
-    }
-
-    // گلیچ لحظه‌ای
-    final cyc = t / 6.5;
-    final ph = cyc - cyc.floorToDouble();
-    if (ph > .97) {
-      final n = cyc.floor();
-      final gy = _h(n, 9) * s.height;
-      final off = (_h(n, 8) - .5) * 24;
-      canvas.drawRect(Rect.fromLTWH(off, gy, s.width, 6 + _h(n, 7) * 14), Paint()..color = kMagenta.withValues(alpha: .10));
-      canvas.drawRect(Rect.fromLTWH(-off, gy + 4, s.width, 3), Paint()..color = kCyan.withValues(alpha: .10));
-    }
+    // Soft cream: no cyber grid / matrix rain
+    final rect = Offset.zero & s;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            kSurface,
+            Color.lerp(kSurface, kSurface2, .55) ?? kSurface2,
+            kSurface,
+          ],
+        ).createShader(rect),
+    );
+    final g = Paint()
+      ..shader = RadialGradient(
+        colors: [accent.withValues(alpha: .10), Colors.transparent],
+      ).createShader(Rect.fromCircle(center: Offset(s.width * .5, s.height * .18), radius: s.width * .55));
+    canvas.drawCircle(Offset(s.width * .5, s.height * .18), s.width * .55, g);
   }
 
   @override
