@@ -76,16 +76,6 @@ class _SettingsPageState extends State<SettingsPage> {
               ? const Center(child: Text('اول یک اشتراک اضافه کنید'))
               : ListView(
                   children: [
-              
-/*ZEUS_ENGINE_SELECTOR*/
-            ),
-          ],
-        ),
-      ),
-    );
-  },
-),
-
                     ListTile(
                       leading: const Icon(Icons.link_off),
                       title: const Text('بدون زنجیره (غیرفعال)'),
@@ -204,47 +194,50 @@ class _SettingsPageState extends State<SettingsPage> {
             body: ListView(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
               children: [
+                if (_dirty && c.connected) _reconnectBanner(),
 
-                /*ZEUS_ENGINE_MAIN*/
+                // موتور: Xray واقعی است؛ WARP/WG از مسیر Cloudflare
                 GlassCard(
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       ListTile(
                         leading: Icon(Icons.memory, color: kCyan),
                         title: const Text('موتور اتصال'),
                         subtitle: Text(
-                          'فعلاً فقط Xray فعال است؛ WireGuard از مسیر WARP کار می‌کند',
+                          'Xray = اشتراک/لینک  •  WARP = WireGuard کلادفلر',
                           style: TextStyle(fontSize: 11, color: kMuted),
                         ),
                       ),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                        child: FutureBuilder(
+                        child: FutureBuilder<VpnEngine>(
                           future: ZeusPrefs.getEngine(),
-                          builder: (context, snap) {
+                          builder: (ctx, snap) {
                             final engine = snap.data ?? VpnEngine.xray;
                             return SegmentedButton<VpnEngine>(
                               segments: const [
                                 ButtonSegment(value: VpnEngine.xray, label: Text('Xray'), icon: Icon(Icons.bolt, size: 18)),
-                                ButtonSegment(value: VpnEngine.wireguard, label: Text('WARP/WG'), icon: Icon(Icons.cloud, size: 18)),
+                                ButtonSegment(value: VpnEngine.wireguard, label: Text('WARP'), icon: Icon(Icons.cloud, size: 18)),
                               ],
                               selected: {engine},
                               onSelectionChanged: (s) async {
                                 final e = s.first;
                                 await ZeusPrefs.setEngine(e);
                                 if (e == VpnEngine.wireguard) {
-                                  // مسیر عملی: روشن کردن WARP-only
+                                  if (c.warp?.isValid != true) {
+                                    _snack('اول WARP را ثبت کنید', err: true);
+                                    await ZeusPrefs.setEngine(VpnEngine.xray);
+                                    if (mounted) setState(() {});
+                                    return;
+                                  }
                                   await c.setWarpOn(true);
                                   c.setWarpMode('only');
+                                } else {
+                                  c.setWarpMode('chain');
                                 }
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text(e == VpnEngine.xray
-                                        ? 'موتور: Xray (لینک/اشتراک)'
-                                        : 'موتور: WARP/WireGuard')),
-                                  );
-                                  (context as Element).markNeedsBuild();
+                                if (mounted) {
+                                  setState(() {});
+                                  _snack(e == VpnEngine.xray ? 'موتور: Xray' : 'موتور: WARP');
                                 }
                               },
                             );
@@ -255,7 +248,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                if (_dirty && c.connected) _reconnectBanner(),
+
 
                 // ───────── WARP ─────────
 
@@ -774,7 +767,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                 children: [
                                   Text('نسخه $kAppVersion', style: TextStyle(color: kMuted)),
                                   const SizedBox(height: 8),
-                                  const Text('هسته: Xray v26.9.9 (flutter_v2ray_client 3.5.0)'),
+                                  const Text('هسته: Xray (flutter_v2ray_client 3.5.0)  •  PattNG  •  WARP'),
                                   const SizedBox(height: 8),
                                   Text('No logs. No limits. Your rules.',
                                       style: TextStyle(color: kGreen, fontSize: 12, letterSpacing: 1)),
