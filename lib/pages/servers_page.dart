@@ -442,15 +442,25 @@ class _ServersPageState extends State<ServersPage> {
     }
     if (c.nodes.isEmpty) {
       return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.dns_outlined, size: 48, color: kMuted),
-            const SizedBox(height: 10),
-            Text('سروری در لیست نیست', style: TextStyle(color: kMuted)),
-            const SizedBox(height: 12),
-            NeonButton(label: 'افزودن اشتراک', icon: Icons.add_link, onTap: widget.onGoSubs),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.dns_outlined, size: 56, color: kCyan.withValues(alpha: .85)),
+              const SizedBox(height: 14),
+              Text('هنوز سروری ندارید',
+                  style: TextStyle(color: kText, fontWeight: FontWeight.w800, fontSize: 16)),
+              const SizedBox(height: 8),
+              Text(
+                'یک اشتراک HTTPS یا لینک تکی vless / vmess / trojan / ss اضافه کنید.\nلینک‌های تکی بعد از بروزرسانی اشتراک حفظ می‌شوند.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: kMuted, fontSize: 12.5, height: 1.45),
+              ),
+              const SizedBox(height: 18),
+              NeonButton(label: 'افزودن اشتراک / لینک', icon: Icons.add_link, onTap: widget.onGoSubs),
+            ],
+          ),
         ),
       );
     }

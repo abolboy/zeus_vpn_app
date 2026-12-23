@@ -304,19 +304,35 @@ class ZeusController extends ChangeNotifier {
 
   String _fmtNotifBps(int bps) {
     if (bps < 1024) return '$bps B/s';
-    if (bps < 1024 * 1024) return '${(bps / 1024).toStringAsFixed(0)} KB/s';
-    return '${(bps / (1024 * 1024)).toStringAsFixed(1)} MB/s';
+    if (bps < 1024 * 1024) return '${(bps / 1024).toStringAsFixed(1)} KB/s';
+    return '${(bps / (1024 * 1024)).toStringAsFixed(2)} MB/s';
+  }
+
+  String _fmtNotifBytes(int b) {
+    if (b < 1024) return '$b B';
+    if (b < 1024 * 1024) return '${(b / 1024).toStringAsFixed(0)} KB';
+    if (b < 1024 * 1024 * 1024) return '${(b / (1024 * 1024)).toStringAsFixed(1)} MB';
+    return '${(b / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
   }
 
   void _pushStatsNotification() {
     if (!settings.notifications || !connected) return;
     final now = DateTime.now();
-    if (_lastNotifPush != null && now.difference(_lastNotifPush!).inMilliseconds < 900) return;
+    // هر \~۱ ثانیه یک‌بار؛ جلوگیری از spam نوتیف
+    if (_lastNotifPush != null && now.difference(_lastNotifPush!).inMilliseconds < 1000) return;
     _lastNotifPush = now;
-    final name = selected?.displayName ?? 'Connected';
-    final body = '↓ ${_fmtNotifBps(downSpeed)}  ↑ ${_fmtNotifBps(upSpeed)}  •  $duration';
+    final name = selected?.displayName ?? (warpReady ? 'WARP' : 'Connected');
+    final tunnelTag = switch (tunnel) {
+      TunnelState.ok => '●',
+      TunnelState.failed => '✕',
+      TunnelState.checking => '…',
+      _ => '○',
+    };
+    final body =
+        '↓ ${_fmtNotifBps(downSpeed)}   ↑ ${_fmtNotifBps(upSpeed)}\n'
+        'Σ ↓ ${_fmtNotifBytes(downTotal)}  ↑ ${_fmtNotifBytes(upTotal)}  •  $duration  $tunnelTag';
     _statsNotif.invokeMethod('update', {
-      'title': 'ZEUS • $name',
+      'title': 'ZEUS $tunnelTag $name',
       'body': body,
     }).catchError((_) => null);
   }
