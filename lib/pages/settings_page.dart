@@ -196,7 +196,7 @@ class _SettingsPageState extends State<SettingsPage> {
               children: [
                 if (_dirty && c.connected) _reconnectBanner(),
 
-                // موتور: Xray واقعی است؛ WARP/WG از مسیر Cloudflare
+                const SectionLabel('موتور اتصال'),
                 GlassCard(
                   child: Column(
                     children: [
@@ -249,40 +249,14 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
                 const SizedBox(height: 12),
 
-
                 // ───────── WARP ─────────
-
-                GlassCard(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      children: [
-                        Icon(Icons.tune_rounded, color: kCyan, size: 22),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('مرکز پیکربندی ZEUS',
-                                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: kText)),
-                              const SizedBox(height: 2),
-                              Text('WARP و مسیریابی در بالا • گزینه‌های پیشرفته (Fragment/TLS) را در بخش مربوطه باز کنید',
-                                  style: TextStyle(color: kMuted, fontSize: 11)),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
                 const SectionLabel('Cloudflare WARP'),
                 GlassCard(
                   child: Column(
                     children: [
                       _switch(
                         icon: Icons.cloud_outlined,
-                        title: 'WARP روی سرور',
+                        title: 'فعال‌سازی WARP',
                         subtitle: c.warp?.isValid == true
                             ? (c.warpOn
                                 ? 'فعال • ${c.warp!.addressV4}'
@@ -368,156 +342,6 @@ class _SettingsPageState extends State<SettingsPage> {
                     ],
                   ),
                 ),
-
-                GlassCard(
-                  child: _switch(
-                    icon: Icons.science_outlined,
-                    title: 'تنظیمات پیشرفته هسته',
-                    subtitle: _showAdvanced
-                        ? 'PattNG / TLS / Transport باز است'
-                        : 'Fragment، Noise، REALITY، Transport',
-                    value: _showAdvanced,
-                    onChanged: (v) => setState(() => _showAdvanced = v),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                if (_showAdvanced) ...[
-                // ───────── Fragment / Noise / Mux ─────────
-                const SectionLabel('پیشرفته · PattNG — Fragment و Noise'),
-                GlassCard(
-                  child: Column(
-                    children: [
-                      _dropdown<String>(
-                        icon: Icons.call_split,
-                        title: 'قطعه‌بندی بسته',
-                        value: _fragPackets.contains(p.frag) ? p.frag : 'none',
-                        items: _fragPackets,
-                        onChanged: (v) => _patt(() => p.frag = v),
-                      ),
-                      if (p.frag != 'none') ...[
-                        _text('Fragment length', p.fragLen, (v) => _patt(() => p.fragLen = v), hint: '100-200'),
-                        _text('Fragment interval (ms)', p.fragInt, (v) => _patt(() => p.fragInt = v), hint: '10-20'),
-                      ],
-                      const Divider(height: 1),
-                      _switch(
-                        icon: Icons.graphic_eq,
-                        title: 'Noise',
-                        subtitle: 'ارسال بسته‌های تصادفی پیش از هندشیک (مناسب UDP/WireGuard)',
-                        value: p.noise,
-                        onChanged: (v) => _patt(() => p.noise = v),
-                      ),
-                      if (p.noise) ...[
-                        _dropdown<String>(
-                          icon: Icons.shuffle,
-                          title: 'Noise type',
-                          value: _noiseTypes.contains(p.noiseType) ? p.noiseType : 'rand',
-                          items: _noiseTypes,
-                          onChanged: (v) => _patt(() => p.noiseType = v),
-                        ),
-                        _text('Noise packet', p.noisePacket, (v) => _patt(() => p.noisePacket = v),
-                            hint: p.noiseType == 'rand' ? '10-20 (بازهٔ بایت)' : 'متن یا base64'),
-                        _text('Noise delay (ms)', p.noiseDelay, (v) => _patt(() => p.noiseDelay = v), hint: '10-16'),
-                      ],
-                      const Divider(height: 1),
-                      _switch(
-                        icon: Icons.layers_outlined,
-                        title: 'Mux',
-                        subtitle: 'چند اتصال روی یک کانال',
-                        value: p.mux,
-                        onChanged: (v) => _patt(() => p.mux = v),
-                      ),
-                      if (p.mux) _text('Mux concurrency', p.muxConc, (v) => _patt(() => p.muxConc = v), hint: '8', number: true),
-                    ],
-                  ),
-                ),
-
-                // ───────── TLS / REALITY ─────────
-                const SectionLabel('پیشرفته · TLS و REALITY'),
-                GlassCard(
-                  child: Column(
-                    children: [
-                      _dropdown<String>(
-                        icon: Icons.fingerprint,
-                        title: 'uTLS Fingerprint',
-                        value: _fps.contains(p.fp) ? p.fp : '',
-                        items: _fps,
-                        label: (v) => v.isEmpty ? 'پیش‌فرض لینک' : v,
-                        onChanged: (v) => _patt(() => p.fp = v),
-                      ),
-                      _text('SNI (خالی = از لینک)', p.sni, (v) => _patt(() => p.sni = v), hint: 'example.com'),
-                      _text('ALPN (با کاما)', p.alpn, (v) => _patt(() => p.alpn = v), hint: 'h2,http/1.1'),
-                      const Divider(height: 1),
-                      _switch(
-                        icon: Icons.verified_user_outlined,
-                        title: 'اجبار REALITY',
-                        subtitle: 'امنیت لینک به REALITY تغییر می‌کند (برای لینک‌های VLESS)',
-                        value: p.reality,
-                        onChanged: (v) => _patt(() => p.reality = v),
-                      ),
-                      if (p.reality) ...[
-                        _text('Public key (pbk)', p.pbk, (v) => _patt(() => p.pbk = v)),
-                        _text('Short ID (sid)', p.sid, (v) => _patt(() => p.sid = v)),
-                        _text('SpiderX (spx)', p.spx, (v) => _patt(() => p.spx = v), hint: '/'),
-                        _dropdown<String>(
-                          icon: Icons.bolt,
-                          title: 'Flow',
-                          value: _flows.contains(p.flow) ? p.flow : '',
-                          items: _flows,
-                          label: (v) => v.isEmpty ? 'بدون flow' : v,
-                          onChanged: (v) => _patt(() => p.flow = v),
-                        ),
-                      ],
-                      ExpansionTile(
-                        tilePadding: const EdgeInsets.symmetric(horizontal: 16),
-                        title: const Text('پیشرفته', style: TextStyle(fontSize: 14)),
-                        iconColor: kMuted,
-                        collapsedIconColor: kMuted,
-                        children: [
-                          _text('Cipher suites', p.cs, (v) => _patt(() => p.cs = v)),
-                          _text('Pinned cert SHA256 (با کاما)', p.pcs, (v) => _patt(() => p.pcs = v)),
-                          _text('Verify peer cert names (با کاما)', p.vcn, (v) => _patt(() => p.vcn = v)),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-
-                // ───────── Transport ─────────
-                const SectionLabel('پیشرفته · Transport'),
-                GlassCard(
-                  child: Column(
-                    children: [
-                      _switch(
-                        icon: Icons.swap_horiz,
-                        title: 'بازنویسی Transport لینک',
-                        subtitle: 'network / path / host لینک با مقادیر زیر جایگزین می‌شوند',
-                        value: p.overrideStream,
-                        onChanged: (v) => _patt(() => p.overrideStream = v),
-                      ),
-                      if (p.overrideStream) ...[
-                        _dropdown<String>(
-                          icon: Icons.lan_outlined,
-                          title: 'Network',
-                          value: _networks.contains(p.network) ? p.network : 'tcp',
-                          items: _networks,
-                          onChanged: (v) => _patt(() => p.network = v),
-                        ),
-                        _text('Path / serviceName', p.path, (v) => _patt(() => p.path = v), hint: '/'),
-                        _text('Host header', p.host, (v) => _patt(() => p.host = v), hint: 'cdn.example.com'),
-                        if (p.network == 'tcp')
-                          _dropdown<String>(
-                            icon: Icons.http,
-                            title: 'TCP header',
-                            value: p.headerType == 'http' ? 'http' : 'none',
-                            items: const ['none', 'http'],
-                            onChanged: (v) => _patt(() => p.headerType = v),
-                          ),
-                      ],
-                    ],
-                  ),
-                ),
-
-                ], // end advanced core settings
 
                 // ───────── DNS / Routing ─────────
                 const SectionLabel('DNS و مسیریابی'),
@@ -789,6 +613,159 @@ class _SettingsPageState extends State<SettingsPage> {
                   child: Text('ZEUS VPN  •  No logs. No limits. Your rules.',
                       style: TextStyle(color: kMuted, fontSize: 11, letterSpacing: 1)),
                 ),
+
+                // ───────── Advanced (bottom) ─────────
+GlassCard(
+                  child: _switch(
+                    icon: Icons.science_outlined,
+                    title: 'تنظیمات پیشرفته هسته',
+                    subtitle: _showAdvanced
+                        ? 'PattNG / TLS / Transport باز است'
+                        : 'Fragment، Noise، REALITY، Transport',
+                    value: _showAdvanced,
+                    onChanged: (v) => setState(() => _showAdvanced = v),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                if (_showAdvanced) ...[
+                // ───────── Fragment / Noise / Mux ─────────
+                const SectionLabel('پیشرفته · PattNG — Fragment و Noise'),
+                GlassCard(
+                  child: Column(
+                    children: [
+                      _dropdown<String>(
+                        icon: Icons.call_split,
+                        title: 'قطعه‌بندی بسته',
+                        value: _fragPackets.contains(p.frag) ? p.frag : 'none',
+                        items: _fragPackets,
+                        onChanged: (v) => _patt(() => p.frag = v),
+                      ),
+                      if (p.frag != 'none') ...[
+                        _text('Fragment length', p.fragLen, (v) => _patt(() => p.fragLen = v), hint: '100-200'),
+                        _text('Fragment interval (ms)', p.fragInt, (v) => _patt(() => p.fragInt = v), hint: '10-20'),
+                      ],
+                      const Divider(height: 1),
+                      _switch(
+                        icon: Icons.graphic_eq,
+                        title: 'Noise',
+                        subtitle: 'ارسال بسته‌های تصادفی پیش از هندشیک (مناسب UDP/WireGuard)',
+                        value: p.noise,
+                        onChanged: (v) => _patt(() => p.noise = v),
+                      ),
+                      if (p.noise) ...[
+                        _dropdown<String>(
+                          icon: Icons.shuffle,
+                          title: 'Noise type',
+                          value: _noiseTypes.contains(p.noiseType) ? p.noiseType : 'rand',
+                          items: _noiseTypes,
+                          onChanged: (v) => _patt(() => p.noiseType = v),
+                        ),
+                        _text('Noise packet', p.noisePacket, (v) => _patt(() => p.noisePacket = v),
+                            hint: p.noiseType == 'rand' ? '10-20 (بازهٔ بایت)' : 'متن یا base64'),
+                        _text('Noise delay (ms)', p.noiseDelay, (v) => _patt(() => p.noiseDelay = v), hint: '10-16'),
+                      ],
+                      const Divider(height: 1),
+                      _switch(
+                        icon: Icons.layers_outlined,
+                        title: 'Mux',
+                        subtitle: 'چند اتصال روی یک کانال',
+                        value: p.mux,
+                        onChanged: (v) => _patt(() => p.mux = v),
+                      ),
+                      if (p.mux) _text('Mux concurrency', p.muxConc, (v) => _patt(() => p.muxConc = v), hint: '8', number: true),
+                    ],
+                  ),
+                ),
+
+                // ───────── TLS / REALITY ─────────
+                const SectionLabel('پیشرفته · TLS و REALITY'),
+                GlassCard(
+                  child: Column(
+                    children: [
+                      _dropdown<String>(
+                        icon: Icons.fingerprint,
+                        title: 'uTLS Fingerprint',
+                        value: _fps.contains(p.fp) ? p.fp : '',
+                        items: _fps,
+                        label: (v) => v.isEmpty ? 'پیش‌فرض لینک' : v,
+                        onChanged: (v) => _patt(() => p.fp = v),
+                      ),
+                      _text('SNI (خالی = از لینک)', p.sni, (v) => _patt(() => p.sni = v), hint: 'example.com'),
+                      _text('ALPN (با کاما)', p.alpn, (v) => _patt(() => p.alpn = v), hint: 'h2,http/1.1'),
+                      const Divider(height: 1),
+                      _switch(
+                        icon: Icons.verified_user_outlined,
+                        title: 'اجبار REALITY',
+                        subtitle: 'امنیت لینک به REALITY تغییر می‌کند (برای لینک‌های VLESS)',
+                        value: p.reality,
+                        onChanged: (v) => _patt(() => p.reality = v),
+                      ),
+                      if (p.reality) ...[
+                        _text('Public key (pbk)', p.pbk, (v) => _patt(() => p.pbk = v)),
+                        _text('Short ID (sid)', p.sid, (v) => _patt(() => p.sid = v)),
+                        _text('SpiderX (spx)', p.spx, (v) => _patt(() => p.spx = v), hint: '/'),
+                        _dropdown<String>(
+                          icon: Icons.bolt,
+                          title: 'Flow',
+                          value: _flows.contains(p.flow) ? p.flow : '',
+                          items: _flows,
+                          label: (v) => v.isEmpty ? 'بدون flow' : v,
+                          onChanged: (v) => _patt(() => p.flow = v),
+                        ),
+                      ],
+                      ExpansionTile(
+                        tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+                        title: const Text('پیشرفته', style: TextStyle(fontSize: 14)),
+                        iconColor: kMuted,
+                        collapsedIconColor: kMuted,
+                        children: [
+                          _text('Cipher suites', p.cs, (v) => _patt(() => p.cs = v)),
+                          _text('Pinned cert SHA256 (با کاما)', p.pcs, (v) => _patt(() => p.pcs = v)),
+                          _text('Verify peer cert names (با کاما)', p.vcn, (v) => _patt(() => p.vcn = v)),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
+                // ───────── Transport ─────────
+                const SectionLabel('پیشرفته · Transport'),
+                GlassCard(
+                  child: Column(
+                    children: [
+                      _switch(
+                        icon: Icons.swap_horiz,
+                        title: 'بازنویسی Transport لینک',
+                        subtitle: 'network / path / host لینک با مقادیر زیر جایگزین می‌شوند',
+                        value: p.overrideStream,
+                        onChanged: (v) => _patt(() => p.overrideStream = v),
+                      ),
+                      if (p.overrideStream) ...[
+                        _dropdown<String>(
+                          icon: Icons.lan_outlined,
+                          title: 'Network',
+                          value: _networks.contains(p.network) ? p.network : 'tcp',
+                          items: _networks,
+                          onChanged: (v) => _patt(() => p.network = v),
+                        ),
+                        _text('Path / serviceName', p.path, (v) => _patt(() => p.path = v), hint: '/'),
+                        _text('Host header', p.host, (v) => _patt(() => p.host = v), hint: 'cdn.example.com'),
+                        if (p.network == 'tcp')
+                          _dropdown<String>(
+                            icon: Icons.http,
+                            title: 'TCP header',
+                            value: p.headerType == 'http' ? 'http' : 'none',
+                            items: const ['none', 'http'],
+                            onChanged: (v) => _patt(() => p.headerType = v),
+                          ),
+                      ],
+                    ],
+                  ),
+                ),
+
+                ], // end advanced core settings
+
+                
               ],
             ),
           ),
