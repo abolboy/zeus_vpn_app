@@ -27,53 +27,54 @@ class ZeusPalette {
 // Deep black #03060B | Navy #071426 | Cyan #00E5FF | Emerald #00FF9D
 // Royal #176BFF | Purple #873BFF | Silver #C8D6E5 | White #F5FAFF
 const List<ZeusPalette> kPalettes = [
+  // Soft Inflated Cream — PREMIUM (default)
   ZeusPalette(
-    'سایبر زمرد',
-    Color(0xFF00FF9D),
-    Color(0xFF00E5FF),
-    Color(0xFF176BFF),
-    Color(0xFFF5FAFF),
-    Color(0xFFC8D6E5),
-    Color(0xFF03060B),
-    Color(0xFF071426),
+    'کرم لوکس',
+    Color(0xFFD6A344), // champagne gold primary
+    Color(0xFF19B96B), // emerald secondary
+    Color(0xFFB98532), // metallic gold deep
+    Color(0xFF30251D), // espresso text
+    Color(0xFF8A735A), // muted sand
+    Color(0xFFF5E6D5), // ivory cream surface
+    Color(0xFFF8EBDD), // vanilla surface2
   ),
   ZeusPalette(
-    'سیان الکتریک',
-    Color(0xFF00E5FF),
-    Color(0xFF00FF9D),
-    Color(0xFF873BFF),
-    Color(0xFFF5FAFF),
-    Color(0xFFC8D6E5),
-    Color(0xFF03060B),
-    Color(0xFF071426),
+    'وانیل طلایی',
+    Color(0xFFB98532),
+    Color(0xFF19B96B),
+    Color(0xFFD6A344),
+    Color(0xFF30251D),
+    Color(0xFF9A8068),
+    Color(0xFFF8EBDD),
+    Color(0xFFEED9C2),
   ),
   ZeusPalette(
-    'آبی سلطنتی',
-    Color(0xFF176BFF),
-    Color(0xFF00E5FF),
-    Color(0xFF873BFF),
-    Color(0xFFF5FAFF),
-    Color(0xFFC8D6E5),
-    Color(0xFF03060B),
-    Color(0xFF071426),
+    'ماسه گرم',
+    Color(0xFFC49A4A),
+    Color(0xFF438BCB),
+    Color(0xFFB98532),
+    Color(0xFF30251D),
+    Color(0xFF8A735A),
+    Color(0xFFEED9C2),
+    Color(0xFFE5CDB4),
   ),
   ZeusPalette(
-    'بنفش نئون',
-    Color(0xFF873BFF),
-    Color(0xFF00E5FF),
-    Color(0xFF00FF9D),
-    Color(0xFFF5FAFF),
-    Color(0xFFC8D6E5),
-    Color(0xFF03060B),
-    Color(0xFF071426),
+    'بادامی',
+    Color(0xFFD6A344),
+    Color(0xFF19B96B),
+    Color(0xFF17243A),
+    Color(0xFF30251D),
+    Color(0xFF8A735A),
+    Color(0xFFF2DDC7),
+    Color(0xFFF5E6D5),
   ),
 ];
 
 const List<Color> kThemeSwatches = [
-  Color(0xFF00FF9D),
-  Color(0xFF00E5FF),
-  Color(0xFF176BFF),
-  Color(0xFF873BFF),
+  Color(0xFFD6A344),
+  Color(0xFFB98532),
+  Color(0xFFC49A4A),
+  Color(0xFF19B96B),
 ];
 
 final ValueNotifier<int> zeusThemeIdx = ValueNotifier<int>(0);
@@ -110,9 +111,9 @@ Color get kGraphite => const Color(0xFF151D27);
 Color get kGunmetal => const Color(0xFF252F3B);
 Color get kNavy => const Color(0xFF091321);
 
-const Color kMagenta = Color(0xFFFF4D5B); // Critical Red
-const Color kAmber = Color(0xFFFFB547); // Warning Amber
-const Color kRed = Color(0xFFFF4D5B); // Critical Red
+const Color kMagenta = Color(0xFFD95D55); // soft red disconnected
+const Color kAmber = Color(0xFFE8A23A); // warm amber
+const Color kRed = Color(0xFFD95D55);
 
 LinearGradient get kNeonGradient => LinearGradient(
       colors: [kCyan, Color.lerp(kCyan, Colors.black, .3) ?? kCyan],
@@ -121,8 +122,15 @@ LinearGradient get kNeonGradient => LinearGradient(
     );
 
 List<BoxShadow> neonGlow(Color c, {double blur = 12, double alpha = .22}) => [
-      BoxShadow(color: c.withValues(alpha: alpha), blurRadius: blur, spreadRadius: 0),
-      BoxShadow(color: const Color(0xFF000000).withValues(alpha: .35), blurRadius: 8, offset: const Offset(0, 2)),
+      // Soft inflated: warm ambient + light highlight (no neon)
+      BoxShadow(color: const Color(0xFF30251D).withValues(alpha: .10), blurRadius: blur, offset: const Offset(4, 6)),
+      BoxShadow(color: const Color(0xFFFFFFFF).withValues(alpha: .55), blurRadius: blur * .6, offset: const Offset(-3, -3)),
+      BoxShadow(color: c.withValues(alpha: alpha * .35), blurRadius: blur * .8, spreadRadius: 0),
+    ];
+
+List<BoxShadow> softInflated({double elev = 8}) => [
+      BoxShadow(color: const Color(0xFF30251D).withValues(alpha: .12), blurRadius: elev, offset: Offset(elev * .4, elev * .55)),
+      BoxShadow(color: const Color(0xFFFFFFFF).withValues(alpha: .70), blurRadius: elev * .85, offset: Offset(-elev * .35, -elev * .4)),
     ];
 
 /// رنگ پینگ: -2 تست‌نشده، -1 timeout
@@ -513,20 +521,41 @@ class GlassCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: margin,
-        child: CyberBox(
-          color: borderColor ?? kBorder,
-          fill: kSurface2.withValues(alpha: .86),
-          cut: min(16.0, max(6.0, radius * .8)),
-          glow: glow,
-          blur: false, // بلور روی پس‌زمینهٔ متحرک هر فریم دوباره محاسبه می‌شد (سنگین‌ترین بخش)
-          brackets: hud || glow,
-          onTap: onTap,
-          padding: padding,
-          child: child,
+  Widget build(BuildContext context) {
+    final r = radius.clamp(14.0, 28.0);
+    final card = Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: kSurface2,
+        borderRadius: BorderRadius.circular(r),
+        border: Border.all(color: (borderColor ?? kCyan).withValues(alpha: glow ? .45 : .12), width: glow ? 1.4 : 1),
+        boxShadow: softInflated(elev: glow ? 12 : 8),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.lerp(kSurface2, Colors.white, .22)!,
+            kSurface2,
+            Color.lerp(kSurface2, kSurface, .18)!,
+          ],
         ),
-      );
+      ),
+      child: child,
+    );
+    return Padding(
+      padding: margin,
+      child: onTap == null
+          ? card
+          : Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(r),
+                onTap: onTap,
+                child: card,
+              ),
+            ),
+    );
+  }
 }
 
 // ───────────────────────── هدر ─────────────────────────
@@ -567,7 +596,7 @@ class SectionLabel extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
       child: Row(
         children: [
-          Text('▸', style: TextStyle(color: color, fontSize: 13, shadows: [Shadow(color: color, blurRadius: 8)])),
+          Text('●', style: TextStyle(color: color, fontSize: 10)),
           const SizedBox(width: 6),
           if (icon != null) ...[
             Icon(icon, size: 14, color: color),
@@ -620,8 +649,7 @@ class NeonText extends StatelessWidget {
         letterSpacing: ascii ? 2 : 0,
         color: kText,
         shadows: [
-          Shadow(color: color, blurRadius: 10),
-          Shadow(color: color.withValues(alpha: .6), blurRadius: 22),
+          Shadow(color: color.withValues(alpha: .18), blurRadius: 6, offset: const Offset(0, 1)),
         ],
       ),
     );
