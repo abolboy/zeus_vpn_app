@@ -522,7 +522,7 @@ class GlassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final r = radius.clamp(14.0, 28.0);
+    final r = radius.clamp(14.0, 28.0).toDouble();
     final card = Container(
       padding: padding,
       decoration: BoxDecoration(
@@ -534,9 +534,9 @@ class GlassCard extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color.lerp(kSurface2, Colors.white, .22)!,
+            Color.lerp(kSurface2, Colors.white, .22) ?? kSurface2,
             kSurface2,
-            Color.lerp(kSurface2, kSurface, .18)!,
+            Color.lerp(kSurface2, kSurface, .18) ?? kSurface2,
           ],
         ),
       ),
