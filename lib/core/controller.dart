@@ -185,13 +185,15 @@ class ZeusController extends ChangeNotifier {
     final before0 = subs.length;
     subs.removeWhere((s) => kRetiredFreeSubscriptions.contains(s.url) && !kFreeSubscriptions.contains(s.url));
     if (subs.length != before0) {
-      nodes = [];
-      selUri = null;
+      nodes = [for (final n in nodes) if (n.subTag == 'M') n];
+      if (selUri != null && !nodes.any((n) => n.rawUri == selUri)) {
+        selUri = null;
+        await _saveSel();
+      }
       await _saveSubs();
       await _saveNodes();
-      await _saveSel();
       await p.remove('free_seeded_urls');
-      log(LogKind.system, 'Retired built-in free subscription removed');
+      log(LogKind.system, 'Retired built-in free subscription removed (manual links kept)');
     }
     if (kFreeSubscriptions.isEmpty) return;
     final seeded = (p.getStringList('free_seeded_urls') ?? <String>[]).toSet();
