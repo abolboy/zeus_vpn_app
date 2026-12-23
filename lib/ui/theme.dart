@@ -521,44 +521,22 @@ class GlassCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final r = radius.clamp(14.0, 28.0).toDouble();
-    final card = Container(
-      padding: padding,
-      decoration: BoxDecoration(
-        color: kSurface2,
-        borderRadius: BorderRadius.circular(r),
-        border: Border.all(color: (borderColor ?? kCyan).withValues(alpha: glow ? .45 : .12), width: glow ? 1.4 : 1),
-        boxShadow: softInflated(elev: glow ? 12 : 8),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color.lerp(kSurface2, Colors.white, .22) ?? kSurface2,
-            kSurface2,
-            Color.lerp(kSurface2, kSurface, .18) ?? kSurface2,
-          ],
+  Widget build(BuildContext context) => Padding(
+        padding: margin,
+        child: CyberBox(
+          color: borderColor ?? kBorder,
+          fill: kSurface2.withValues(alpha: .92),
+          cut: min(16.0, max(6.0, radius * .8)),
+          glow: glow,
+          blur: false,
+          brackets: hud || glow,
+          onTap: onTap,
+          padding: padding,
+          child: child,
         ),
-      ),
-      child: child,
-    );
-    return Padding(
-      padding: margin,
-      child: onTap == null
-          ? card
-          : Material(
-              color: Colors.transparent,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(r),
-                onTap: onTap,
-                child: card,
-              ),
-            ),
-    );
-  }
+      );
 }
 
-// ───────────────────────── هدر ─────────────────────────
 class ZeusHeader extends StatelessWidget implements PreferredSizeWidget {
   final String title;
   final Widget? leading;
