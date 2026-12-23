@@ -656,6 +656,7 @@ class ZeusController extends ChangeNotifier {
       if (!isSupportedLink(uri)) continue;
       if (nodes.any((n) => n.rawUri == uri)) continue;
       try {
+        // 'M' = Manual / لینک تکی — در syncAll حفظ می‌شود
         nodes.add(ServerNode.fromUri(uri, 'M'));
         added++;
       } catch (e) {
@@ -785,10 +786,11 @@ class ZeusController extends ChangeNotifier {
       await _saveSubs();
 
       if (fresh.isEmpty) {
+        // لینک‌های تکی (دستی) را هرگز دور نریز
         notifyListeners();
-        return 'هیچ سروری دریافت نشد؛ لیست قبلی حفظ شد';
+        return 'هیچ سروری از اشتراک دریافت نشد؛ لینک‌های تکی حفظ شدند';
       }
-      // پینگ، علاقه‌مندی و آمارِ تست چندنمونه‌ای همین جلسه حفظ می‌شود
+      // پینگ / علاقه‌مندی از لیست قبلی
       final old = {for (final n in nodes) n.rawUri: n};
       for (final n in fresh) {
         final o = old[n.rawUri];
@@ -800,13 +802,23 @@ class ZeusController extends ChangeNotifier {
           n.favorite = o.favorite;
         }
       }
+      // ✅ لینک‌های تکی (subTag == M) بعد از بروزرسانی اشتراک باقی می‌مانند
+      final freshUris = {for (final n in fresh) n.rawUri};
+      final manuals = [
+        for (final n in nodes)
+          if (n.subTag == 'M' && !freshUris.contains(n.rawUri)) n,
+      ];
+      if (manuals.isNotEmpty) {
+        fresh.addAll(manuals);
+        log(LogKind.system, 'Preserved ${manuals.length} manual link(s) after sync');
+      }
       nodes = fresh;
       if (selUri != null && !nodes.any((n) => n.rawUri == selUri) && !connected && !connecting) {
         selUri = null;
         await _saveSel();
       }
       await _saveNodes();
-      log(LogKind.system, 'Loaded ${nodes.length} servers');
+      log(LogKind.system, 'Loaded \( {nodes.length} servers ( \){manuals.length} manual)');
       notifyListeners();
       final failed = subs.where((s) => !s.lastOk).length;
       if (settings.autoTestAfterSync) unawaited(_postSyncPipeline());
