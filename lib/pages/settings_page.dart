@@ -293,7 +293,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         trailing: Icon(Icons.chevron_left, color: kMuted),
                         onTap: _importWarp,
                       ),
-                      if (c.warp?.isValid == true) ...[
+                      if (c.warp?.isValid == true && _showAdvanced) ...[
                         const Divider(height: 1),
                         _dropdown<String>(
                           icon: Icons.router_outlined,
@@ -373,6 +373,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         value: p.bypassIran,
                         onChanged: (v) => _patt(() => p.bypassIran = v),
                       ),
+                      if (_showAdvanced) ...[
                       _switch(
                         icon: Icons.public,
                         title: 'Bypass China',
@@ -429,6 +430,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         trailing: Icon(Icons.chevron_left, color: kMuted),
                         onTap: _pickChain,
                       ),
+                      ],
                     ],
                   ),
                 ),
@@ -438,6 +440,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 GlassCard(
                   child: Column(
                     children: [
+                      if (_showAdvanced) ...[
                       _dropdown<int>(
                         icon: Icons.network_check,
                         title: 'روش پینگ',
@@ -473,6 +476,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         },
                       ),
                       const Divider(height: 1),
+                      ],
                       _switch(
                         icon: Icons.bolt,
                         title: 'اتصال خودکار به سریع‌ترین سرور',
@@ -487,6 +491,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         value: s.autoFailover,
                         onChanged: (v) => _app(() => s.autoFailover = v),
                       ),
+                      if (_showAdvanced) ...[
                       _switch(
                         icon: Icons.speed,
                         title: 'پینگ خودکار بعد از به‌روزرسانی اشتراک',
@@ -515,6 +520,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         trailing: Icon(Icons.chevron_left, color: kMuted),
                         onTap: _editPingUrl,
                       ),
+                      ],
                       _switch(
                         icon: Icons.flag_outlined,
                         title: 'مستثنی‌کردن خودکار اپ‌های ایرانی',
