@@ -8,7 +8,10 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const ZeusApp());
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    // boot overlay / theme settle
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(Directionality), findsWidgets);
+    expect(tester.takeException(), isNull);
   });
 }

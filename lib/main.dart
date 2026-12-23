@@ -19,9 +19,9 @@ import 'ui/transitions.dart';
 void _applyChrome() {
   SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.light,
+    statusBarIconBrightness: Brightness.dark,
     systemNavigationBarColor: kSurface,
-    systemNavigationBarIconBrightness: Brightness.light,
+    systemNavigationBarIconBrightness: Brightness.dark,
     systemNavigationBarContrastEnforced: false,
   ));
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
@@ -83,10 +83,11 @@ class ZeusApp extends StatelessWidget {
   }
 
   ThemeData _buildTheme() {
-    final base = ThemeData.dark(useMaterial3: true);
-    final scheme = ColorScheme.dark(
+    // Soft cream UI = light brightness (dark scheme + light surfaces crashes tests)
+    final base = ThemeData.light(useMaterial3: true);
+    final scheme = ColorScheme.light(
       primary: kGreen,
-      onPrimary: Colors.black,
+      onPrimary: Colors.white,
       secondary: kBlue,
       surface: kSurface,
       onSurface: kText,
@@ -123,7 +124,7 @@ class ZeusApp extends StatelessWidget {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: kGreen,
-          foregroundColor: Colors.black,
+          foregroundColor: const Color(0xFF30251D),
           shape: const BeveledRectangleBorder(borderRadius: BorderRadius.only(topLeft: Radius.circular(10), bottomRight: Radius.circular(10))),
           textStyle: const TextStyle(fontWeight: FontWeight.w800, letterSpacing: .5),
         ),
