@@ -234,7 +234,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                     Text(
                       _transition
                           ? (sel?.displayName ?? 'WARP')
-                          : (c.ready ? 'برای اتصال، سرور انتخاب کنید' : 'هستهٔ اتصال آماده نیست'),
+                          : (c.ready
+                          ? (c.nodes.isEmpty ? 'اشتراک اضافه کنید یا سرور وارد کنید' : 'برای اتصال، سرور انتخاب کنید')
+                          : 'هستهٔ اتصال آماده نیست'),
                       style: TextStyle(color: c.ready ? kMuted : kRed, fontSize: 12),
                     ),
                   ],
