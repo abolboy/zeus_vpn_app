@@ -484,12 +484,13 @@ class ZeusController extends ChangeNotifier {
   }
 
   Future<String?> toggle() async {
-    if (busy) return null;
+    if (busy) return 'لطفاً صبر کنید…';
     if (!ready) {
-      await _initCore(); // یک بار دیگر تلاش
-      if (!ready) return 'هستهٔ اتصال آماده نیست';
+      await _initCore();
+      if (!ready) return 'هستهٔ اتصال آماده نیست — اپ را یک‌بار ببند و باز کن';
     }
-    if (connected || connecting) {
+    // باز یا بست: هر وضعیت فعال → قطع فوری
+    if (connected || connecting || conn == ConnState.disconnecting) {
       await disconnect();
       return null;
     }
@@ -507,8 +508,25 @@ class ZeusController extends ChangeNotifier {
     _stopping = false;
     _stopGrace?.cancel();
     _warpAutoTried = false;
+    // UI فوری: دکمه و رینگ بلافاصله «در حال اتصال» شوند
+    conn = ConnState.connecting;
+    tunnel = TunnelState.idle;
+    publicIp = '…';
     notifyListeners();
     try {
+      // اگر کاربر موتور WARP را انتخاب کرده → فقط WARP
+      try {
+        final eng = await ZeusPrefs.getEngine();
+        if (eng == VpnEngine.wireguard) {
+          if (!warpReady) {
+            busy = false;
+            conn = ConnState.disconnected;
+            notifyListeners();
+            return 'موتور WARP انتخاب شده؛ اول در تنظیمات WARP را ثبت کنید';
+          }
+          settings.warpMode = 'only';
+        }
+      } catch (_) {}
       final ok = await _v2ray.requestPermission();
       if (!ok) throw Exception('مجوز VPN داده نشد');
       final cfg = warpOnly ? _builder.buildWarpOnly() : _builder.build(selUri!);
@@ -528,13 +546,6 @@ class ZeusController extends ChangeNotifier {
         if (patt.mux) 'mux',
       ].join(' ');
       log(LogKind.core, 'Loading config${feats.isEmpty ? '' : ' ($feats)'}');
-
-    // dual-engine gate
-    final _engine = await ZeusPrefs.getEngine();
-    if (_engine == VpnEngine.wireguard) {
-      // WireGuard path: prefer existing WARP/WG config handler if present
-      // fallback message if no WG handler
-    }
       await _v2ray.startV2Ray(
         remark: remark,
         config: jsonEncode(cfg),
@@ -566,20 +577,27 @@ class ZeusController extends ChangeNotifier {
     _stopping = true;
     _stopGrace?.cancel();
     _speedToken?.cancel();
-    _connGen++;
+    _connGen++; // باطل کردن verify/failover در جریان
     busy = true;
     conn = ConnState.disconnecting;
+    tunnel = TunnelState.idle;
+    publicIp = '--';
     notifyListeners();
     try {
       await _v2ray.stopV2Ray();
     } catch (e) {
       log(LogKind.core, 'Stop error: $e', LogLevel.warn);
     }
-    // چند ثانیه رویدادهای اتصالِ دیرهنگام را نادیده بگیر، بعد دوباره به هسته اعتماد کن
-    _stopGrace = Timer(const Duration(seconds: 4), () => _stopping = false);
+    // رویدادهای دیرهنگام CONNECT از هسته را کوتاه نادیده بگیر
+    _stopGrace = Timer(const Duration(seconds: 3), () {
+      _stopping = false;
+    });
     conn = ConnState.disconnected;
+    tunnel = TunnelState.idle;
     _resetTraffic();
+    _clearStatsNotification();
     busy = false;
+    log(LogKind.connection, 'Disconnected (user/system)');
     notifyListeners();
   }
 
