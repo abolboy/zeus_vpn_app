@@ -147,7 +147,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   String get _stateText {
     if (c.connected) {
       return switch (c.tunnel) {
-        TunnelState.ok => 'متصل',
+        TunnelState.ok => 'اتصال برقرار است',
         TunnelState.failed => 'تونل خراب',
         _ => 'تأیید تونل…',
       };
@@ -159,7 +159,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   String get _title {
     if (!c.connected) return _transition ? 'در حال اتصال' : '';
     return switch (c.tunnel) {
-      TunnelState.ok => 'اتصال فعال',
+      TunnelState.ok => 'اتصال برقرار است',
       TunnelState.failed => 'اتصال ناسالم',
       _ => 'بررسی اتصال',
     };
@@ -175,7 +175,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         child: Scaffold(
           backgroundColor: Colors.transparent,
           appBar: ZeusHeader(
-            title: _title,
+            title: _title.isEmpty ? 'ZEUS VPN' : _title,
             leading: Padding(
               padding: const EdgeInsetsDirectional.only(start: 8),
               child: Icon(Icons.bolt_rounded, color: kCyan, size: 26),
@@ -407,21 +407,24 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       );
 
   Widget _logo() => Padding(
-        padding: EdgeInsets.only(top: 6),
+        padding: const EdgeInsets.only(top: 4),
         child: Column(
           children: [
-            const ZeusHeroSafe(size: 72, compact: true),
-            const SizedBox(height: 8),
-            GlitchText('ZEUS VPN', size: 34, fontStyle: FontStyle.italic),
-            SizedBox(height: 6),
+            const ZeusHeroSafe(size: 56, compact: true),
+            const SizedBox(height: 6),
             Text(
-              'APEX CONTROL CENTER',
-              style: TextStyle(color: kCyan, fontFamily: kMono, fontSize: 11, letterSpacing: 1.6, fontWeight: FontWeight.w700),
+              'ZEUS VPN',
+              style: TextStyle(
+                color: kText,
+                fontSize: 26,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.2,
+              ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 2),
             Text(
-              'NO LOGS  //  NO LIMITS  //  YOUR RULES',
-              style: TextStyle(color: kMuted, fontFamily: kMono, fontSize: 9.5, letterSpacing: 2),
+              'اتصال امن و سریع',
+              style: TextStyle(color: kMuted, fontSize: 12, fontWeight: FontWeight.w500),
             ),
           ],
         ),
@@ -477,7 +480,6 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       key: const ValueKey('connected'),
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       children: [
-        SizedBox(height: 120, child: CustomPaint(size: Size.infinite, painter: _MapPainter(zeusClock, col))),
         Align(
           alignment: Alignment.centerRight,
           child: Container(
