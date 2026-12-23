@@ -1,0 +1,30 @@
+name: Build Xray AAR v26.12.22
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/build_libv2ray_aar.sh'
+      - '.github/workflows/build-xray-aar.yml'
+
+jobs:
+  aar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+      - uses: android-actions/setup-android@v3
+      - name: NDK
+        run: |
+          sdkmanager --install "ndk;27.0.12077973" "platforms;android-35" "build-tools;35.0.0"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
+      - name: Build libv2ray.aar (Xray v26.12.22)
+        env:
+          XRAY_CORE_TAG: v26.12.22
+        run: bash tools/build_libv2ray_aar.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libv2ray-aar-26.12.22
+          path: android/app/libs/libv2ray.aar
+          retention-days: 30
