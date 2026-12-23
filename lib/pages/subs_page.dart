@@ -41,11 +41,13 @@ class _SubsPageState extends State<SubsPage> {
       _snack('کلیپ‌بورد خالی است', err: true);
       return;
     }
-    if (!t.startsWith('http')) {
-      _snack('متن کلیپ‌بورد لینک اشتراک نیست', err: true);
-      return;
+    // همان منطق addSub: اشتراک https یا لینک تکی vless/vmess/trojan/ss/…
+    final err = await c.addSub(t);
+    if (err != null) {
+      _snack(err, err: true);
+    } else {
+      _snack('اضافه شد');
     }
-    await _add(t);
   }
 
   Future<void> _manualDialog() async {
@@ -167,13 +169,13 @@ class _SubsPageState extends State<SubsPage> {
                 ZeusTile(
                   icon: Icons.content_paste_go,
                   title: 'چسباندن از کلیپ‌بورد',
-                  subtitle: 'لینک کپی‌شده را اضافه می‌کند',
+                  subtitle: 'اشتراک یا لینک تکی از کلیپ‌بورد',
                   onTap: c.loadingSubs ? null : _pasteFromClipboard,
                 ),
                 ZeusTile(
                   icon: Icons.edit_note,
                   title: 'وارد کردن دستی لینک',
-                  subtitle: 'Paste subscription link',
+                  subtitle: 'https یا vless / vmess / trojan / ss',
                   onTap: c.loadingSubs ? null : _manualDialog,
                 ),
                 ZeusTile(

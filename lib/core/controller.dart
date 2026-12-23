@@ -334,7 +334,7 @@ class ZeusController extends ChangeNotifier {
         '↓ ${_fmtNotifBps(downSpeed)}   ↑ ${_fmtNotifBps(upSpeed)}\n'
         'Σ ↓ ${_fmtNotifBytes(downTotal)}  ↑ ${_fmtNotifBytes(upTotal)}  •  $duration  $tunnelTag';
     _statsNotif.invokeMethod('update', {
-      'title': 'ZEUS $tunnelTag $name',
+      'title': 'ZEUS سرعت · \$name',
       'body': body,
     }).catchError((_) => null);
   }
@@ -549,8 +549,8 @@ class ZeusController extends ChangeNotifier {
       if (!ok) throw Exception('مجوز VPN داده نشد');
       final cfg = warpOnly ? _builder.buildWarpOnly() : _builder.build(selUri!);
       final remark = warpOnly
-          ? 'ZEUS VPN • WARP'
-          : 'ZEUS VPN • ${selected?.displayName ?? 'Connected'}';
+          ? 'ZEUS · WARP'
+          : 'ZEUS · ${selected?.displayName ?? 'Connected'}';
       conn = ConnState.connecting;
       tunnel = TunnelState.idle;
       notifyListeners();

@@ -112,7 +112,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           Icon(c.pinging ? Icons.network_check : Icons.bolt, color: col, size: 26, shadows: [Shadow(color: col, blurRadius: 12)]),
           const SizedBox(width: 6),
           Text(
-            c.pinging ? 'در حال سنجش' : 'اتصال سریع',
+            c.pinging ? 'سنجش سرورها…' : 'اتصال سریع',
             style: TextStyle(color: col, fontSize: 13.5, fontWeight: FontWeight.w800, shadows: [Shadow(color: col.withValues(alpha: .6), blurRadius: 8)]),
           ),
         ],
@@ -242,7 +242,11 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                   ],
                 ),
               ),
-              StatusBadge(_stateText, color: col, pulse: _transition),
+              StatusBadge(
+                _transition ? _stateText : (c.pinging ? 'سنجش…' : 'آفلاین'),
+                color: col,
+                pulse: _transition || c.pinging,
+              ),
             ],
           ),
         ),
