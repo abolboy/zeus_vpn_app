@@ -1094,10 +1094,10 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
               height: 168,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: const LinearGradient(
+                gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [Color(0xFFE8C56A), gold, goldDeep],
+                  colors: const [Color(0xFFE8C56A), Color(0xFFD6A344), Color(0xFFB98532)],
                 ),
                 boxShadow: [
                   BoxShadow(color: goldDeep.withValues(alpha: .35), blurRadius: 10, offset: const Offset(0, 4)),
