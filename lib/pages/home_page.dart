@@ -212,7 +212,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     final col = _stateColor;
     return ListView(
       key: const ValueKey('idle'),
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
       children: [
         _logo(),
         _updateBanner(),
@@ -481,7 +481,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     final checking = c.tunnel == TunnelState.checking || c.tunnel == TunnelState.idle;
     return ListView(
       key: const ValueKey('connected'),
-      padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
       children: [
         const SizedBox(height: 8),
         // دکمهٔ پاور مرکزی
@@ -881,198 +881,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     Color col, {
     String? sub,
     VoidCallback? onTap,
-  }) {
-    final card = GlassCard(
-      hud: true,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(icon, size: 16, color: col),
-                const SizedBox(width: 6),
-                Text(label, style: TextStyle(color: kMuted, fontSize: 11, fontWeight: FontWeight.w600)),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: col,
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-            if (sub != null) ...[
-              const SizedBox(height: 4),
-              Text(sub, style: TextStyle(color: kMuted, fontSize: 10.5)),
-            ],
-          ],
-        ),
-      ),
-    );
-    if (onTap == null) return card;
-    return InkWell(onTap: onTap, borderRadius: BorderRadius.circular(16), child: card);
   }
 
-  Widget _totalCell(IconData i, String label, int total, int rate, Color col) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        child: Column(
-          children: [
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(i, size: 16, color: col),
-              const SizedBox(width: 4),
-              Text(label, style: TextStyle(color: kMuted, fontSize: 12)),
-            ]),
-            const SizedBox(height: 4),
-            Text(fmtSize(total),
-                style: const TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.w800, fontFeatures: [FontFeature.tabularFigures()])),
-            Text(fmtMbps(rate), style: TextStyle(color: col, fontSize: 12)),
-          ],
-        ),
-      );
-
-  Widget _kv(String k, String v, IconData i, {Widget? trailing}) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(children: [
-              Icon(i, size: 12, color: kMuted),
-              const SizedBox(width: 4),
-              Text(k, style: TextStyle(color: kMuted, fontSize: 11)),
-              if (trailing != null) ...[const Spacer(), trailing],
-            ]),
-            const SizedBox(height: 3),
-            Text(v,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textDirection: TextDirection.ltr,
-                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-          ],
-        ),
-      );
-
-
-  // ───────────── رینگ نرم طلایی (Soft Inflated Power) ─────────────
-
-  // ───────────── رینگ نرم طلایی ─────────────
-
-  // ───────────── رینگ نرم طلایی ─────────────
-  Widget _ring({required Widget child}) {
-    final spinning = _transition ||
-        c.busy ||
-        (c.connected && c.tunnel != TunnelState.ok && c.tunnel != TunnelState.failed);
-    final on = c.connected && c.tunnel == TunnelState.ok;
-    const gold = Color(0xFFD6A344);
-    const goldDeep = Color(0xFFB98532);
-    const espresso = Color(0xFF30251D);
-    return GestureDetector(
-      onTap: c.busy
-          ? null
-          : () {
-              HapticFeedback.mediumImpact();
-              _toggle();
-            },
-      child: SizedBox(
-        width: 200,
-        height: 200,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Container(
-              width: 200,
-              height: 200,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: gold.withValues(alpha: on ? 0.35 : 0.18),
-                    blurRadius: 28,
-                    spreadRadius: 2,
-                  ),
-                  BoxShadow(
-                    color: espresso.withValues(alpha: 0.12),
-                    blurRadius: 16,
-                    offset: const Offset(6, 10),
-                  ),
-                  BoxShadow(
-                    color: Colors.white.withValues(alpha: 0.55),
-                    blurRadius: 12,
-                    offset: const Offset(-4, -6),
-                  ),
-                ],
-              ),
-            ),
-            Container(
-              width: 168,
-              height: 168,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: const [
-                    Color(0xFFE8C56A),
-                    Color(0xFFD6A344),
-                    Color(0xFFB98532),
-                  ],
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: goldDeep.withValues(alpha: 0.35),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-            ),
-            Container(
-              width: 128,
-              height: 128,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: espresso,
-                border: Border.all(color: const Color(0xFF4A3A2A), width: 2),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.35),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Center(
-                child: spinning
-                    ? const SizedBox(
-                        width: 36,
-                        height: 36,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 3,
-                          color: Color(0xFFD6A344),
-                        ),
-                      )
-                    : Icon(
-                        Icons.power_settings_new_rounded,
-                        size: 52,
-                        color: on ? gold : const Color(0xFFE8C56A),
-                      ),
-              ),
-            ),
-            IgnorePointer(child: child),
-          ],
-        ),
-      ),
-    );
-  }
 }
-
 
 // ───────────── Painters ─────────────
 /// نمودار زندهٔ تست سرعت (نمونه‌های لحظه‌ای Mbps)
