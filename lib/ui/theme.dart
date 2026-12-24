@@ -512,6 +512,29 @@ class GlassCard extends StatelessWidget {
   }
 }
 
+
+class ZeusHeader extends StatelessWidget implements PreferredSizeWidget {
+  final String title;
+  final Widget? leading;
+  final List<Widget>? actions;
+  const ZeusHeader({super.key, this.title = '', this.leading, this.actions});
+
+  @override
+  Size get preferredSize => const Size.fromHeight(56);
+
+  @override
+  Widget build(BuildContext context) => AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: true,
+        automaticallyImplyLeading: false,
+        leading: leading,
+        actions: actions,
+        title: title.isEmpty ? null : NeonText(title, size: 16),
+      );
+}
+
 // ───────────────────────── عنوان بخش ─────────────────────────
 class SectionLabel extends StatelessWidget {
   final String text;
