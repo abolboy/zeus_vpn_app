@@ -215,7 +215,7 @@ class _ZeusShellState extends State<ZeusShell> {
   }
 
   // ───────── SPA navigation (IndexedStack — صفحات زنده می‌مانند) ─────────
-  int _tab = 0; // 0 خانه | 1 سرورها | 2 اشتراک | 3 برنامه‌ها | 4 فعالیت | 5 تنظیمات
+  int _tab = 0; // 0 خانه | 1 سرورها | 2 امنیت | 3 برنامه‌ها | 4 تنظیمات
 
   void _setTab(int i) {
     if (!mounted) return;
@@ -234,9 +234,9 @@ class _ZeusShellState extends State<ZeusShell> {
   void _popToHome() => _setTab(0);
 
   void _goServers() => _setTab(1);
-  void _goSubs() => _setTab(2);
-  void _goSettings() => _setTab(5);
-  void _goLogs() => _setTab(4);
+  void _goSubs() => _push(SubsPage(onBack: () { final n = Navigator.of(context); if (n.canPop()) n.pop(); }, embed: false));
+  void _goSettings() => _setTab(4);
+  void _goLogs() => _setTab(2);
   void _goApps() => _setTab(3);
   void _goAppsLegacy() => _push(AppsPage(onBack: () {
         final nav = Navigator.of(context);
@@ -263,9 +263,8 @@ class _ZeusShellState extends State<ZeusShell> {
                   onGoSettings: _goSettings,
                 ),
                 ServersPage(onBack: _popToHome, onGoSubs: _goSubs, embed: true),
-                SubsPage(onBack: _popToHome, embed: true),
-                AppsPage(onBack: _popToHome),
                 LogsPage(onBack: _popToHome, embed: true),
+                AppsPage(onBack: _popToHome),
                 SettingsPage(onBack: _popToHome, onGoLogs: _goLogs, onGoApps: _goApps, embed: true),
               ],
             ),
@@ -281,9 +280,8 @@ class _ZeusShellState extends State<ZeusShell> {
     final items = <(IconData, String)>[
       (Icons.home_outlined, 'خانه'),
       (Icons.public, 'سرورها'),
-      (Icons.link, 'اشتراک'),
+      (Icons.shield_outlined, 'امنیت'),
       (Icons.apps_outlined, 'برنامه‌ها'),
-      (Icons.insights_outlined, 'فعالیت'),
       (Icons.settings_outlined, 'تنظیمات'),
     ];
     return ListenableBuilder(
@@ -316,9 +314,8 @@ class _ZeusShellState extends State<ZeusShell> {
                             0 => c.connected
                                 ? (c.tunnel.name == 'ok' ? 'ON' : '…')
                                 : null,
-                            1 => c.nodes.isEmpty ? null : '${c.nodes.length}',
-                            2 => c.subs.isEmpty ? null : '${c.subs.length}',
-                            4 => c.logs.isEmpty ? null : '${c.logs.length}',
+                            1 => c.nodes.isEmpty ? null : '\( {c.nodes.length}',
+                            2 => c.logs.isEmpty ? null : ' \){c.logs.length}',
                             _ => null,
                           },
                           onTap: () => _setTab(i),
