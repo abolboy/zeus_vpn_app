@@ -175,7 +175,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         child: Scaffold(
           backgroundColor: Colors.transparent,
           appBar: ZeusHeader(
-            title: _title.isEmpty ? 'ZEUS VPN' : _title,
+            title: 'ZEUS VPN',
             leading: Padding(
               padding: const EdgeInsetsDirectional.only(start: 8),
               child: Icon(Icons.bolt_rounded, color: kCyan, size: 26),
@@ -254,10 +254,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         Center(
           child: _ring(child: const SizedBox.shrink()),
         ),
-        const SizedBox(height: 12),
-        Center(
-          child: Text(_stateText, style: TextStyle(color: col, fontWeight: FontWeight.w800, fontSize: 15)),
-        ),
+
         const SizedBox(height: 18),
         Center(
           child: NeonButton(
@@ -368,45 +365,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   }
 
   /// امضا: نام بزرگ با «برق» (چند جهش نور در هر چرخه) و دو آیکون رعد
-  Widget _credit() => Padding(
-        padding: const EdgeInsets.only(top: 30, bottom: 12),
-        child: RepaintBoundary(
-          child: ValueListenableBuilder<double>(
-            valueListenable: zeusClock,
-            builder: (_, t, __) {
-              final k = pow(max(0.0, sin(t * 2.6)), 6).toDouble();
-              final k2 = pow(max(0.0, sin(t * 4.1 + 1.3)), 10).toDouble();
-              final f = max(k, k2); // شدت برق 0..1
-              final text = Color.lerp(kGreen, Colors.white, f * .65) ?? kGreen;
-              final bolt = kGreen.withValues(alpha: .35 + .65 * f);
-              Widget b() => Icon(Icons.bolt, color: bolt, size: 30, shadows: [Shadow(color: kGreen, blurRadius: 8 + 22 * f)]);
-              return Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  b(),
-                  const SizedBox(width: 8),
-                  Text(
-                    'abolboy',
-                    style: TextStyle(
-                      color: text,
-                      fontFamily: kMono,
-                      fontSize: 30,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 5,
-                      shadows: [
-                        Shadow(color: kGreen, blurRadius: 10 + 26 * f),
-                        Shadow(color: kGreen.withValues(alpha: .7 * f), blurRadius: 34 * f + 1),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  b(),
-                ],
-              );
-            },
-          ),
-        ),
-      );
+  Widget _credit() => const SizedBox.shrink();
 
   Widget _logo() => Padding(
         padding: const EdgeInsets.only(top: 4),
