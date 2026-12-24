@@ -510,6 +510,7 @@ class GlassCard extends StatelessWidget {
             ),
     );
   }
+}
 
 // ───────────────────────── عنوان بخش ─────────────────────────
 class SectionLabel extends StatelessWidget {
