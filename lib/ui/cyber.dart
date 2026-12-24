@@ -167,16 +167,14 @@ class _BootOverlayState extends State<BootOverlay> with SingleTickerProviderStat
   @override
   void initState() {
     super.initState();
+    // نسخهٔ کرم پرو: بدون ترمینال هکری — بوت فوری
     if (_played) {
-      _done = true; // تعویض تم اپ را دوباره می‌سازد؛ ترمینال بوت دوباره پخش نشود
+      _done = true;
       return;
     }
     _played = true;
-    _own = true;
-    _c.addStatusListener((s) {
-      if (s == AnimationStatus.completed && mounted) setState(() => _done = true);
-    });
-    _c.forward();
+    _own = false;
+    _done = true;
   }
 
   @override
