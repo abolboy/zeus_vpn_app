@@ -252,9 +252,11 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         ),
         const SizedBox(height: 22),
         Center(
-          child: _ring(
-            child: Icon(Icons.power_settings_new, size: 64, color: col, shadows: [Shadow(color: col, blurRadius: 18)]),
-          ),
+          child: _ring(child: const SizedBox.shrink()),
+        ),
+        const SizedBox(height: 12),
+        Center(
+          child: Text(_stateText, style: TextStyle(color: col, fontWeight: FontWeight.w800, fontSize: 15)),
         ),
         const SizedBox(height: 18),
         Center(
@@ -470,7 +472,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         ],
       );
 
-  // ───────────── حالت متصل ─────────────
+
+  // ───────────── حالت متصل — Soft Cream Home ─────────────
   Widget _connectedView() {
     final sel = c.selected;
     final col = _stateColor;
@@ -478,36 +481,78 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     final checking = c.tunnel == TunnelState.checking || c.tunnel == TunnelState.idle;
     return ListView(
       key: const ValueKey('connected'),
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
       children: [
-        Align(
-          alignment: Alignment.centerRight,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: col.withValues(alpha: .12),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
-              border: Border.all(color: col.withValues(alpha: 0.5)),
-            ),
-            child: Text(proto, style: TextStyle(color: col, fontSize: 11, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        // دکمهٔ پاور مرکزی
+        Center(
+          child: _ring(
+            child: const SizedBox.shrink(),
           ),
         ),
+        const SizedBox(height: 16),
+        // وضعیت + تایمر
+        Center(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+            decoration: BoxDecoration(
+              color: kSurface2,
+              borderRadius: BorderRadius.circular(22),
+              boxShadow: [
+                BoxShadow(color: const Color(0xFF30251D).withValues(alpha: .08), blurRadius: 10, offset: const Offset(2, 4)),
+                BoxShadow(color: Colors.white.withValues(alpha: .6), blurRadius: 8, offset: const Offset(-2, -2)),
+              ],
+            ),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(color: col, shape: BoxShape.circle),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      _stateText,
+                      style: TextStyle(color: kText, fontWeight: FontWeight.w800, fontSize: 15),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  c.duration,
+                  style: TextStyle(
+                    color: kText,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        // کارت سرور
         GlassCard(
-          borderColor: col.withValues(alpha: 0.5),
           onTap: widget.onGoServers,
           child: Row(
             children: [
-              Text(sel?.flag ?? '☁', style: const TextStyle(fontSize: 26)),
+              Text(sel?.flag ?? '☁', style: const TextStyle(fontSize: 28)),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(sel?.displayName ?? 'Cloudflare WARP',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                    Text(proto, style: TextStyle(color: kMuted, fontSize: 11)),
+                    Text(
+                      sel?.displayName ?? 'Cloudflare WARP',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                    ),
+                    Text(proto, style: TextStyle(color: kMuted, fontSize: 12)),
                   ],
                 ),
               ),
@@ -515,73 +560,14 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
             ],
           ),
         ),
-
-        // HUD زنده: پینگ / تونل / ترافیک — ضربه روی پینگ = سنجش لحظه‌ای
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: _HudTile(
-                label: 'پینگ',
-                value: c.pingingUris.contains(sel?.rawUri ?? '')
-                    ? '…'
-                    : (sel?.pingText ?? (c.speedTtfbMs >= 0 ? '${c.speedTtfbMs.round()} ms' : '--')),
-                color: sel == null ? kMuted : pingColor(sel.pingMs),
-                hint: 'ضربه = تازه‌سازی',
-                onTap: sel == null
-                    ? null
-                    : () async {
-                        HapticFeedback.selectionClick();
-                        await c.pingOne(sel);
-                        if (!mounted) return;
-                        _snack('پینگ لحظه‌ای: ${sel.pingText}');
-                      },
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _HudTile(
-                label: 'تونل',
-                value: switch (c.tunnel) {
-                  TunnelState.ok => 'سالم',
-                  TunnelState.failed => 'خراب',
-                  TunnelState.checking => 'بررسی…',
-                  TunnelState.idle => '—',
-                },
-                color: col,
-                hint: 'بررسی مجدد',
-                onTap: c.connected
-                    ? () async {
-                        HapticFeedback.selectionClick();
-                        await c.recheckTunnel();
-                      }
-                    : null,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _HudTile(
-                label: 'سرعت',
-                value: c.connected
-                    ? '↓ ${_fmtRate(c.downSpeed)}  ↑ ${_fmtRate(c.upSpeed)}'
-                    : '--',
-                color: kCyan,
-                hint: 'زنده',
-                onTap: null,
-              ),
-            ),
-          ],
-        ),
-
-        // ✅ A1: وضعیت واقعی تونل
-        if (c.tunnel != TunnelState.ok)
+        if (c.tunnel != TunnelState.ok) ...[
+          const SizedBox(height: 10),
           Container(
-            margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
               color: col.withValues(alpha: .10),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: col.withValues(alpha: .5)),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: col.withValues(alpha: .4)),
             ),
             child: Row(
               children: [
@@ -593,68 +579,104 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                 Expanded(
                   child: Text(
                     checking
-                        ? 'سرویس VPN فعال شد؛ در حال بررسی عبور ترافیک از تونل…'
-                        : 'ترافیک از تونل عبور نمی‌کند. سرور احتمالاً خاموش یا مسدود است.',
+                        ? 'در حال بررسی عبور ترافیک از تونل…'
+                        : 'ترافیک از تونل عبور نمی‌کند.',
                     style: const TextStyle(fontSize: 12),
                   ),
                 ),
-                if (!checking)
-                  TextButton(
-                    onPressed: c.recheckTunnel,
-                    child: const Text('بررسی مجدد', style: TextStyle(color: kAmber, fontWeight: FontWeight.w700)),
-                  ),
               ],
             ),
           ),
-
-        const SizedBox(height: 10),
-        Center(
-          child: _ring(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(c.duration,
-                    style: const TextStyle(
-                        fontSize: 24, fontWeight: FontWeight.w800, fontFeatures: [FontFeature.tabularFigures()])),
-                Text(_stateText, style: TextStyle(color: col, fontSize: 13, fontWeight: FontWeight.w600)),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 22),
-        _apexMetricGrid(),
+        ],
         const SizedBox(height: 14),
+        // چهار متریک در یک ردیف (مثل عکس)
+        _softMetricRow(),
+        const SizedBox(height: 12),
+        // وضعیت سیستم
         GlassCard(
           child: Row(
             children: [
+              Icon(Icons.verified_user_rounded, color: col, size: 28),
+              const SizedBox(width: 12),
               Expanded(
-                child: _kv(
-                  'IP شما',
-                  c.publicIp,
-                  Icons.location_on_outlined,
-                  trailing: c.publicIp == '…'
-                      ? SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 1.5, color: kMuted))
-                      : InkWell(
-                          onTap: c.refreshIp,
-                          child: Icon(Icons.refresh, size: 14, color: kMuted),
-                        ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('وضعیت سیستم', style: TextStyle(color: kMuted, fontSize: 11)),
+                    const SizedBox(height: 4),
+                    _sysDot('VPN Engine', col),
+                    _sysDot('Security', col),
+                    _sysDot('Network', col),
+                  ],
                 ),
               ),
-              Container(width: 1, height: 36, color: kBorder),
-              Expanded(child: _kv('موقعیت', sel == null ? 'Cloudflare' : sel.displayName, Icons.flag_outlined)),
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         _speedPanel(),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
         Center(
           child: Text(
-            'برای قطع اتصال، دایرهٔ بالا را لمس کنید',
+            'برای قطع اتصال، دکمهٔ پاور را لمس کنید',
             style: TextStyle(color: kMuted, fontSize: 11.5),
           ),
         ),
         _credit(),
+      ],
+    );
+  }
+
+  Widget _sysDot(String label, Color col) => Padding(
+        padding: const EdgeInsets.only(bottom: 2),
+        child: Row(
+          children: [
+            Text(label, style: TextStyle(color: kText, fontSize: 12, fontWeight: FontWeight.w600)),
+            const Spacer(),
+            Container(width: 7, height: 7, decoration: BoxDecoration(color: col, shape: BoxShape.circle)),
+          ],
+        ),
+      );
+
+  Widget _softMetricRow() {
+    final sel = c.selected;
+    final pingStr = c.pingingUris.contains(sel?.rawUri ?? '')
+        ? '…'
+        : (sel?.pingText ?? (c.speedTtfbMs >= 0 ? '${c.speedTtfbMs.round()} ms' : '--'));
+    final totalBytes = c.downTotal + c.upTotal;
+    Widget cell(IconData icon, String value, String label, Color col) => Expanded(
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+            decoration: BoxDecoration(
+              color: kSurface2,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(color: const Color(0xFF30251D).withValues(alpha: .08), blurRadius: 8, offset: const Offset(2, 3)),
+                BoxShadow(color: Colors.white.withValues(alpha: .55), blurRadius: 6, offset: const Offset(-1, -2)),
+              ],
+            ),
+            child: Column(
+              children: [
+                Icon(icon, size: 18, color: col),
+                const SizedBox(height: 6),
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: kText, fontWeight: FontWeight.w800, fontSize: 13),
+                ),
+                Text(label, style: TextStyle(color: kMuted, fontSize: 10)),
+              ],
+            ),
+          ),
+        );
+    return Row(
+      children: [
+        cell(Icons.download_rounded, fmtRate(c.downSpeed), 'دانلود', kGreen),
+        cell(Icons.upload_rounded, fmtRate(c.upSpeed), 'آپلود', kBlue),
+        cell(Icons.speed_rounded, pingStr, 'پینگ', kAmber),
+        cell(Icons.data_usage_rounded, fmtSize(totalBytes), 'مصرف', kCyan),
       ],
     );
   }
@@ -937,9 +959,14 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         ),
       );
 
-  // ───────────── رینگ ─────────────
+
+  // ───────────── رینگ نرم طلایی (Soft Inflated Power) ─────────────
   Widget _ring({required Widget child}) {
     final spinning = _transition || c.busy || (c.connected && c.tunnel != TunnelState.ok && c.tunnel != TunnelState.failed);
+    final on = c.connected && c.tunnel == TunnelState.ok;
+    const gold = Color(0xFFD6A344);
+    const goldDeep = Color(0xFFB98532);
+    const espresso = Color(0xFF30251D);
     return GestureDetector(
       onTap: c.busy
           ? null
@@ -947,27 +974,75 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
               HapticFeedback.mediumImpact();
               _toggle();
             },
-      // RepaintBoundary: رسم رآکتور بقیهٔ صفحه را دوباره رسم نمی‌کند
-      child: RepaintBoundary(
-        child: AnimatedBuilder(
-          animation: zeusClock,
-          builder: (_, __) => SizedBox(
-            width: 236,
-            height: 236,
-            child: CustomPaint(
-              painter: ReactorPainter(
-                t: (zeusClock.value % 12) / 12,
-                color: _stateColor,
-                spinning: spinning,
-                full: c.connected && c.tunnel == TunnelState.ok,
+      child: SizedBox(
+        width: 200,
+        height: 200,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            // هالهٔ بیرونی
+            Container(
+              width: 200,
+              height: 200,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(color: gold.withValues(alpha: on ? .35 : .18), blurRadius: 28, spread: 2),
+                  BoxShadow(color: const Color(0xFF30251D).withValues(alpha: .12), blurRadius: 16, offset: const Offset(6, 10)),
+                  BoxShadow(color: Colors.white.withValues(alpha: .55), blurRadius: 12, offset: const Offset(-4, -6)),
+                ],
               ),
-              child: Center(child: child),
             ),
-          ),
+            // حلقهٔ شامپاین
+            Container(
+              width: 168,
+              height: 168,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFFE8C56A), gold, goldDeep],
+                ),
+                boxShadow: [
+                  BoxShadow(color: goldDeep.withValues(alpha: .35), blurRadius: 10, offset: const Offset(0, 4)),
+                ],
+              ),
+            ),
+            // هستهٔ اسپرسو
+            Container(
+              width: 128,
+              height: 128,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: espresso,
+                border: Border.all(color: const Color(0xFF4A3A2A), width: 2),
+                boxShadow: [
+                  BoxShadow(color: Colors.black.withValues(alpha: .35), blurRadius: 12, offset: const Offset(0, 4)),
+                ],
+              ),
+              child: Center(
+                child: spinning
+                    ? SizedBox(
+                        width: 36,
+                        height: 36,
+                        child: CircularProgressIndicator(strokeWidth: 3, color: gold),
+                      )
+                    : Icon(
+                        Icons.power_settings_new_rounded,
+                        size: 52,
+                        color: on ? gold : const Color(0xFFE8C56A),
+                      ),
+              ),
+            ),
+            // child اختیاری (تایمر و غیره) — اگر خالی بود فقط آیکن
+            if (child is! SizedBox) Positioned(bottom: 18, child: child),
+          ],
         ),
       ),
     );
   }
+
 }
 
 // ───────────── Painters ─────────────
