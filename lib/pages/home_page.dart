@@ -961,6 +961,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
 
   // ───────────── رینگ نرم طلایی (Soft Inflated Power) ─────────────
+
+  // ───────────── رینگ نرم طلایی ─────────────
   Widget _ring({required Widget child}) {
     final spinning = _transition ||
         c.busy ||
@@ -1014,8 +1016,19 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: const [Color(0xFFE8C56A), gold, goldDeep],
+                  colors: const [
+                    Color(0xFFE8C56A),
+                    Color(0xFFD6A344),
+                    Color(0xFFB98532),
+                  ],
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: goldDeep.withValues(alpha: 0.35),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
             ),
             Container(
@@ -1040,7 +1053,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                         height: 36,
                         child: CircularProgressIndicator(
                           strokeWidth: 3,
-                          color: gold,
+                          color: Color(0xFFD6A344),
                         ),
                       )
                     : Icon(
@@ -1050,95 +1063,14 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                       ),
               ),
             ),
-            // تایمر/متن اختیاری روی دکمه (اگر child خالی نباشد)
             IgnorePointer(child: child),
           ],
         ),
       ),
     );
-  }) {
-    final spinning = _transition || c.busy || (c.connected && c.tunnel != TunnelState.ok && c.tunnel != TunnelState.failed);
-    final on = c.connected && c.tunnel == TunnelState.ok;
-    const gold = Color(0xFFD6A344);
-    const goldDeep = Color(0xFFB98532);
-    const espresso = Color(0xFF30251D);
-    return GestureDetector(
-      onTap: c.busy
-          ? null
-          : () {
-              HapticFeedback.mediumImpact();
-              _toggle();
-            },
-      child: SizedBox(
-        width: 200,
-        height: 200,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            // هالهٔ بیرونی
-            Container(
-              width: 200,
-              height: 200,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(color: gold.withValues(alpha: on ? .35 : .18), blurRadius: 28, spread: 2),
-                  BoxShadow(color: const Color(0xFF30251D).withValues(alpha: .12), blurRadius: 16, offset: const Offset(6, 10)),
-                  BoxShadow(color: Colors.white.withValues(alpha: .55), blurRadius: 12, offset: const Offset(-4, -6)),
-                ],
-              ),
-            ),
-            // حلقهٔ شامپاین
-            Container(
-              width: 168,
-              height: 168,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: const [Color(0xFFE8C56A), Color(0xFFD6A344), Color(0xFFB98532)],
-                ),
-                boxShadow: [
-                  BoxShadow(color: goldDeep.withValues(alpha: .35), blurRadius: 10, offset: const Offset(0, 4)),
-                ],
-              ),
-            ),
-            // هستهٔ اسپرسو
-            Container(
-              width: 128,
-              height: 128,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: espresso,
-                border: Border.all(color: const Color(0xFF4A3A2A), width: 2),
-                boxShadow: [
-                  BoxShadow(color: Colors.black.withValues(alpha: .35), blurRadius: 12, offset: const Offset(0, 4)),
-                ],
-              ),
-              child: Center(
-                child: spinning
-                    ? SizedBox(
-                        width: 36,
-                        height: 36,
-                        child: CircularProgressIndicator(strokeWidth: 3, color: gold),
-                      )
-                    : Icon(
-                        Icons.power_settings_new_rounded,
-                        size: 52,
-                        color: on ? gold : const Color(0xFFE8C56A),
-                      ),
-              ),
-            ),
-            // child اختیاری (تایمر و غیره) — اگر خالی بود فقط آیکن
-            if (child is! SizedBox) Positioned(bottom: 18, child: child),
-          ],
-        ),
-      ),
-    );
   }
-
 }
+
 
 // ───────────── Painters ─────────────
 /// نمودار زندهٔ تست سرعت (نمونه‌های لحظه‌ای Mbps)
