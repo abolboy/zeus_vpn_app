@@ -151,18 +151,17 @@ class BootOverlay extends StatefulWidget {
 }
 
 class _BootOverlayState extends State<BootOverlay> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200));
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
   bool _done = false;
   bool _own = false;
   static bool _played = false;
 
   static const _steps = [
-    'mount encrypted tunnel',
-    'load xray core',
-    'spawn matrix rain',
-    'seal dns leaks',
-    'randomize tls fingerprint',
-    'arm kill-switch',
+    'آماده‌سازی هسته',
+    'بارگذاری Xray',
+    'پیکربندی شبکه',
+    'بررسی امنیت DNS',
+    'آماده‌سازی تونل',
   ];
 
   @override
@@ -190,7 +189,7 @@ class _BootOverlayState extends State<BootOverlay> with SingleTickerProviderStat
   Widget build(BuildContext context) {
     if (_done) return const SizedBox.shrink();
     return Directionality(
-      textDirection: TextDirection.ltr,
+      textDirection: TextDirection.rtl,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => _c.value = 1,
@@ -272,7 +271,7 @@ class _BootOverlayState extends State<BootOverlay> with SingleTickerProviderStat
                           const Padding(
                             padding: EdgeInsets.only(top: 10),
                             child: Text(
-                              '> ACCESS GRANTED',
+                              '✓ آماده',
                               style: TextStyle(
                                 fontFamily: kMono,
                                 fontSize: 15,
@@ -295,7 +294,7 @@ class _BootOverlayState extends State<BootOverlay> with SingleTickerProviderStat
                           ),
                         ),
                         const SizedBox(height: 8),
-                        Text('tap to skip', style: TextStyle(fontFamily: kMono, fontSize: 10, color: kMuted)),
+                        Text('رد کردن', style: TextStyle(fontFamily: kMono, fontSize: 10, color: kMuted)),
                           ],
                         ),
                       ),

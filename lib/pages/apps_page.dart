@@ -43,7 +43,8 @@ class _AppsPageState extends State<AppsPage> {
       _error = null;
     });
     try {
-      final list = await InstalledApps.getInstalledApps(excludeSystemApps: !_system, withIcon: true);
+      final list = await InstalledApps.getInstalledApps(excludeSystemApps: !_system, withIcon: true)
+          .timeout(const Duration(seconds: 10), onTimeout: () => <AppInfo>[]);
       if (!mounted) return;
       setState(() {
         _apps = list;

@@ -112,7 +112,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           Icon(c.pinging ? Icons.network_check : Icons.bolt, color: col, size: 26, shadows: [Shadow(color: col, blurRadius: 12)]),
           const SizedBox(width: 6),
           Text(
-            c.pinging ? 'سنجش سرورها…' : 'اتصال سریع',
+            c.pinging ? 'سنجش…' : 'سریع',
             style: TextStyle(color: col, fontSize: 13.5, fontWeight: FontWeight.w800, shadows: [Shadow(color: col.withValues(alpha: .6), blurRadius: 8)]),
           ),
         ],
@@ -214,7 +214,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       key: const ValueKey('idle'),
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
       children: [
-        _logo(),
+        // logo removed — header already shows brand
         _updateBanner(),
         _announce(),
         const SizedBox(height: 14),
