@@ -962,6 +962,101 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
   // ───────────── رینگ نرم طلایی (Soft Inflated Power) ─────────────
   Widget _ring({required Widget child}) {
+    final spinning = _transition ||
+        c.busy ||
+        (c.connected && c.tunnel != TunnelState.ok && c.tunnel != TunnelState.failed);
+    final on = c.connected && c.tunnel == TunnelState.ok;
+    const gold = Color(0xFFD6A344);
+    const goldDeep = Color(0xFFB98532);
+    const espresso = Color(0xFF30251D);
+    return GestureDetector(
+      onTap: c.busy
+          ? null
+          : () {
+              HapticFeedback.mediumImpact();
+              _toggle();
+            },
+      child: SizedBox(
+        width: 200,
+        height: 200,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: 200,
+              height: 200,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: gold.withValues(alpha: on ? 0.35 : 0.18),
+                    blurRadius: 28,
+                    spreadRadius: 2,
+                  ),
+                  BoxShadow(
+                    color: espresso.withValues(alpha: 0.12),
+                    blurRadius: 16,
+                    offset: const Offset(6, 10),
+                  ),
+                  BoxShadow(
+                    color: Colors.white.withValues(alpha: 0.55),
+                    blurRadius: 12,
+                    offset: const Offset(-4, -6),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              width: 168,
+              height: 168,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: const [Color(0xFFE8C56A), gold, goldDeep],
+                ),
+              ),
+            ),
+            Container(
+              width: 128,
+              height: 128,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: espresso,
+                border: Border.all(color: const Color(0xFF4A3A2A), width: 2),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.35),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Center(
+                child: spinning
+                    ? const SizedBox(
+                        width: 36,
+                        height: 36,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 3,
+                          color: gold,
+                        ),
+                      )
+                    : Icon(
+                        Icons.power_settings_new_rounded,
+                        size: 52,
+                        color: on ? gold : const Color(0xFFE8C56A),
+                      ),
+              ),
+            ),
+            // تایمر/متن اختیاری روی دکمه (اگر child خالی نباشد)
+            IgnorePointer(child: child),
+          ],
+        ),
+      ),
+    );
+  }) {
     final spinning = _transition || c.busy || (c.connected && c.tunnel != TunnelState.ok && c.tunnel != TunnelState.failed);
     final on = c.connected && c.tunnel == TunnelState.ok;
     const gold = Color(0xFFD6A344);
@@ -1163,7 +1258,7 @@ class _SparkPainter extends CustomPainter {
 
 /// نقشهٔ نقطه‌ای تزئینی با یک مسیر درخشان (رنگ = وضعیت تونل)
 
-  String _fmtRate(int bps) {
+String _fmtRate(int bps) {
     if (bps <= 0) return '0';
     if (bps < 1024) return '${bps}B';
     if (bps < 1024 * 1024) return '${(bps / 1024).toStringAsFixed(0)}K';
