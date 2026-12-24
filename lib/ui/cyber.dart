@@ -189,7 +189,7 @@ class _BootOverlayState extends State<BootOverlay> with SingleTickerProviderStat
   Widget build(BuildContext context) {
     if (_done) return const SizedBox.shrink();
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: TextDirection.ltr,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => _c.value = 1,
@@ -271,7 +271,7 @@ class _BootOverlayState extends State<BootOverlay> with SingleTickerProviderStat
                           const Padding(
                             padding: EdgeInsets.only(top: 10),
                             child: Text(
-                              '✓ آماده',
+                              '[ OK ] READY',
                               style: TextStyle(
                                 fontFamily: kMono,
                                 fontSize: 15,
