@@ -963,6 +963,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   // ───────────── رینگ نرم طلایی (Soft Inflated Power) ─────────────
 
   // ───────────── رینگ نرم طلایی ─────────────
+
+  // ───────────── رینگ نرم طلایی ─────────────
   Widget _ring({required Widget child}) {
     final spinning = _transition ||
         c.busy ||
