@@ -476,43 +476,40 @@ class GlassCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: margin,
-        child: CyberBox(
-          color: borderColor ?? kBorder,
-          fill: kSurface2.withValues(alpha: .92),
-          cut: min(16.0, max(6.0, radius * .8)),
-          glow: glow,
-          blur: false,
-          brackets: hud || glow,
-          onTap: onTap,
-          padding: padding,
-          child: child,
+  Widget build(BuildContext context) {
+    final r = radius.clamp(8.0, 28.0).toDouble();
+    final border = (borderColor ?? kBorder).withValues(alpha: .28);
+    final card = Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(r),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            kSurface2,
+            kSurface,
+          ],
         ),
-      );
-}
-
-class ZeusHeader extends StatelessWidget implements PreferredSizeWidget {
-  final String title;
-  final Widget? leading;
-  final List<Widget>? actions;
-  const ZeusHeader({super.key, this.title = '', this.leading, this.actions});
-
-  @override
-  Size get preferredSize => const Size.fromHeight(56);
-
-  @override
-  Widget build(BuildContext context) => AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        automaticallyImplyLeading: false,
-        leading: leading,
-        actions: actions,
-        title: title.isEmpty ? null : NeonText(title, size: 16),
-      );
-}
+        border: Border.all(color: border, width: 1),
+        boxShadow: softInflated(elev: glow || hud ? 12 : 8),
+      ),
+      child: child,
+    );
+    return Padding(
+      padding: margin,
+      child: onTap == null
+          ? card
+          : Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(r),
+                child: card,
+              ),
+            ),
+    );
+  }
 
 // ───────────────────────── عنوان بخش ─────────────────────────
 class SectionLabel extends StatelessWidget {
