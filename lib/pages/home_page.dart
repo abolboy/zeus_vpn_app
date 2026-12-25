@@ -221,61 +221,262 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       VpnEngine.hybrid => Icons.hub_outlined,
       VpnEngine.wireguard => Icons.cloud_outlined,
     };
-    String? warn;
-    if (e == VpnEngine.hybrid && !c.warpReady) {
-      warn = 'برای ترکیبی باید WARP ثبت شود';
-    } else if (e == VpnEngine.wireguard && !c.warpReady) {
-      warn = 'WARP هنوز ثبت نشده — برو تنظیمات';
-    } else if (e == VpnEngine.hybrid && c.selected == null) {
-      warn = 'یک سرور انتخاب کنید';
-    }
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Material(
-          color: Colors.transparent,
-          child: InkWell(
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: widget.onGoSettings,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: kSurface2,
             borderRadius: BorderRadius.circular(20),
-            onTap: widget.onGoSettings,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: kSurface2,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: warn != null ? kAmber : kBorder),
+            border: Border.all(color: kBorder),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 14, color: kGreen),
+              const SizedBox(width: 6),
+              Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: kText)),
+              const SizedBox(width: 4),
+              Icon(Icons.chevron_left, size: 14, color: kMuted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+Widget _idleView() {
+    final sel = c.selected;
+    final col = _stateColor;
+    return ListView(
+      key: const ValueKey('idle'),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
+      children: [
+        // logo removed — header already shows brand
+        _updateBanner(),
+        _announce(),
+        const SizedBox(height: 8),
+        Center(
+          child: _ring(child: const SizedBox.shrink()),
+        ),
+        const SizedBox(height: 14),
+        Center(
+          child: Column(
+            children: [
+              Text(
+                _transition ? _stateText : 'اتصال قطع است',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                  color: col,
+                ),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, size: 14, color: warn != null ? kAmber : kGreen),
-                  const SizedBox(width: 6),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: kText,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Icon(Icons.chevron_left, size: 14, color: kMuted),
-                ],
+              const SizedBox(height: 4),
+              Text(
+                _transition
+                    ? (sel?.displayName ?? 'WARP')
+                    : (c.ready
+                        ? (c.nodes.isEmpty
+                            ? 'اشتراک یا سرور اضافه کنید'
+                            : 'برای اتصال، سرور را انتخاب کنید')
+                        : 'هستهٔ اتصال آماده نیست'),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: c.ready ? kMuted : kRed, fontSize: 12),
+              ),
+              if (_transition || c.pinging) ...[
+                const SizedBox(height: 8),
+                StatusBadge(
+                  _transition ? _stateText : 'سنجش…',
+                  color: col,
+                  pulse: true,
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Center(child: _engineChip()),
+        const SizedBox(height: 12),
+        Center(
+          child: NeonButton(
+            outlined: true,
+            icon: Icons.public,
+            label: sel == null ? 'انتخاب سرور' : '${sel.flag} ${sel.displayName}',
+            onTap: widget.onGoServers,
+          ),
+        ),
+        if (c.warpOn)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Center(
+              child: StatusBadge(
+                c.warpReady ? '☁ WARP فعال' : '☁ WARP فعال است ولی ثبت نشده',
+                color: c.warpReady ? kGreen : kAmber,
               ),
             ),
           ),
-        ),
-        if (warn != null) ...[
-          const SizedBox(height: 6),
-          Text(
-            warn,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 11, color: kAmber, fontWeight: FontWeight.w600),
-          ),
-        ],
+        const SizedBox(height: 20),
+        _apexMetricGrid(),
+        _credit(),
       ],
     );
   }
 
+  /// بنر نسخهٔ جدید (از GitHub Releases)
+  bool _updateHidden = false;
+
+  int _cmpVer(String a, String b) {
+    List<int> p(String s) {
+      final parts = s.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+      while (parts.length < 3) {
+        parts.add(0);
+      }
+      return parts.take(3).toList();
+    }
+    final pa = p(a), pb = p(b);
+    for (var i = 0; i < 3; i++) {
+      if (pa[i] != pb[i]) return pa[i].compareTo(pb[i]);
+    }
+    return 0;
+  }
+
+  Widget _updateBanner() {
+    final u = c.update;
+    if (u == null || _updateHidden) return const SizedBox.shrink();
+    // اگر لیبل نسخه روی Release قدیمی‌تر/مساوی اپ فعلی است، بنر گمراه‌کننده نشان نده
+    if (u.version.isNotEmpty && _cmpVer(u.version, kAppVersion) <= 0) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: GlassCard(
+        borderColor: kGreen.withValues(alpha: .6),
+        padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
+        child: Row(
+          children: [
+            Icon(Icons.system_update_alt, color: kGreen, size: 22),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                u.version.isEmpty ? 'نسخهٔ جدید آماده است (بیلد ${u.build})' : 'نسخهٔ ${u.version} آماده است',
+                style: const TextStyle(fontSize: 12.5),
+              ),
+            ),
+            TextButton(
+              onPressed: () => launchUrl(Uri.parse(u.url), mode: LaunchMode.externalApplication),
+              child: Text('دانلود', style: TextStyle(color: kGreen, fontWeight: FontWeight.w800)),
+            ),
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              icon: Icon(Icons.close, size: 18, color: kMuted),
+              onPressed: () => setState(() => _updateHidden = true),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// اعلان ارائه‌دهندهٔ اشتراک (از هدر/توضیح اشتراک)؛ با ضربدر بسته می‌شود
+  final Set<String> _hiddenAnnounce = {};
+
+  Widget _announce() {
+    final items = c.announcements.where((a) => !_hiddenAnnounce.contains(a)).toList();
+    if (items.isEmpty) return const SizedBox.shrink();
+    final text = items.first;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: GlassCard(
+        borderColor: kAmber.withValues(alpha: .5),
+        padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
+        child: Row(
+          children: [
+            const Icon(Icons.campaign_outlined, color: kAmber, size: 22),
+            const SizedBox(width: 10),
+            Expanded(child: Text(text, style: const TextStyle(fontSize: 12.5, height: 1.5))),
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              icon: Icon(Icons.close, size: 18, color: kMuted),
+              onPressed: () => setState(() => _hiddenAnnounce.add(text)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// امضا: نام بزرگ با «برق» (چند جهش نور در هر چرخه) و دو آیکون رعد
+  Widget _credit() => const SizedBox.shrink();
+
+  Widget _logo() => Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Column(
+          children: [
+            const ZeusHeroSafe(size: 56, compact: true),
+            const SizedBox(height: 6),
+            Text(
+              'ZEUS VPN',
+              style: TextStyle(
+                color: kText,
+                fontSize: 26,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.2,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              'اتصال امن و سریع',
+              style: TextStyle(color: kMuted, fontSize: 12, fontWeight: FontWeight.w500),
+            ),
+          ],
+        ),
+      );
+
+  Widget _trafficCard() => GlassCard(
+        hud: true,
+        child: Column(
+          children: [
+            Row(
+              children: [
+                _speedCell(Icons.download_rounded, 'دانلود', fmtRate(c.downSpeed), kGreen),
+                const Spacer(),
+                _speedCell(Icons.upload_rounded, 'آپلود', fmtRate(c.upSpeed), kBlue),
+              ],
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 70,
+              child: CustomPaint(size: Size.infinite, painter: _SparkPainter(down: c.downHistory, up: c.upHistory)),
+            ),
+          ],
+        ),
+      );
+
+  Widget _speedCell(IconData i, String label, String v, Color col) => Row(
+        children: [
+          Icon(i, color: col, size: 20),
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: TextStyle(color: kMuted, fontSize: 11)),
+              Text(v,
+                  style: TextStyle(
+                    color: col,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  )),
+            ],
+          ),
+        ],
+      );
+
+
+  // ───────────── حالت متصل — Soft Cream Home ─────────────
   Widget _connectedView() {
     final sel = c.selected;
     final col = _stateColor;
