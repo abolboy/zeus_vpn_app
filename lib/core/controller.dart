@@ -594,7 +594,7 @@ Future<String?> connect() async {
       conn = ConnState.connecting;
       tunnel = TunnelState.idle;
       notifyListeners();
-      log(LogKind.connection, 'Connecting to \( remark · engine= \){engine.short}');
+      log(LogKind.connection, 'Connecting to ' + remark + ' · engine=' + engine.short);
       if (engine == VpnEngine.hybrid) {
         log(LogKind.core, 'Hybrid: server via WARP dialerProxy');
       }
