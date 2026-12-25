@@ -314,8 +314,8 @@ class _ZeusShellState extends State<ZeusShell> {
                             0 => c.connected
                                 ? (c.tunnel.name == 'ok' ? 'ON' : '…')
                                 : null,
-                            1 => c.nodes.isEmpty ? null : '\( {c.nodes.length}',
-                            2 => c.logs.isEmpty ? null : ' \){c.logs.length}',
+                            1 => c.nodes.isEmpty ? null : '${c.nodes.length}',
+                            2 => c.logs.isEmpty ? null : '${c.logs.length}',
                             _ => null,
                           },
                           onTap: () => _setTab(i),
