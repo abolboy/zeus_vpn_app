@@ -270,6 +270,47 @@ def patch_main_activity() -> None:
         print("main activity: written", path)
 
 
+
+
+def patch_splash() -> None:
+    """Cream window background so cold-start is not black."""
+    values = os.path.join("android", "app", "src", "main", "res", "values")
+    os.makedirs(values, exist_ok=True)
+    colors = os.path.join(values, "colors.xml")
+    if not os.path.exists(colors):
+        with open(colors, "w", encoding="utf-8") as f:
+            f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="zeus_cream">#FFF5E6D5</color>\n</resources>\n')
+        print("colors.xml written")
+    else:
+        with open(colors, encoding="utf-8") as f:
+            c = f.read()
+        if "zeus_cream" not in c:
+            c = c.replace("</resources>", '    <color name="zeus_cream">#FFF5E6D5</color>\n</resources>')
+            with open(colors, "w", encoding="utf-8") as f:
+                f.write(c)
+            print("colors.xml patched")
+    styles = os.path.join(values, "styles.xml")
+    if os.path.exists(styles):
+        with open(styles, encoding="utf-8") as f:
+            s = f.read()
+        original = s
+        # force LaunchTheme / NormalTheme background to cream
+        import re as _re
+        s2 = _re.sub(
+            r'(name="android:windowBackground">)([^<]+)',
+            r'\1@color/zeus_cream',
+            s,
+        )
+        if s2 != original:
+            with open(styles, "w", encoding="utf-8") as f:
+                f.write(s2)
+            print("styles.xml splash cream")
+        else:
+            print("styles.xml: no windowBackground or already set")
+    else:
+        print("styles.xml missing — skipped")
+
+
 if __name__ == "__main__":
     patch_manifest()
     patch_gradle()
@@ -277,4 +318,5 @@ if __name__ == "__main__":
     patch_icons()
     patch_lint()
     patch_main_activity()
+    patch_splash()
     print("ALL PATCHES DONE")

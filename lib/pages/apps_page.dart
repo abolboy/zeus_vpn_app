@@ -91,6 +91,11 @@ class _AppsPageState extends State<AppsPage> {
         _apps = rows;
         _loading = false;
       });
+      // آیکون‌ها را بعداً پر کن تا UI سریع باز شود
+      if (!_fallback) {
+        // ignore: unawaited_futures
+        _fillIcons();
+      }
     } catch (e) {
       // fallback کامل
       final pkgs = <String>{
@@ -108,6 +113,30 @@ class _AppsPageState extends State<AppsPage> {
         _loading = false;
         _error = null;
       });
+    }
+  }
+
+
+  Future<void> _fillIcons() async {
+    // حداکثر ۴۰ آیکون اول — بقیه اختیاری
+    final n = _apps.length < 40 ? _apps.length : 40;
+    for (var i = 0; i < n; i++) {
+      final pkg = _apps[i].packageName;
+      try {
+        final info = await InstalledApps.getAppInfo(pkg)
+            .timeout(const Duration(milliseconds: 800), onTimeout: () => null);
+        if (info == null || info.icon == null) continue;
+        if (!mounted) return;
+        setState(() {
+          final cur = _apps[i];
+          if (cur.packageName == pkg) {
+            final copy = List<_AppRow>.from(_apps);
+            copy[i] = _AppRow(name: cur.name, packageName: cur.packageName, icon: info.icon);
+            _apps = copy;
+          }
+        });
+      } catch (_) {}
+      await Future<void>.delayed(const Duration(milliseconds: 30));
     }
   }
 
