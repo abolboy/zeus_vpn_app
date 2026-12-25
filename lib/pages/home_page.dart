@@ -245,12 +245,14 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                 textAlign: TextAlign.center,
                 style: TextStyle(color: c.ready ? kMuted : kRed, fontSize: 12),
               ),
-              const SizedBox(height: 8),
-              StatusBadge(
-                _transition ? _stateText : (c.pinging ? 'سنجش…' : 'آفلاین'),
-                color: col,
-                pulse: _transition || c.pinging,
-              ),
+              if (_transition || c.pinging) ...[
+                const SizedBox(height: 8),
+                StatusBadge(
+                  _transition ? _stateText : 'سنجش…',
+                  color: col,
+                  pulse: true,
+                ),
+              ],
             ],
           ),
         ),

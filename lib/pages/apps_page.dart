@@ -20,7 +20,8 @@ class _AppRow {
 
 class AppsPage extends StatefulWidget {
   final VoidCallback onBack;
-  const AppsPage({super.key, required this.onBack});
+  final bool embed;
+  const AppsPage({super.key, required this.onBack, this.embed = false});
   @override
   State<AppsPage> createState() => _AppsPageState();
 }
@@ -118,29 +119,36 @@ class _AppsPageState extends State<AppsPage> {
 
 
   Future<void> _fillIcons() async {
-    // حداکثر ۴۰ آیکون اول — بقیه اختیاری
+    // حداکثر ۴۰ آیکون — UI را مسدود نمی‌کند
     final n = _apps.length < 40 ? _apps.length : 40;
     for (var i = 0; i < n; i++) {
+      if (!mounted) return;
       final pkg = _apps[i].packageName;
+      if (_apps[i].icon != null) continue;
       try {
-        final info = await InstalledApps.getAppInfo(pkg)
-            .timeout(const Duration(milliseconds: 800), onTimeout: () => null);
-        if (info == null || info.icon == null) continue;
-        if (!mounted) return;
+        final dynamic info = await InstalledApps.getAppInfo(pkg)
+            .timeout(const Duration(milliseconds: 900));
+        final bytes = info == null ? null : (info.icon as Uint8List?);
+        if (bytes == null || !mounted) continue;
         setState(() {
-          final cur = _apps[i];
-          if (cur.packageName == pkg) {
-            final copy = List<_AppRow>.from(_apps);
-            copy[i] = _AppRow(name: cur.name, packageName: cur.packageName, icon: info.icon);
-            _apps = copy;
-          }
+          if (i >= _apps.length) return;
+          if (_apps[i].packageName != pkg) return;
+          final copy = List<_AppRow>.from(_apps);
+          copy[i] = _AppRow(
+            name: _apps[i].name,
+            packageName: pkg,
+            icon: bytes,
+          );
+          _apps = copy;
         });
-      } catch (_) {}
-      await Future<void>.delayed(const Duration(milliseconds: 30));
+      } catch (_) {
+        // نادیده — بعضی پکیج‌ها آیکون نمی‌دهند
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 20));
     }
   }
 
-  Set<String> get _selected => c.settings.bypassApps.toSet();
+    Set<String> get _selected => c.settings.bypassApps.toSet();
 
   void _applyIranList() {
     final cur = c.settings.bypassApps;
@@ -195,10 +203,12 @@ class _AppsPageState extends State<AppsPage> {
         backgroundColor: Colors.transparent,
         appBar: ZeusHeader(
           title: 'برنامه‌های مستثنی',
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_forward),
-            onPressed: widget.onBack,
-          ),
+          leading: widget.embed
+              ? null
+              : IconButton(
+                  icon: const Icon(Icons.arrow_forward),
+                  onPressed: widget.onBack,
+                ),
           actions: [
             IconButton(
               tooltip: _system ? 'پنهان کردن سیستمی' : 'نمایش سیستمی',

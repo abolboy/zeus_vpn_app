@@ -271,11 +271,6 @@ class _BgPainter extends CustomPainter {
   final Color accent;
   _BgPainter(this.clock, this.accent) : super(repaint: clock);
 
-  static double _h(int a, int b) {
-    final v = sin(a * 127.1 + b * 311.7) * 43758.5453;
-    return (v - v.floorToDouble()).abs();
-  }
-
   @override
   void paint(Canvas canvas, Size s) {
     // Soft cream: no cyber grid / matrix rain

@@ -264,7 +264,7 @@ class _ZeusShellState extends State<ZeusShell> {
                 ),
                 ServersPage(onBack: _popToHome, onGoSubs: _goSubs, embed: true),
                 LogsPage(onBack: _popToHome, embed: true),
-                AppsPage(onBack: _popToHome),
+                AppsPage(onBack: _popToHome, embed: true),
                 SettingsPage(onBack: _popToHome, onGoLogs: _goLogs, onGoApps: _goApps, embed: true),
               ],
             ),
