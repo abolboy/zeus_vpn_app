@@ -110,7 +110,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('کانفیگ WireGuard (WARP)'),
+        title: const Text('وارد کردن کانفیگ WARP'),
         content: SizedBox(
           width: double.maxFinite,
           child: TextField(
@@ -118,7 +118,10 @@ class _SettingsPageState extends State<SettingsPage> {
             minLines: 5,
             maxLines: 9,
             style: TextStyle(fontFamily: kMono, fontSize: 11.5),
-            decoration: const InputDecoration(hintText: '[Interface]\nPrivateKey = …\nAddress = 172.16.0.2/32\n\n[Peer]\nPublicKey = …\nEndpoint = …'),
+            decoration: const InputDecoration(
+              hintText: '[Interface]\nPrivateKey = ...\nAddress = 172.16.0.2/32\nDNS = 1.1.1.1\n\n[Peer]\nPublicKey = ...\nEndpoint = engage.cloudflareclient.com:2408\nAllowedIPs = 0.0.0.0/0',
+              border: OutlineInputBorder(),
+            ),
           ),
         ),
         actions: [
@@ -131,7 +134,7 @@ class _SettingsPageState extends State<SettingsPage> {
     Future.delayed(const Duration(milliseconds: 500), ctl.dispose);
     if (ok != true) return;
     final err = await c.importWarpConf(text);
-    _snack(err ?? 'کانفیگ WARP وارد و فعال شد', err: err != null);
+    _snack(err ?? 'کانفیگ WARP ذخیره شد — از سوییچ بالا موتور WARP را انتخاب کنید', err: err != null);
     if (err == null && c.connected) setState(() => _dirty = true);
   }
 
@@ -286,10 +289,18 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                       const Divider(height: 1),
                       ListTile(
-                        leading: Icon(Icons.vpn_key_outlined, color: kGreen),
-                        title: const Text('وارد کردن کانفیگ WireGuard'),
-                        subtitle: const Text('اگر ثبت خودکار جواب نداد: متن wgcf-profile.conf را جایگذاری کنید',
-                            style: TextStyle(fontSize: 11)),
+                        leading: Icon(Icons.vpn_key_outlined, color: kPrimary),
+                        title: Text(
+                          c.warp?.isValid == true
+                              ? 'تعویض کانفیگ WARP (دستی)'
+                              : 'وارد کردن کانفیگ WARP (دستی)',
+                        ),
+                        subtitle: Text(
+                          c.warp?.isValid == true
+                              ? 'کانفیگ فعلی فعال است — در صورت نیاز فایل wgcf را جایگزین کنید'
+                              : 'اگر «ثبت WARP» خطا داد، متن کامل profile.conf را جای‌گذاری کنید',
+                          style: TextStyle(fontSize: 11, color: kMuted),
+                        ),
                         trailing: Icon(Icons.chevron_left, color: kMuted),
                         onTap: _importWarp,
                       ),
