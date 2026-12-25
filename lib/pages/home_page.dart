@@ -823,7 +823,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                 'مصرف',
                 fmtSize(totalBytes),
                 kCyan,
-                sub: c.connected ? c.duration : 'قطع',
+                sub: c.connected ? c.duration : '—',
               ),
             ),
           ],

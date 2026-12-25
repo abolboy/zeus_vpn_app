@@ -110,7 +110,7 @@ class _LogsPageState extends State<LogsPage> {
           child: Scaffold(
             backgroundColor: Colors.transparent,
             appBar: ZeusHeader(
-              title: 'فعالیت و تحلیل',
+              title: widget.embed ? 'امنیت' : 'فعالیت و تحلیل',
               leading: widget.embed ? null : IconButton(icon: const Icon(Icons.arrow_forward), onPressed: widget.onBack),
               actions: [
                 IconButton(tooltip: 'کپی همه', icon: const Icon(Icons.copy_all), onPressed: _copyAll),
