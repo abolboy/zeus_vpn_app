@@ -448,7 +448,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                       ListTile(
                         leading: Icon(Icons.link, color: c.settings.chainUri.isEmpty ? kMuted : kGreen),
-                        title: const Text('سرور واسطه (زنجیرهٔ دو سرور)'),
+                        title: const Text('سرور واسطه'),
                         subtitle: Text(_chainLabel(), style: const TextStyle(fontSize: 11)),
                         trailing: Icon(Icons.chevron_left, color: kMuted),
                         onTap: _pickChain,
@@ -538,7 +538,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                       ListTile(
                         leading: Icon(Icons.network_ping, color: kGreen),
-                        title: const Text('آدرس تست اتصال (پینگ)'),
+                        title: const Text('آدرس تست پینگ'),
                         subtitle: Text(c.pingUrl, style: TextStyle(fontSize: 11, fontFamily: kMono), textDirection: TextDirection.ltr),
                         trailing: Icon(Icons.chevron_left, color: kMuted),
                         onTap: _editPingUrl,
@@ -576,7 +576,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                       ListTile(
                         leading: const Icon(Icons.restart_alt, color: kAmber),
-                        title: const Text('بازنشانی تنظیمات هسته'),
+                        title: const Text('بازنشانی هسته'),
                         subtitle: const Text('همهٔ موارد PattNG به پیش‌فرض برمی‌گردند', style: TextStyle(fontSize: 11)),
                         onTap: _confirmReset,
                       ),
@@ -649,8 +649,8 @@ GlassCard(
                     icon: Icons.science_outlined,
                     title: 'تنظیمات پیشرفته هسته',
                     subtitle: _showAdvanced
-                        ? 'PattNG / TLS / Transport باز است'
-                        : 'Fragment، Noise، REALITY، Transport',
+                        ? 'در حال نمایش گزینه‌های هسته'
+                        : 'پیش‌فرض مناسب است — فقط در صورت نیاز باز کن',
                     value: _showAdvanced,
                     onChanged: (v) => setState(() => _showAdvanced = v),
                   ),
