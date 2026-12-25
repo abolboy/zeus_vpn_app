@@ -44,7 +44,7 @@ class _AppsPageState extends State<AppsPage> {
     });
     try {
       final list = await InstalledApps.getInstalledApps(excludeSystemApps: !_system, withIcon: true)
-          .timeout(const Duration(seconds: 10), onTimeout: () => <AppInfo>[]);
+          .timeout(const Duration(seconds: 4), onTimeout: () => <AppInfo>[]);
       if (!mounted) return;
       setState(() {
         _apps = list;
@@ -183,7 +183,7 @@ class _AppsPageState extends State<AppsPage> {
   }
 
   Widget _body(List<AppInfo> list, Set<String> sel) {
-    if (_loading) return Center(child: CircularProgressIndicator(color: kGreen));
+    if (_loading) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [CircularProgressIndicator(color: kPrimary, color: kGreen));
     if (_error != null) {
       return Center(
         child: Column(

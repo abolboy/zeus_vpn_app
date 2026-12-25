@@ -217,31 +217,35 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         // logo removed — header already shows brand
         _updateBanner(),
         _announce(),
+        const SizedBox(height: 8),
+        Center(
+          child: _ring(child: const SizedBox.shrink()),
+        ),
         const SizedBox(height: 14),
-        GlassCard(
-          hud: true,
-          child: Row(
+        Center(
+          child: Column(
             children: [
-              NeonIconBox(_transition ? Icons.sync : Icons.shield_outlined, color: col),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(_transition ? _stateText : 'اتصال قطع است',
-                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                    const SizedBox(height: 2),
-                    Text(
-                      _transition
-                          ? (sel?.displayName ?? 'WARP')
-                          : (c.ready
-                          ? (c.nodes.isEmpty ? 'اشتراک اضافه کنید یا سرور وارد کنید' : 'برای اتصال، سرور انتخاب کنید')
-                          : 'هستهٔ اتصال آماده نیست'),
-                      style: TextStyle(color: c.ready ? kMuted : kRed, fontSize: 12),
-                    ),
-                  ],
+              Text(
+                _transition ? _stateText : 'اتصال قطع است',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                  color: col,
                 ),
               ),
+              const SizedBox(height: 4),
+              Text(
+                _transition
+                    ? (sel?.displayName ?? 'WARP')
+                    : (c.ready
+                        ? (c.nodes.isEmpty
+                            ? 'اشتراک یا سرور اضافه کنید'
+                            : 'برای اتصال، سرور را انتخاب کنید')
+                        : 'هستهٔ اتصال آماده نیست'),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: c.ready ? kMuted : kRed, fontSize: 12),
+              ),
+              const SizedBox(height: 8),
               StatusBadge(
                 _transition ? _stateText : (c.pinging ? 'سنجش…' : 'آفلاین'),
                 color: col,
@@ -250,12 +254,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
             ],
           ),
         ),
-        const SizedBox(height: 22),
-        Center(
-          child: _ring(child: const SizedBox.shrink()),
-        ),
-
-        const SizedBox(height: 18),
+        const SizedBox(height: 16),
         Center(
           child: NeonButton(
             outlined: true,
