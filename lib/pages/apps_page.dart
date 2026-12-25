@@ -2,12 +2,21 @@
 //
 // برنامه‌هایی که اینجا تیک می‌خورند ترافیکشان از تونل عبور نمی‌کند (مستقیم می‌روند).
 // تغییر فقط در اتصال بعدی اعمال می‌شود.
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:installed_apps/installed_apps.dart';
 
 import '../core/controller.dart';
 import '../core/iran_apps.dart';
 import '../ui/theme.dart';
+
+class _AppRow {
+  final String name;
+  final String packageName;
+  final Uint8List? icon;
+  const _AppRow({required this.name, required this.packageName, this.icon});
+}
 
 class AppsPage extends StatefulWidget {
   final VoidCallback onBack;
@@ -19,11 +28,12 @@ class AppsPage extends StatefulWidget {
 class _AppsPageState extends State<AppsPage> {
   final c = ZeusController.I;
   final _search = TextEditingController();
-  List<AppInfo> _apps = const [];
+  List<_AppRow> _apps = const [];
   bool _loading = true;
   bool _system = false;
   String? _error;
   bool _hinted = false;
+  bool _fallback = false;
 
   @override
   void initState() {
@@ -41,20 +51,62 @@ class _AppsPageState extends State<AppsPage> {
     setState(() {
       _loading = true;
       _error = null;
+      _fallback = false;
     });
     try {
-      final list = await InstalledApps.getInstalledApps(excludeSystemApps: !_system, withIcon: true)
-          .timeout(const Duration(seconds: 4), onTimeout: () => <AppInfo>[]);
+      // بدون آیکون اول — سریع‌تر و پایدارتر روی Android 11+
+      final list = await InstalledApps.getInstalledApps(
+        excludeSystemApps: !_system,
+        withIcon: false,
+      ).timeout(const Duration(seconds: 8), onTimeout: () => <AppInfo>[]);
+
+      var rows = <_AppRow>[
+        for (final a in list)
+          _AppRow(
+            name: (a.name ?? a.packageName).toString(),
+            packageName: a.packageName,
+            icon: a.icon,
+          ),
+      ];
+
+      // اگر خالی بود: fallback لیست ایران + پکیج‌های انتخاب‌شده
+      if (rows.isEmpty) {
+        final pkgs = <String>{
+          ...kIranAppPackages,
+          ...c.settings.bypassApps,
+        };
+        rows = [
+          for (final pkg in pkgs)
+            _AppRow(
+              name: pkg.split('.').last,
+              packageName: pkg,
+            ),
+        ];
+        _fallback = true;
+      }
+
+      rows.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
       if (!mounted) return;
       setState(() {
-        _apps = list;
+        _apps = rows;
         _loading = false;
       });
     } catch (e) {
+      // fallback کامل
+      final pkgs = <String>{
+        ...kIranAppPackages,
+        ...c.settings.bypassApps,
+      };
+      final rows = [
+        for (final pkg in pkgs)
+          _AppRow(name: pkg.split('.').last, packageName: pkg),
+      ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
       if (!mounted) return;
       setState(() {
-        _error = 'خواندن فهرست برنامه‌ها ممکن نشد';
+        _apps = rows;
+        _fallback = true;
         _loading = false;
+        _error = null;
       });
     }
   }
@@ -89,16 +141,20 @@ class _AppsPageState extends State<AppsPage> {
     setState(() {});
     if ((c.connected || c.connecting) && !_hinted) {
       _hinted = true;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تغییر در اتصال بعدی اعمال می‌شود')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('تغییر در اتصال بعدی اعمال می‌شود'),
+      ));
     }
   }
 
-  List<AppInfo> get _visible {
+  List<_AppRow> get _visible {
     final q = _search.text.trim().toLowerCase();
-    final sel = _selected;
-    final list = _apps.where((a) => q.isEmpty || a.name.toLowerCase().contains(q) || a.packageName.toLowerCase().contains(q)).toList();
-    // برنامه‌های انتخاب‌شده بالا (ترتیب نام حفظ می‌شود)
-    return [...list.where((a) => sel.contains(a.packageName)), ...list.where((a) => !sel.contains(a.packageName))];
+    if (q.isEmpty) return _apps;
+    return _apps
+        .where((a) =>
+            a.name.toLowerCase().contains(q) ||
+            a.packageName.toLowerCase().contains(q))
+        .toList();
   }
 
   @override
@@ -110,10 +166,13 @@ class _AppsPageState extends State<AppsPage> {
         backgroundColor: Colors.transparent,
         appBar: ZeusHeader(
           title: 'برنامه‌های مستثنی',
-          leading: IconButton(icon: const Icon(Icons.arrow_forward), onPressed: widget.onBack),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_forward),
+            onPressed: widget.onBack,
+          ),
           actions: [
             IconButton(
-              tooltip: _system ? 'پنهان کردن برنامه‌های سیستمی' : 'نمایش برنامه‌های سیستمی',
+              tooltip: _system ? 'پنهان کردن سیستمی' : 'نمایش سیستمی',
               icon: Icon(_system ? Icons.visibility : Icons.visibility_off_outlined),
               onPressed: () {
                 _system = !_system;
@@ -137,41 +196,44 @@ class _AppsPageState extends State<AppsPage> {
                       setState(() {});
                     },
             ),
+            IconButton(
+              tooltip: 'تازه‌سازی',
+              icon: const Icon(Icons.refresh),
+              onPressed: _load,
+            ),
           ],
         ),
         body: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
-              child: GlassCard(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    NeonIconBox(Icons.alt_route, color: kGreen, size: 38),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        sel.isEmpty
-                            ? 'همهٔ برنامه‌ها از VPN عبور می‌کنند. برنامه‌هایی که تیک بزنید مستقیم (بدون VPN) کار می‌کنند.'
-                            : '${sel.length} برنامه بدون VPN کار می‌کنند؛ بقیه از تونل عبور می‌کنند.',
-                        style: TextStyle(color: kMuted, fontSize: 12, height: 1.5),
-                      ),
-                    ),
-                  ],
+            if (_fallback)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: GlassCard(
+                  padding: const EdgeInsets.all(10),
+                  child: Text(
+                    'فهرست کامل دستگاه در دسترس نبود — لیست پیشنهادی اپ‌های ایرانی نمایش داده می‌شود. دکمه پرچم برای اعمال همه.',
+                    style: TextStyle(color: kMuted, fontSize: 12),
+                  ),
                 ),
               ),
-            ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-              child: TextField(
-                controller: _search,
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  hintText: 'جستجوی برنامه…',
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: _search.text.isEmpty
-                      ? null
-                      : IconButton(icon: const Icon(Icons.close), onPressed: () => setState(_search.clear)),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+              child: GlassCard(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                child: TextField(
+                  controller: _search,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    border: InputBorder.none,
+                    hintText: 'جستجوی برنامه…',
+                    prefixIcon: const Icon(Icons.search, size: 20),
+                    suffixIcon: _search.text.isEmpty
+                        ? null
+                        : IconButton(
+                            icon: const Icon(Icons.close),
+                            onPressed: () => setState(_search.clear),
+                          ),
+                  ),
                 ),
               ),
             ),
@@ -182,21 +244,34 @@ class _AppsPageState extends State<AppsPage> {
     );
   }
 
-  Widget _body(List<AppInfo> list, Set<String> sel) {
-    if (_loading) return const Center(child: CircularProgressIndicator(color: Color(0xFFD6A344)));
-    if (_error != null) {
+  Widget _body(List<_AppRow> list, Set<String> sel) {
+    if (_loading) {
+      return const Center(
+        child: CircularProgressIndicator(color: Color(0xFFD6A344)),
+      );
+    }
+    if (list.isEmpty) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(_error!, style: TextStyle(color: kMuted)),
+            Text(
+              'برنامه‌ای پیدا نشد',
+              style: TextStyle(color: kMuted),
+            ),
             const SizedBox(height: 12),
             NeonButton(label: 'تلاش دوباره', icon: Icons.refresh, onTap: _load),
+            const SizedBox(height: 8),
+            NeonButton(
+              outlined: true,
+              label: 'اعمال لیست ایران',
+              icon: Icons.flag_outlined,
+              onTap: _applyIranList,
+            ),
           ],
         ),
       );
     }
-    if (list.isEmpty) return Center(child: Text('فهرست برنامه‌ها در دسترس نیست — مجوز یا تلاش مجدد', style: TextStyle(color: kMuted)));
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       itemCount: list.length,
@@ -215,20 +290,42 @@ class _AppsPageState extends State<AppsPage> {
                 height: 38,
                 child: a.icon == null
                     ? Icon(Icons.android, color: kMuted)
-                    : Image.memory(a.icon!, gaplessPlayback: true, filterQuality: FilterQuality.medium),
+                    : Image.memory(
+                        a.icon!,
+                        gaplessPlayback: true,
+                        filterQuality: FilterQuality.medium,
+                      ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(a.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    Text(a.packageName,
-                        maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: kMuted, fontSize: 10.5, fontFamily: kMono)),
+                    Text(
+                      a.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    Text(
+                      a.packageName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: kMuted,
+                        fontSize: 10.5,
+                        fontFamily: kMono,
+                      ),
+                    ),
                   ],
                 ),
               ),
-              Checkbox(value: on, activeColor: kGreen, checkColor: Colors.black, onChanged: (_) => _toggle(a.packageName)),
+              Checkbox(
+                value: on,
+                activeColor: kGreen,
+                checkColor: Colors.black,
+                onChanged: (_) => _toggle(a.packageName),
+              ),
             ],
           ),
         );
