@@ -338,18 +338,29 @@ class _ZeusShellState extends State<ZeusShell> {
     required VoidCallback onTap,
     String? badge,
   }) {
-    final color = selected ? kCyan : kMuted;
+    // تب فعال: قهوه‌ای شکلاتی/طلایی مثل mockup کرم
+    const activeBg = Color(0xFF3D2E22);
+    const activeFg = Color(0xFFF5E6D5);
+    final color = selected ? activeFg : kMuted;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(16),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 220),
         curve: Curves.easeOutCubic,
         padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          color: selected ? kCyan.withValues(alpha: 0.10) : Colors.transparent,
-          border: Border.all(color: selected ? kCyan.withValues(alpha: 0.35) : Colors.transparent),
+          borderRadius: BorderRadius.circular(16),
+          color: selected ? activeBg : Colors.transparent,
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: const Color(0xFFD6A344).withValues(alpha: 0.25),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ]
+              : null,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -365,16 +376,30 @@ class _ZeusShellState extends State<ZeusShell> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                       decoration: BoxDecoration(
-                        color: kGreen.withValues(alpha: 0.9),
+                        color: const Color(0xFFD6A344),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: Text(badge, style: const TextStyle(fontSize: 9, color: Colors.black, fontWeight: FontWeight.w700)),
+                      child: Text(
+                        badge,
+                        style: const TextStyle(
+                          fontSize: 9,
+                          color: Color(0xFF2A1F16),
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     ),
                   ),
               ],
             ),
             const SizedBox(height: 4),
-            Text(label, style: TextStyle(fontSize: 10, color: color, fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10,
+                color: color,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+              ),
+            ),
           ],
         ),
       ),
