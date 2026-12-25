@@ -207,7 +207,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         leading: Icon(Icons.memory, color: kCyan),
                         title: const Text('موتور اتصال'),
                         subtitle: Text(
-                          'Xray = اشتراک/لینک  •  WARP = WireGuard کلادفلر',
+                          'Xray · ترکیبی (سرور از داخل WARP) · WARP خالص',
                           style: TextStyle(fontSize: 11, color: kMuted),
                         ),
                       ),
@@ -216,7 +216,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         child: FutureBuilder<VpnEngine>(
                           future: ZeusPrefs.getEngine(),
                           builder: (ctx, snap) {
-                            final engine = snap.data ?? VpnEngine.xray;
+                            final engine = c.engine;
                             return SegmentedButton<VpnEngine>(
                               segments: const [
                                 ButtonSegment(value: VpnEngine.xray, label: Text('Xray'), icon: Icon(Icons.bolt, size: 18)),
@@ -227,6 +227,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               onSelectionChanged: (s) async {
                                 final e = s.first;
                                 await c.setEngine(e);
+                                if (mounted) setState(() {});
                                 if (e == VpnEngine.wireguard) {
                                   if (c.warp?.isValid != true) {
                                     _snack('اول WARP را ثبت کنید', err: true);

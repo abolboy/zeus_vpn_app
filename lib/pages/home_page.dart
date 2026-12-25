@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/controller.dart';
+import '../core/vpn_engine.dart';
 import '../core/version.dart';
 import '../ui/cyber.dart';
 import '../ui/theme.dart';
@@ -207,7 +208,47 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   }
 
   // ───────────── حالت قطع / در حال اتصال ─────────────
-  Widget _idleView() {
+  
+  Widget _engineChip() {
+    final e = c.engine;
+    final label = switch (e) {
+      VpnEngine.xray => 'موتور Xray',
+      VpnEngine.hybrid => 'موتور ترکیبی · Xray+WARP',
+      VpnEngine.wireguard => 'موتور WARP',
+    };
+    final icon = switch (e) {
+      VpnEngine.xray => Icons.bolt,
+      VpnEngine.hybrid => Icons.hub_outlined,
+      VpnEngine.wireguard => Icons.cloud_outlined,
+    };
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: widget.onGoSettings,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: kSurface2,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: kBorder),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 14, color: kGreen),
+              const SizedBox(width: 6),
+              Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: kText)),
+              const SizedBox(width: 4),
+              Icon(Icons.chevron_left, size: 14, color: kMuted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+Widget _idleView() {
     final sel = c.selected;
     final col = _stateColor;
     return ListView(
@@ -257,6 +298,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           ),
         ),
         const SizedBox(height: 16),
+        Center(child: _engineChip()),
+        const SizedBox(height: 12),
         Center(
           child: NeonButton(
             outlined: true,
@@ -450,7 +493,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
             child: const SizedBox.shrink(),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
+        Center(child: _engineChip()),
+        const SizedBox(height: 12),
         // وضعیت + تایمر
         Center(
           child: Container(
