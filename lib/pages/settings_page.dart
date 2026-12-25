@@ -222,16 +222,11 @@ class _SettingsPageState extends State<SettingsPage> {
                                 ButtonSegment(value: VpnEngine.xray, label: Text('Xray'), icon: Icon(Icons.bolt, size: 18)),
                                 ButtonSegment(value: VpnEngine.hybrid, label: Text('ترکیبی'), icon: Icon(Icons.hub_outlined, size: 18)),
                                 ButtonSegment(value: VpnEngine.wireguard, label: Text('WARP'), icon: Icon(Icons.cloud, size: 18)),
-                                ButtonSegment(value: VpnEngine.singbox, label: Text('Sbox'), icon: Icon(Icons.construction_outlined, size: 18), enabled: false),
+                                ButtonSegment(value: VpnEngine.singbox, label: Text('Sbox'), icon: Icon(Icons.construction_outlined, size: 18)),
                               ],
                               selected: {engine},
                               onSelectionChanged: (s) async {
                                 final e = s.first;
-                                if (e == VpnEngine.singbox) {
-                                  _snack('Sing-box به‌زودی — فعلاً Xray / ترکیبی / WARP', err: true);
-                                  if (mounted) setState(() {});
-                                  return;
-                                }
                                 if (e == VpnEngine.wireguard || e == VpnEngine.hybrid) {
                                   if (c.warp?.isValid != true) {
                                     _snack(

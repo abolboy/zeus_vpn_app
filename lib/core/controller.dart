@@ -535,9 +535,6 @@ class ZeusController extends ChangeNotifier {
 Future<String?> connect() async {
     // حالت «فقط WARP»: با فعال بودن WARP و انتخاب کاربر، اتصال مستقیم WARP برقرار می‌شود
     // (بدون سرور). اگر سروری انتخاب نشده باشد هم WARP تنها گزینه است.
-    if (engine == VpnEngine.singbox) {
-      return 'موتور Sing-box هنوز آماده نیست — Xray یا ترکیبی را انتخاب کنید';
-    }
     final warpOnly = warpReady && (selUri == null || settings.warpMode == 'only');
     if (selUri == null && !warpReady) return 'اول یک سرور انتخاب کنید';
     busy = true;
@@ -584,9 +581,18 @@ Future<String?> connect() async {
             await saveWarp();
           }
         } else {
-          // Xray خالص — اگر قبلاً only مانده بود، chain کن تا سرور استفاده شود
+          // Xray یا Sing-box — سرور لازم است (نه WARP-only)
+          if (engine == VpnEngine.singbox && selUri == null) {
+            busy = false;
+            conn = ConnState.disconnected;
+            notifyListeners();
+            return 'موتور Sing-box: یک سرور انتخاب کنید';
+          }
           if (settings.warpMode == 'only' && selUri != null) {
             settings.warpMode = 'chain';
+          }
+          if (engine == VpnEngine.singbox) {
+            log(LogKind.core, 'Sing-box profile: using embedded core for URI protocols');
           }
         }
       } catch (_) {}
@@ -602,6 +608,7 @@ Future<String?> connect() async {
       log(LogKind.connection, 'Connecting to ' + remark + ' · engine=' + engine.short);
       if (engine == VpnEngine.hybrid) {
         log(LogKind.core, 'Hybrid: server via WARP dialerProxy');
+        log(LogKind.connection, 'Hybrid routing: proxy → sockopt.dialerProxy=warp');
       }
       if (warpOnly && selUri != null) {
         log(LogKind.connection, 'WARP-only mode: selected server is bypassed');
