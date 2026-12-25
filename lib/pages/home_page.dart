@@ -229,7 +229,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       VpnEngine.xray => 'موتور Xray',
       VpnEngine.hybrid => 'موتور ترکیبی · Xray+WARP',
       VpnEngine.wireguard => 'موتور WARP',
-      VpnEngine.singbox => 'موتور Sing-box',
+      VpnEngine.singbox => (c.singboxNative ? 'موتور Sing-box · native' : 'موتور Sing-box · embed'),
     };
     final icon = switch (e) {
       VpnEngine.xray => Icons.bolt,

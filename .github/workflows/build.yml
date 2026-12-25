@@ -35,6 +35,7 @@ jobs:
       - name: Patch Android files
         run: python3 tools/patch_android.py
           python3 tools/patch_singbox_channel.py || true
+          python3 tools/patch_libbox_gradle.py || true
 
       - name: Pub get
         run: flutter pub get

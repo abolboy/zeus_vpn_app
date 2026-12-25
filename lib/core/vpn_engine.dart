@@ -22,10 +22,9 @@ enum VpnEngine {
         VpnEngine.xray => 'اشتراک و لینک‌های VLESS/VMess/Trojan',
         VpnEngine.hybrid => 'سرور انتخابی از داخل تونل WARP (ضد فیلتر قوی‌تر)',
         VpnEngine.wireguard => 'فقط Cloudflare WARP — بدون نیاز به سرور',
-        VpnEngine.singbox => 'پروفایل Sing-box روی هستهٔ فعلی (VLESS/VMess/Trojan/SS)',
+        VpnEngine.singbox => 'اگر libbox.aar باشد native؛ وگرنه هسته embed',
       };
 
-  /// همه موتورهای UI قابل انتخاب‌اند
   bool get isAvailable => true;
 
   static VpnEngine fromStorage(String? raw) {

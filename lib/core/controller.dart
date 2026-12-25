@@ -69,6 +69,7 @@ class ZeusController extends ChangeNotifier {
   ConnState conn = ConnState.disconnected;
   TunnelState tunnel = TunnelState.idle;
   VpnEngine engine = VpnEngine.xray;
+  bool singboxNative = false;
   bool busy = false;
 
   List<SubRecord> subs = [];
@@ -166,7 +167,8 @@ class ZeusController extends ChangeNotifier {
   Future<void> boot() async {
     if (booted) return;
     booted = true;
-    try { engine = await ZeusPrefs.getEngine(); } catch (_) {}
+    try { engine = await ZeusPrefs.getEngine();
+      try { singboxNative = await SingBoxBridge.isNativeAvailable(); } catch (_) { singboxNative = false; } } catch (_) {}
     final p = await SharedPreferences.getInstance();
     _loadPrefs(p);
     await _seedFreeSubs(p);
