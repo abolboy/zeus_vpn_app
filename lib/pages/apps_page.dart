@@ -183,7 +183,7 @@ class _AppsPageState extends State<AppsPage> {
   }
 
   Widget _body(List<AppInfo> list, Set<String> sel) {
-    if (_loading) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [CircularProgressIndicator(color: kPrimary, color: kGreen));
+    if (_loading) return const Center(child: CircularProgressIndicator(color: Color(0xFFD6A344)));
     if (_error != null) {
       return Center(
         child: Column(
