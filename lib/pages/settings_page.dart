@@ -289,7 +289,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                       const Divider(height: 1),
                       ListTile(
-                        leading: Icon(Icons.vpn_key_outlined, color: kPrimary),
+                        leading: Icon(Icons.vpn_key_outlined, color: kGreen),
                         title: Text(
                           c.warp?.isValid == true
                               ? 'تعویض کانفیگ WARP (دستی)'
