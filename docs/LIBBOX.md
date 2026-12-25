@@ -1,10 +1,14 @@
-# Sing-box / libbox
+# libbox / Sing-box native
 
-1. فایل `libbox.aar` را بگذار در:
-   `android/app/libs/libbox.aar`
-2. CI با `tools/patch_libbox_gradle.py` آن را به dependencies اضافه می‌کند.
-3. `LibboxGate` در MainActivity با reflection وجود کلاس
-   `io.nekohasekai.libbox.Libbox` را چک می‌کند.
-4. وقتی AAR بود، در `LibboxGate.start` سرویس واقعی را وصل کن.
+## نصب AAR
+1. `android/app/libs/libbox.aar` را قرار بده
+2. `tools/patch_libbox_gradle.py` در CI آن را به dependencies اضافه می‌کند
+3. `LibboxGate` با reflection کلاس‌های زیر را جستجو می‌کند:
+   - `io.nekohasekai.libbox.Libbox` (setup / newService / start)
+   - `io.nekohasekai.libbox.BoxService` (جایگزین)
 
-بدون AAR: موتور SBOX از هسته embed (fallback) استفاده می‌کند.
+## بدون AAR
+`available=false` و `start=false` → اپ از هسته embed (flutter_v2ray) fallback می‌کند.
+
+## با AAR
+اگر API نسخه AAR فرق دارد، فقط متدهای `LibboxGate.start/stop` را با امضای همان نسخه هم‌تراز کن.
