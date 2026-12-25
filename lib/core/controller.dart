@@ -19,6 +19,7 @@ import 'clash_import.dart';
 import 'free_servers.dart';
 import 'iran_apps.dart';
 import 'models.dart';
+import 'singbox_bridge.dart';
 import 'updater.dart';
 
 const String kPingUrl = 'https://www.gstatic.com/generate_204';
@@ -619,6 +620,19 @@ Future<String?> connect() async {
         if (patt.mux) 'mux',
       ].join(' ');
       log(LogKind.core, 'Loading config${feats.isEmpty ? '' : ' ($feats)'}');
+      if (engine == VpnEngine.singbox && !warpOnly && selUri != null) {
+        final native = await SingBoxBridge.start(
+          selUri!,
+          remark: remark,
+        );
+        if (native) {
+          log(LogKind.core, 'Sing-box native core started');
+          busy = false;
+          notifyListeners();
+          return null;
+        }
+        log(LogKind.core, 'Sing-box native unavailable — embedded core fallback');
+      }
       await _v2ray.startV2Ray(
         remark: remark,
         config: jsonEncode(cfg),
@@ -657,6 +671,7 @@ Future<String?> connect() async {
     publicIp = '--';
     notifyListeners();
     try {
+      try { await SingBoxBridge.stop(); } catch (_) {}
       await _v2ray.stopV2Ray();
     } catch (e) {
       log(LogKind.core, 'Stop error: $e', LogLevel.warn);
