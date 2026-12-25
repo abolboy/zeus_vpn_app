@@ -28,6 +28,7 @@ PERMS = [
     "android.permission.POST_NOTIFICATIONS",
     "android.permission.FOREGROUND_SERVICE",
     "android.permission.FOREGROUND_SERVICE_SPECIAL_USE",
+    "android.permission.QUERY_ALL_PACKAGES",
 ]
 
 
@@ -46,6 +47,20 @@ def patch_manifest() -> None:
         text = text.replace("<application", '<application android:extractNativeLibs="true"', 1)
     if "android:usesCleartextTraffic" not in text and "<application" in text:
         text = text.replace("<application", '<application android:usesCleartextTraffic="true"', 1)
+
+
+    # Package visibility (Android 11+): allow listing installed apps for split-tunnel UI
+    if "<queries>" not in text:
+        q = """
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+"""
+        if "</manifest>" in text:
+            text = text.replace("</manifest>", q + "</manifest>", 1)
 
     if text != original:
         with open(MANIFEST, "w", encoding="utf-8") as f:

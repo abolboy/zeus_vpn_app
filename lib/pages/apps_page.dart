@@ -196,7 +196,7 @@ class _AppsPageState extends State<AppsPage> {
         ),
       );
     }
-    if (list.isEmpty) return Center(child: Text('برنامه‌ای پیدا نشد', style: TextStyle(color: kMuted)));
+    if (list.isEmpty) return Center(child: Text('فهرست برنامه‌ها در دسترس نیست — مجوز یا تلاش مجدد', style: TextStyle(color: kMuted)));
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       itemCount: list.length,
