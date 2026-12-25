@@ -226,17 +226,26 @@ class _SettingsPageState extends State<SettingsPage> {
                               selected: {engine},
                               onSelectionChanged: (s) async {
                                 final e = s.first;
+                                if (e == VpnEngine.wireguard || e == VpnEngine.hybrid) {
+                                  if (c.warp?.isValid != true) {
+                                    _snack(
+                                      e == VpnEngine.hybrid
+                                          ? 'موتور ترکیبی نیاز به ثبت WARP دارد'
+                                          : 'اول WARP را ثبت کنید',
+                                      err: true,
+                                    );
+                                    return;
+                                  }
+                                }
                                 await c.setEngine(e);
                                 if (mounted) setState(() {});
                                 if (e == VpnEngine.wireguard) {
-                                  if (c.warp?.isValid != true) {
-                                    _snack('اول WARP را ثبت کنید', err: true);
-                                    await ZeusPrefs.setEngine(VpnEngine.xray);
-                                    if (mounted) setState(() {});
-                                    return;
-                                  }
                                   await c.setWarpOn(true);
                                   c.setWarpMode('only');
+                                } else if (e == VpnEngine.hybrid) {
+                                  await c.setWarpOn(true);
+                                  c.setWarpMode('chain');
+                                  _snack('ترکیبی: سرور از داخل WARP عبور می‌کند');
                                 } else {
                                   c.setWarpMode('chain');
                                 }

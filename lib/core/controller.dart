@@ -594,7 +594,10 @@ Future<String?> connect() async {
       conn = ConnState.connecting;
       tunnel = TunnelState.idle;
       notifyListeners();
-      log(LogKind.connection, 'Connecting to $remark');
+      log(LogKind.connection, 'Connecting to \( remark · engine= \){engine.short}');
+      if (engine == VpnEngine.hybrid) {
+        log(LogKind.core, 'Hybrid: server via WARP dialerProxy');
+      }
       if (warpOnly && selUri != null) {
         log(LogKind.connection, 'WARP-only mode: selected server is bypassed');
       }
