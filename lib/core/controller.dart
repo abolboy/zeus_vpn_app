@@ -70,6 +70,7 @@ class ZeusController extends ChangeNotifier {
   TunnelState tunnel = TunnelState.idle;
   VpnEngine engine = VpnEngine.xray;
   bool singboxNative = false;
+  bool _nativeSboxActive = false;
   bool busy = false;
 
   List<SubRecord> subs = [];
@@ -629,10 +630,20 @@ Future<String?> connect() async {
         );
         if (native) {
           log(LogKind.core, 'Sing-box native core started');
+          singboxNative = true;
+          _nativeSboxActive = true;
+          _stopping = false;
+          conn = ConnState.connected;
+          connectedAt = DateTime.now();
+          tunnel = TunnelState.checking;
+          _connectTimeout?.cancel();
+          log(LogKind.connection, 'Sing-box VPN up — verifying tunnel');
+          _verifyTunnel(++_connGen);
           busy = false;
           notifyListeners();
           return null;
         }
+        _nativeSboxActive = false;
         log(LogKind.core, 'Sing-box native unavailable — embedded core fallback');
       }
       await _v2ray.startV2Ray(
@@ -674,6 +685,7 @@ Future<String?> connect() async {
     notifyListeners();
     try {
       try { await SingBoxBridge.stop(); } catch (_) {}
+      _nativeSboxActive = false;
       await _v2ray.stopV2Ray();
     } catch (e) {
       log(LogKind.core, 'Stop error: $e', LogLevel.warn);
