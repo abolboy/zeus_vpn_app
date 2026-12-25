@@ -222,7 +222,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                 ButtonSegment(value: VpnEngine.xray, label: Text('Xray'), icon: Icon(Icons.bolt, size: 18)),
                                 ButtonSegment(value: VpnEngine.hybrid, label: Text('ترکیبی'), icon: Icon(Icons.hub_outlined, size: 18)),
                                 ButtonSegment(value: VpnEngine.wireguard, label: Text('WARP'), icon: Icon(Icons.cloud, size: 18)),
-                                ButtonSegment(value: VpnEngine.singbox, label: Text('Sbox'), icon: Icon(Icons.construction_outlined, size: 18)),
+                                ButtonSegment(value: VpnEngine.singbox, label: Text('Sbox'), icon: Icon(Icons.construction_outlined, size: 18), enabled: false),
                               ],
                               selected: {engine},
                               onSelectionChanged: (s) async {

@@ -594,8 +594,8 @@ Future<String?> connect() async {
       if (!ok) throw Exception('مجوز VPN داده نشد');
       final cfg = warpOnly ? _builder.buildWarpOnly() : _builder.build(selUri!);
       final remark = warpOnly
-          ? 'ZEUS · WARP'
-          : 'ZEUS · ${selected?.displayName ?? 'Connected'}';
+          ? ('ZEUS · WARP · ' + engine.short)
+          : ('ZEUS · ' + engine.short + ' · ' + (selected?.displayName ?? 'Connected'));
       conn = ConnState.connecting;
       tunnel = TunnelState.idle;
       notifyListeners();

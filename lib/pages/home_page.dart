@@ -146,15 +146,29 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   }
 
   String get _stateText {
+    final eng = c.engine;
     if (c.connected) {
       return switch (c.tunnel) {
-        TunnelState.ok => 'اتصال برقرار است',
+        TunnelState.ok => switch (eng) {
+          VpnEngine.hybrid => 'متصل · ترکیبی',
+          VpnEngine.wireguard => 'متصل · WARP',
+          VpnEngine.singbox => 'متصل · Sing-box',
+          _ => 'اتصال برقرار است',
+        },
         TunnelState.failed => 'تونل خراب',
         _ => 'تأیید تونل…',
       };
     }
     if (c.conn == ConnState.disconnecting) return 'قطع می‌شود…';
-    return c.connecting ? 'در حال اتصال…' : 'قطع';
+    if (c.connecting) {
+      return switch (eng) {
+        VpnEngine.hybrid => 'اتصال ترکیبی…',
+        VpnEngine.wireguard => 'اتصال WARP…',
+        VpnEngine.singbox => 'Sing-box هنوز آماده نیست',
+        _ => 'در حال اتصال…',
+      };
+    }
+    return 'قطع';
   }
 
   String get _title {
