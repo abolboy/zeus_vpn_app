@@ -220,12 +220,13 @@ class _SettingsPageState extends State<SettingsPage> {
                             return SegmentedButton<VpnEngine>(
                               segments: const [
                                 ButtonSegment(value: VpnEngine.xray, label: Text('Xray'), icon: Icon(Icons.bolt, size: 18)),
+                                ButtonSegment(value: VpnEngine.hybrid, label: Text('ترکیبی'), icon: Icon(Icons.hub_outlined, size: 18)),
                                 ButtonSegment(value: VpnEngine.wireguard, label: Text('WARP'), icon: Icon(Icons.cloud, size: 18)),
                               ],
                               selected: {engine},
                               onSelectionChanged: (s) async {
                                 final e = s.first;
-                                await ZeusPrefs.setEngine(e);
+                                await c.setEngine(e);
                                 if (e == VpnEngine.wireguard) {
                                   if (c.warp?.isValid != true) {
                                     _snack('اول WARP را ثبت کنید', err: true);

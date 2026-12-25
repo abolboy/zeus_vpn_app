@@ -67,6 +67,7 @@ class ZeusController extends ChangeNotifier {
   bool booted = false;
   ConnState conn = ConnState.disconnected;
   TunnelState tunnel = TunnelState.idle;
+  VpnEngine engine = VpnEngine.xray;
   bool busy = false;
 
   List<SubRecord> subs = [];
@@ -152,7 +153,10 @@ class ZeusController extends ChangeNotifier {
   ConfigBuilder get _builder => ConfigBuilder(
         patt: patt,
         warp: warp,
-        warpOn: warpOn,
+        // ترکیبی: همیشه از WARP به‌عنوان dialer استفاده می‌کند
+        warpOn: engine == VpnEngine.hybrid
+            ? true
+            : (engine == VpnEngine.wireguard ? true : warpOn),
         warpMtu: settings.warpMtu,
         chainUri: settings.chainUri.isEmpty ? null : settings.chainUri,
       );
@@ -161,6 +165,7 @@ class ZeusController extends ChangeNotifier {
   Future<void> boot() async {
     if (booted) return;
     booted = true;
+    try { engine = await ZeusPrefs.getEngine(); } catch (_) {}
     final p = await SharedPreferences.getInstance();
     _loadPrefs(p);
     await _seedFreeSubs(p);
@@ -517,7 +522,15 @@ class ZeusController extends ChangeNotifier {
     return connect();
   }
 
-  Future<String?> connect() async {
+  
+  Future<void> setEngine(VpnEngine e) async {
+    engine = e;
+    await ZeusPrefs.setEngine(e);
+    notifyListeners();
+    log(LogKind.system, 'Engine → ${e.short}');
+  }
+
+Future<String?> connect() async {
     // حالت «فقط WARP»: با فعال بودن WARP و انتخاب کاربر، اتصال مستقیم WARP برقرار می‌شود
     // (بدون سرور). اگر سروری انتخاب نشده باشد هم WARP تنها گزینه است.
     final warpOnly = warpReady && (selUri == null || settings.warpMode == 'only');
@@ -534,15 +547,42 @@ class ZeusController extends ChangeNotifier {
     try {
       // اگر کاربر موتور WARP را انتخاب کرده → فقط WARP
       try {
-        final eng = await ZeusPrefs.getEngine();
-        if (eng == VpnEngine.wireguard) {
+        final eng = engine;
+        try {
+          engine = await ZeusPrefs.getEngine();
+        } catch (_) {}
+        if (engine == VpnEngine.wireguard) {
           if (!warpReady) {
             busy = false;
             conn = ConnState.disconnected;
             notifyListeners();
-            return 'موتور WARP انتخاب شده؛ اول در تنظیمات WARP را ثبت کنید';
+            return 'موتور WARP: اول در تنظیمات WARP را ثبت کنید';
           }
           settings.warpMode = 'only';
+        } else if (engine == VpnEngine.hybrid) {
+          if (!warpReady) {
+            busy = false;
+            conn = ConnState.disconnected;
+            notifyListeners();
+            return 'موتور ترکیبی: اول WARP را ثبت کنید';
+          }
+          if (selUri == null) {
+            busy = false;
+            conn = ConnState.disconnected;
+            notifyListeners();
+            return 'موتور ترکیبی: یک سرور از تب سرورها انتخاب کنید';
+          }
+          // سرور + عبور از داخل WARP (نه WARP-only)
+          settings.warpMode = 'chain';
+          if (!warpOn) {
+            warpOn = true;
+            await saveWarp();
+          }
+        } else {
+          // Xray خالص — اگر قبلاً only مانده بود، chain کن تا سرور استفاده شود
+          if (settings.warpMode == 'only' && selUri != null) {
+            settings.warpMode = 'chain';
+          }
         }
       } catch (_) {}
       final ok = await _v2ray.requestPermission();
