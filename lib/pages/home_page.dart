@@ -215,11 +215,13 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       VpnEngine.xray => 'موتور Xray',
       VpnEngine.hybrid => 'موتور ترکیبی · Xray+WARP',
       VpnEngine.wireguard => 'موتور WARP',
+      VpnEngine.singbox => 'موتور Sing-box (به‌زودی)',
     };
     final icon = switch (e) {
       VpnEngine.xray => Icons.bolt,
       VpnEngine.hybrid => Icons.hub_outlined,
       VpnEngine.wireguard => Icons.cloud_outlined,
+      VpnEngine.singbox => Icons.construction_outlined,
     };
     return Material(
       color: Colors.transparent,

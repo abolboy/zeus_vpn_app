@@ -325,10 +325,10 @@ class ZeusController extends ChangeNotifier {
   void _pushStatsNotification() {
     if (!settings.notifications || !connected) return;
     final now = DateTime.now();
-    // هر \~۱ ثانیه یک‌بار؛ جلوگیری از spam نوتیف
     if (_lastNotifPush != null && now.difference(_lastNotifPush!).inMilliseconds < 1000) return;
     _lastNotifPush = now;
     final name = selected?.displayName ?? (warpReady ? 'WARP' : 'Connected');
+    final eng = engine.short;
     final tunnelTag = switch (tunnel) {
       TunnelState.ok => '●',
       TunnelState.failed => '✕',
@@ -336,10 +336,12 @@ class ZeusController extends ChangeNotifier {
       _ => '○',
     };
     final body =
-        '↓ ${_fmtNotifBps(downSpeed)}   ↑ ${_fmtNotifBps(upSpeed)}\n'
-        'Σ ↓ ${_fmtNotifBytes(downTotal)}  ↑ ${_fmtNotifBytes(upTotal)}  •  $duration  $tunnelTag';
+        '↓ ' + _fmtNotifBps(downSpeed) + '   ↑ ' + _fmtNotifBps(upSpeed) + '\n'
+        'Σ ↓ ' + _fmtNotifBytes(downTotal) + '  ↑ ' + _fmtNotifBytes(upTotal)
+        + '  •  ' + duration + '  ' + tunnelTag;
+    final title = 'ZEUS · ' + eng + ' · ' + name;
     _statsNotif.invokeMethod('update', {
-      'title': 'ZEUS سرعت · \$name',
+      'title': title,
       'body': body,
     }).catchError((_) => null);
   }
@@ -533,6 +535,9 @@ class ZeusController extends ChangeNotifier {
 Future<String?> connect() async {
     // حالت «فقط WARP»: با فعال بودن WARP و انتخاب کاربر، اتصال مستقیم WARP برقرار می‌شود
     // (بدون سرور). اگر سروری انتخاب نشده باشد هم WARP تنها گزینه است.
+    if (engine == VpnEngine.singbox) {
+      return 'موتور Sing-box هنوز آماده نیست — Xray یا ترکیبی را انتخاب کنید';
+    }
     final warpOnly = warpReady && (selUri == null || settings.warpMode == 'only');
     if (selUri == null && !warpReady) return 'اول یک سرور انتخاب کنید';
     busy = true;
