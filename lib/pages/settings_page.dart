@@ -181,7 +181,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
 
-  Widget _engineGrid(AppController c) {
+  Widget _engineGrid(ZeusController c) {
     final e = c.engine;
     Widget tile({
       required VpnEngine value,
