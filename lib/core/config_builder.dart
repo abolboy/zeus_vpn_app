@@ -52,7 +52,7 @@ class ConfigBuilder {
       }
       result.add(frag);
     }
-    if (_warpReady) result.add(warp!.toXrayOutbound(tag: 'warp', mtu: warpMtu));
+    if (_warpReady) result.add(warp!.toXrayOutbound(tag: 'warp', mtu: warpMtu, includeV6: false));
     // زنجیرهٔ دو سرور: سرور انتخابی از طریق سرور واسطه (chain-entry) وصل می‌شود
     final chainOut = (chainUri != null && chainUri!.isNotEmpty && chainUri != uri) ? _chainOutbound(chainUri!, tail) : null;
     if (chainOut != null) {
@@ -107,8 +107,13 @@ class ConfigBuilder {
   Map<String, dynamic> buildWarpOnly() {
     final w = warp;
     if (w == null || !w.isValid) throw Exception('WARP ثبت نشده است');
-    return _wrap(<String, dynamic>{},
-        [w.toXrayOutbound(tag: 'proxy', mtu: warpMtu), _dnsOut(), _directOut(), _blockOut()]);
+    // IPv6 روی خیلی از شبکه‌ها هندشیک WireGuard را می‌کشد؛ فقط IPv4
+    return _wrap(<String, dynamic>{}, [
+      w.toXrayOutbound(tag: 'proxy', mtu: warpMtu, includeV6: false),
+      _dnsOut(),
+      _directOut(),
+      _blockOut(),
+    ]);
   }
 
   /// کانفیگ سبک برای تست پینگ (بدون WARP و بدون stats)

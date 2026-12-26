@@ -426,12 +426,33 @@ class ZeusController extends ChangeNotifier {
     tunnel = TunnelState.checking;
     publicIp = '…';
     notifyListeners();
+
+    // WARP / Hybrid: delay سرور Xray اغلب بی‌نتیجه است → اول HTTP از داخل تونل
+    final preferHttp = engine == VpnEngine.wireguard || engine == VpnEngine.hybrid;
+    if (preferHttp) {
+      await Future.delayed(const Duration(milliseconds: 1500));
+      if (gen != _connGen || !connected) return;
+      try {
+        final r = await _proxyDio
+            .get('https://www.gstatic.com/generate_204')
+            .timeout(const Duration(seconds: 8));
+        final code = r.statusCode ?? 0;
+        if (code == 204 || code == 200 || code == 404) {
+          tunnel = TunnelState.ok;
+          log(LogKind.connection, 'Tunnel OK via HTTP (WARP path) code=' + code.toString());
+          notifyListeners();
+          _fetchIp(gen);
+          return;
+        }
+      } catch (e) {
+        log(LogKind.connection, 'WARP HTTP probe: ' + e.toString(), LogLevel.warn);
+      }
+    }
+
     for (var i = 0; i < 4; i++) {
       await Future.delayed(Duration(milliseconds: 700 * (i + 1)));
       if (gen != _connGen || !connected) return;
       try {
-        // ⚠️ سقف زمانی اجباری: اگر هسته روی تونل مرده گیر کند، بدون این timeout
-        // وضعیت برای همیشه «checking» می‌ماند و WARP-autofix/failover هرگز اجرا نمی‌شوند.
         final d = await _v2ray
             .getConnectedServerDelay(url: pingUrl)
             .timeout(const Duration(seconds: 8), onTimeout: () => -1);
@@ -439,17 +460,17 @@ class ZeusController extends ChangeNotifier {
           tunnel = TunnelState.ok;
           final sel = selected;
           if (sel != null) sel.pingMs = d;
-          log(LogKind.connection, 'Tunnel OK (${d}ms)');
+          log(LogKind.connection, 'Tunnel OK (' + d.toString() + 'ms)');
           notifyListeners();
           _fetchIp(gen);
           return;
         }
       } catch (e) {
-        log(LogKind.connection, 'Tunnel probe ${i + 1}: $e', LogLevel.warn);
+        log(LogKind.connection, 'Tunnel probe ' + (i + 1).toString() + ': ' + e.toString(), LogLevel.warn);
       }
     }
     if (gen != _connGen || !connected) return;
-    // fallback: برای WARP / hybrid گاهی getConnectedServerDelay جواب نمی‌دهد
+    // fallback نهایی HTTP
     try {
       final r = await _proxyDio
           .get('https://www.gstatic.com/generate_204')
@@ -630,6 +651,19 @@ Future<String?> connect() async {
       } catch (_) {}
       final ok = await _v2ray.requestPermission();
       if (!ok) throw Exception('مجوز VPN داده نشد');
+
+      // WARP: دامنه engage روی ISPهای سانسورگر DNS خراب دارد → endpoint را به IP بچرخان
+      if (warpOnly && warp != null) {
+        final ep = warp!.endpoint;
+        if (ep.startsWith('engage.') || ep.contains('cloudflareclient.com')) {
+          final next = nextWarpEndpoint(ep);
+          warp = warp!.copyWith(endpoint: next);
+          await saveWarp();
+          log(LogKind.core, 'WARP endpoint → ' + next + ' (IP preferred)');
+        }
+        log(LogKind.connection, 'WARP-only via ' + warp!.endpoint);
+      }
+
       final cfg = warpOnly ? _builder.buildWarpOnly() : _builder.build(selUri!);
       final remark = warpOnly
           ? ('ZEUS · WARP · ' + engine.short)
