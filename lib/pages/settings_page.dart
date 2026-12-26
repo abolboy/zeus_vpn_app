@@ -201,65 +201,19 @@ class _SettingsPageState extends State<SettingsPage> {
 
                 const SectionLabel('موتور اتصال'),
                 GlassCard(
-                  child: Column(
-                    children: [
-                      ListTile(
-                        leading: Icon(Icons.memory, color: kCyan),
-                        title: const Text('موتور اتصال'),
-                        subtitle: Text(
-                          'Xray · ترکیبی (سرور از داخل WARP) · WARP خالص',
-                          style: TextStyle(fontSize: 11, color: kMuted),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'هر موتور مستقل است — یکی را انتخاب کنید',
+                          style: TextStyle(fontSize: 12, color: kMuted),
                         ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                        child: FutureBuilder<VpnEngine>(
-                          future: ZeusPrefs.getEngine(),
-                          builder: (ctx, snap) {
-                            final engine = c.engine;
-                            return SegmentedButton<VpnEngine>(
-                              segments: const [
-                                ButtonSegment(value: VpnEngine.xray, label: Text('Xray'), icon: Icon(Icons.bolt, size: 18)),
-                                ButtonSegment(value: VpnEngine.hybrid, label: Text('ترکیبی'), icon: Icon(Icons.hub_outlined, size: 18)),
-                                ButtonSegment(value: VpnEngine.wireguard, label: Text('WARP'), icon: Icon(Icons.cloud, size: 18)),
-                                ButtonSegment(value: VpnEngine.singbox, label: Text('Sbox'), icon: Icon(Icons.construction_outlined, size: 18)),
-                              ],
-                              selected: {engine},
-                              onSelectionChanged: (s) async {
-                                final e = s.first;
-                                if (e == VpnEngine.wireguard || e == VpnEngine.hybrid) {
-                                  if (c.warp?.isValid != true) {
-                                    _snack(
-                                      e == VpnEngine.hybrid
-                                          ? 'موتور ترکیبی نیاز به ثبت WARP دارد'
-                                          : 'اول WARP را ثبت کنید',
-                                      err: true,
-                                    );
-                                    return;
-                                  }
-                                }
-                                await c.setEngine(e);
-                                if (mounted) setState(() {});
-                                if (e == VpnEngine.wireguard) {
-                                  await c.setWarpOn(true);
-                                  c.setWarpMode('only');
-                                } else if (e == VpnEngine.hybrid) {
-                                  await c.setWarpOn(true);
-                                  c.setWarpMode('chain');
-                                  _snack('ترکیبی: سرور از داخل WARP عبور می‌کند');
-                                } else {
-                                  c.setWarpMode('chain');
-                                }
-                                if (mounted) {
-                                  setState(() {});
-                                  _snack(e == VpnEngine.xray ? 'موتور: Xray' : 'موتور: WARP');
-                                }
-                              },
-                            );
-                          },
-                        ),
-                      ),
-                    ],
+                        const SizedBox(height: 12),
+                        _engineGrid(c),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),

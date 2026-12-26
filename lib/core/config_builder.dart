@@ -107,13 +107,35 @@ class ConfigBuilder {
   Map<String, dynamic> buildWarpOnly() {
     final w = warp;
     if (w == null || !w.isValid) throw Exception('WARP ثبت نشده است');
-    // IPv6 روی خیلی از شبکه‌ها هندشیک WireGuard را می‌کشد؛ فقط IPv4
-    return _wrap(<String, dynamic>{}, [
+
+    // کانفیگ مینیمال: بدون geosite/geoip تا روی همهٔ بیلدهای هسته کار کند
+    final outbounds = <Map<String, dynamic>>[
       w.toXrayOutbound(tag: 'proxy', mtu: warpMtu, includeV6: false),
       _dnsOut(),
       _directOut(),
       _blockOut(),
-    ]);
+    ];
+    final cfg = _wrap(<String, dynamic>{}, outbounds);
+    cfg['dns'] = <String, dynamic>{
+      'servers': <dynamic>['1.1.1.1', '8.8.8.8'],
+      'queryStrategy': 'UseIPv4',
+    };
+    cfg['routing'] = <String, dynamic>{
+      'domainStrategy': 'AsIs',
+      'rules': <Map<String, dynamic>>[
+        <String, dynamic>{
+          'type': 'field',
+          'ip': <String>['geoip:private'],
+          'outboundTag': 'direct',
+        },
+        <String, dynamic>{
+          'type': 'field',
+          'network': 'tcp,udp',
+          'outboundTag': 'proxy',
+        },
+      ],
+    };
+    return cfg;
   }
 
   /// کانفیگ سبک برای تست پینگ (بدون WARP و بدون stats)

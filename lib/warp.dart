@@ -242,10 +242,11 @@ class WarpConfig {
     String? endpointOverride,
     int mtu = 1280,
     int workers = 2,
-    bool includeV6 = true,
+    bool includeV6 = false,
   }) {
     final addrs = <String>[addressV4];
     if (includeV6 && addressV6.isNotEmpty) addrs.add(addressV6);
+    final ep = endpointOverride ?? endpoint;
     return <String, dynamic>{
       'tag': tag,
       'protocol': 'wireguard',
@@ -255,18 +256,17 @@ class WarpConfig {
         'peers': <Map<String, dynamic>>[
           <String, dynamic>{
             'publicKey': peerPublicKey,
-            'endpoint': endpointOverride ?? endpoint,
+            // بدون allowedIPs بعضی هسته‌ها ترافیک را از peer رد نمی‌کنند
+            'allowedIPs': includeV6
+                ? <String>['0.0.0.0/0', '::/0']
+                : <String>['0.0.0.0/0'],
+            'endpoint': ep,
             'keepAlive': 25,
           },
         ],
-        'reserved': reserved,
+        'reserved': reserved.isEmpty ? <int>[0, 0, 0] : reserved,
         'mtu': mtu,
-        'workers': workers,
-        // ForceIPv4 برای سازگاری حداکثری: روی خیلی از شبکه‌ها IPv6 نداریم و ForceIPv4v6
-        // هندشیک WireGuard را روی DNS/رزولوشن گیر می‌انداخت.
-        'domainStrategy': includeV6 && addressV6.isNotEmpty
-            ? 'ForceIPv4v6'
-            : 'ForceIPv4',
+        'domainStrategy': 'ForceIPv4',
       },
     };
   }
