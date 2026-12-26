@@ -297,7 +297,7 @@ Widget _idleView() {
                     : (c.ready
                         ? (c.nodes.isEmpty
                             ? 'اشتراک یا سرور اضافه کنید'
-                            : 'برای اتصال، سرور را انتخاب کنید')
+                            : 'برای اتصال دکمه را بزنید')
                         : 'هستهٔ اتصال آماده نیست'),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: c.ready ? kMuted : kRed, fontSize: 12),

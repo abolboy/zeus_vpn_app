@@ -649,8 +649,8 @@ GlassCard(
                     icon: Icons.science_outlined,
                     title: 'تنظیمات پیشرفته هسته',
                     subtitle: _showAdvanced
-                        ? 'در حال نمایش گزینه‌های هسته'
-                        : 'پیش‌فرض مناسب است — فقط در صورت نیاز باز کن',
+                        ? 'Fragment / TLS / Transport'
+                        : 'بسته — برای اکثر کاربران لازم نیست',
                     value: _showAdvanced,
                     onChanged: (v) => setState(() => _showAdvanced = v),
                   ),

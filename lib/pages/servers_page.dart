@@ -706,6 +706,7 @@ class _ServersPageState extends State<ServersPage> {
             PopupMenuItem(value: 'fav', child: Text(n.favorite ? 'حذف از علاقه‌مندی' : 'علاقه‌مندی')),
             const PopupMenuItem(value: 'ping', child: Text('پینگ این سرور')),
             const PopupMenuItem(value: 'chain', child: Text('سرور واسطه (زنجیره)')),
+            const PopupMenuItem(value: 'delete', child: Text('حذف این سرور')),
           ],
         ),
       );

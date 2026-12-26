@@ -449,6 +449,23 @@ class ZeusController extends ChangeNotifier {
       }
     }
     if (gen != _connGen || !connected) return;
+    // fallback: برای WARP / hybrid گاهی getConnectedServerDelay جواب نمی‌دهد
+    try {
+      final r = await _proxyDio
+          .get('https://www.gstatic.com/generate_204')
+          .timeout(const Duration(seconds: 6));
+      final code = r.statusCode ?? 0;
+      if (code == 204 || code == 200 || code == 404) {
+        tunnel = TunnelState.ok;
+        log(LogKind.connection, 'Tunnel OK via HTTP probe (' + code.toString() + ')');
+        notifyListeners();
+        _fetchIp(gen);
+        return;
+      }
+    } catch (e) {
+      log(LogKind.connection, 'HTTP tunnel probe: ' + e.toString(), LogLevel.warn);
+    }
+    if (gen != _connGen || !connected) return;
     tunnel = TunnelState.failed;
     publicIp = '--';
     log(LogKind.connection, 'Tunnel verification failed — server may be dead/blocked', LogLevel.error);
@@ -539,7 +556,7 @@ class ZeusController extends ChangeNotifier {
 Future<String?> connect() async {
     // حالت «فقط WARP»: با فعال بودن WARP و انتخاب کاربر، اتصال مستقیم WARP برقرار می‌شود
     // (بدون سرور). اگر سروری انتخاب نشده باشد هم WARP تنها گزینه است.
-    final warpOnly = warpReady && (selUri == null || settings.warpMode == 'only');
+    var warpOnly = warpReady && (selUri == null || settings.warpMode == 'only');
     if (selUri == null && !warpReady) return 'اول یک سرور انتخاب کنید';
     busy = true;
     _stopping = false;
@@ -565,6 +582,7 @@ Future<String?> connect() async {
             return 'موتور WARP: اول در تنظیمات WARP را ثبت کنید';
           }
           settings.warpMode = 'only';
+          warpOnly = true; // مهم: قبل از این خط warpOnly با mode قدیمی محاسبه شده بود
         } else if (engine == VpnEngine.hybrid) {
           if (!warpReady) {
             busy = false;
@@ -580,6 +598,7 @@ Future<String?> connect() async {
           }
           // سرور + عبور از داخل WARP (نه WARP-only)
           settings.warpMode = 'chain';
+          warpOnly = false;
           if (!warpOn) {
             warpOn = true;
             await saveWarp();
@@ -716,6 +735,24 @@ Future<String?> connect() async {
       return connect();
     }
     return null;
+  }
+
+  Future<bool> removeNode(ServerNode n) async {
+    final uri = n.rawUri;
+    final wasSelected = selUri == uri;
+    nodes.removeWhere((e) => e.rawUri == uri);
+    if (wasSelected) {
+      selUri = nodes.isEmpty ? null : nodes.first.rawUri;
+      await _saveSel();
+    }
+    if (settings.chainUri == uri) {
+      settings.chainUri = null;
+      await saveSettings();
+    }
+    await _saveNodes();
+    log(LogKind.system, 'Removed server: ' + (n.displayName));
+    notifyListeners();
+    return wasSelected;
   }
 
   Future<void> toggleFavorite(ServerNode n) async {
