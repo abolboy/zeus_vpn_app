@@ -31,8 +31,6 @@ class _ServersPageState extends State<ServersPage> {
   String? _pendingUri;
   bool _acting = false;
 
-  static const _tabs = ['همه', 'پیشنهادی', 'پینگ کمتر', 'علاقه‌مندی‌ها'];
-
   @override
   void dispose() {
     _search.dispose();

@@ -1,4 +1,5 @@
 // lib/pages/home_page.dart — خانه: حالت قطع / در حال اتصال / متصل (با تأیید واقعی تونل)
+// ignore_for_file: unused_element, unused_element_parameter
 import 'dart:math';
 
 import 'package:flutter/foundation.dart' show ValueListenable;
