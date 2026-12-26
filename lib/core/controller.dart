@@ -1074,12 +1074,11 @@ Future<String?> connect() async {
   /// نسخهٔ جدید را از GitHub می‌پرسد. پیام برای کاربر برمی‌گرداند (null = فقط بی‌صدا انجام شد).
   Future<String?> checkUpdate({bool manual = false}) async {
     if (checkingUpdate) return null;
-    if (kBuildNumber <= 0) return manual ? 'بررسی به‌روزرسانی فقط در نسخهٔ ساخته‌شده توسط CI فعال است' : null;
     checkingUpdate = true;
     notifyListeners();
     try {
       update = await checkForUpdate(_dio);
-      if (update != null) return manual ? 'نسخهٔ جدید آماده است (بیلد ${update!.build})' : null;
+      if (update != null) return manual ? 'نسخهٔ جدید: v' + update!.version : null;
       return manual ? 'نسخهٔ شما به‌روز است' : null;
     } catch (e) {
       log(LogKind.system, 'Update check failed: $e', LogLevel.warn);

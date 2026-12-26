@@ -12,9 +12,9 @@ import 'dart:math';
 /// روی پورت‌های جایگزین (۵۰۰/۸۹۴/۱۷۰۱/۴۵۰۰/۸۸۵۴/۸۸۸۶/۹۰۸) — چون روی بعضی ISPها
 /// (مخصوصاً ایران) پورت ۲۴۰۸ مسدود یا محدود شده است. اولی پیش‌فرض است.
 const List<String> kWarpEndpoints = <String>[
-  'engage.cloudflareclient.com:2408',
+  // IPهای anycast — بدون DNS (مهم روی ISPهای فیلتر)
   '162.159.192.1:2408',
-  '162.159.193.10:2408',
+  '162.159.193.1:2408',
   '162.159.195.1:2408',
   '188.114.96.1:2408',
   '188.114.97.1:2408',
@@ -25,8 +25,13 @@ const List<String> kWarpEndpoints = <String>[
   '162.159.192.23:8854',
   '162.159.192.123:8886',
   '188.114.96.183:908',
-  '[2606:4700:d0::a29f:c001]:2408',
+  '162.159.192.1:443',
+  '188.114.98.1:2408',
+  'engage.cloudflareclient.com:2408',
 ];
+
+/// کلید عمومی ثابت Cloudflare WARP (همهٔ اکانت‌ها)
+const String kWarpPeerPublicKey = 'bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=';
 
 /// endpoint بعدی برای چرخش خودکار؛ اگر فعلی در لیست نبود، از اولین آی‌پی لیست شروع می‌شود
 /// (دامنهٔ engage را رد می‌کند چون روی ISPهای سانسورگر معمولاً DNS آن دستکاری می‌شود).
@@ -244,9 +249,15 @@ class WarpConfig {
     int workers = 2,
     bool includeV6 = false,
   }) {
-    final addrs = <String>[addressV4];
-    if (includeV6 && addressV6.isNotEmpty) addrs.add(addressV6);
+    // فرمول استاندارد Xray / v2rayNG / مستندات Project X
+    final addrs = <String>[addressV4.contains('/') ? addressV4 : '$addressV4/32'];
+    if (includeV6 && addressV6.isNotEmpty) {
+      addrs.add(addressV6.contains('/') ? addressV6 : '$addressV6/128');
+    }
+    final peerKey = peerPublicKey.isNotEmpty ? peerPublicKey : kWarpPeerPublicKey;
     final ep = endpointOverride ?? endpoint;
+    final res = (reserved.length >= 3) ? reserved.sublist(0, 3) : <int>[0, 0, 0];
+
     return <String, dynamic>{
       'tag': tag,
       'protocol': 'wireguard',
@@ -255,8 +266,7 @@ class WarpConfig {
         'address': addrs,
         'peers': <Map<String, dynamic>>[
           <String, dynamic>{
-            'publicKey': peerPublicKey,
-            // بدون allowedIPs بعضی هسته‌ها ترافیک را از peer رد نمی‌کنند
+            'publicKey': peerKey,
             'allowedIPs': includeV6
                 ? <String>['0.0.0.0/0', '::/0']
                 : <String>['0.0.0.0/0'],
@@ -264,12 +274,13 @@ class WarpConfig {
             'keepAlive': 25,
           },
         ],
-        'reserved': reserved.isEmpty ? <int>[0, 0, 0] : reserved,
-        'mtu': mtu,
+        'reserved': res,
+        'mtu': mtu > 0 ? mtu : 1280,
         'domainStrategy': 'ForceIPv4',
       },
     };
   }
+
 }
 
 // ───────────────────────── Register ─────────────────────────
