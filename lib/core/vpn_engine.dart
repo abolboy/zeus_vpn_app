@@ -21,7 +21,7 @@ enum VpnEngine {
   String get hintFa => switch (this) {
         VpnEngine.xray => 'اشتراک و لینک‌های VLESS/VMess/Trojan',
         VpnEngine.hybrid => 'سرور انتخابی از داخل تونل WARP (ضد فیلتر قوی‌تر)',
-        VpnEngine.wireguard => 'فقط Cloudflare WARP — بدون نیاز به سرور',
+        VpnEngine.wireguard => 'Cloudflare WARP via Aether (MASQUE) — بدون نیاز به سرور',
         VpnEngine.singbox => 'اگر libbox.aar باشد native؛ وگرنه هسته embed',
       };
 

@@ -20,6 +20,7 @@ import 'free_servers.dart';
 import 'iran_apps.dart';
 import 'models.dart';
 import 'singbox_bridge.dart';
+import 'aether_bridge.dart';
 import 'updater.dart';
 
 const String kPingUrl = 'https://www.gstatic.com/generate_204';
@@ -71,6 +72,7 @@ class ZeusController extends ChangeNotifier {
   VpnEngine engine = VpnEngine.xray;
   bool singboxNative = false;
   bool _nativeSboxActive = false;
+  bool _aetherActive = false;
   bool busy = false;
 
   List<SubRecord> subs = [];
@@ -664,7 +666,35 @@ Future<String?> connect() async {
         log(LogKind.connection, 'WARP-only via ' + warp!.endpoint);
       }
 
-      final cfg = warpOnly ? _builder.buildWarpOnly() : _builder.build(selUri!);
+      
+      if (warpOnly) {
+        log(LogKind.core, 'WARP path: Aether MASQUE');
+        final ensured = await AetherBridge.ensureBinary();
+        if (!ensured) {
+          busy = false;
+          conn = ConnState.disconnected;
+          notifyListeners();
+          return 'Aether core missing - install latest release';
+        }
+        await AetherBridge.stop();
+        final aok = await AetherBridge.start(mode: 'masque');
+        if (!aok) {
+          log(LogKind.core, 'Aether start failed - Xray WG fallback', LogLevel.warn);
+          _aetherActive = false;
+        } else {
+          _aetherActive = true;
+          for (var i = 0; i < 20; i++) {
+            await Future.delayed(const Duration(milliseconds: 500));
+            if (await AetherBridge.isRunning()) break;
+          }
+        }
+      }
+
+final cfg = warpOnly
+          ? (_aetherActive
+              ? _builder.buildAetherSocks(port: AetherBridge.socksPort)
+              : _builder.buildWarpOnly())
+          : _builder.build(selUri!);
       final remark = warpOnly
           ? ('ZEUS · WARP · ' + engine.short)
           : ('ZEUS · ' + engine.short + ' · ' + (selected?.displayName ?? 'Connected'));

@@ -35,6 +35,7 @@ jobs:
       - name: Patch Android files
         run: python3 tools/patch_android.py
           python3 tools/patch_singbox_channel.py || true
+          python3 tools/patch_aether_channel.py || true
           python3 tools/patch_libbox_gradle.py || true
 
       - name: Pub get
@@ -72,6 +73,28 @@ jobs:
           restore-keys: gradle-${{ runner.os }}-
 
       # Maven Central گاهی خطای 429 (Too Many Requests) می‌دهد؛ تا ۳ بار با فاصله تلاش می‌کنیم
+
+      - name: Bundle Aether core (WARP / MASQUE)
+        run: |
+          set -euo pipefail
+          VER=v2.5.4
+          BASE="https://github.com/patterniha/Aether/releases/download/${VER}"
+          mkdir -p android/app/src/main/jniLibs/arm64-v8a android/app/src/main/jniLibs/armeabi-v7a android/app/src/main/jniLibs/x86_64
+          curl -fsSL -o /tmp/aether-arm64.tar.gz "$BASE/aether-android-arm64.tar.gz"
+          mkdir -p /tmp/aether-arm64 && tar -xzf /tmp/aether-arm64.tar.gz -C /tmp/aether-arm64
+          BIN=$(find /tmp/aether-arm64 -type f -name aether | head -1)
+          test -n "$BIN"
+          cp "$BIN" android/app/src/main/jniLibs/arm64-v8a/libaether.so
+          curl -fsSL -o /tmp/aether-armv7.tar.gz "$BASE/aether-android-armv7.tar.gz"
+          mkdir -p /tmp/aether-armv7 && tar -xzf /tmp/aether-armv7.tar.gz -C /tmp/aether-armv7
+          BIN7=$(find /tmp/aether-armv7 -type f -name aether | head -1)
+          cp "$BIN7" android/app/src/main/jniLibs/armeabi-v7a/libaether.so
+          curl -fsSL -o /tmp/aether-x64.tar.gz "$BASE/aether-android-x86_64.tar.gz"
+          mkdir -p /tmp/aether-x64 && tar -xzf /tmp/aether-x64.tar.gz -C /tmp/aether-x64
+          BINX=$(find /tmp/aether-x64 -type f -name aether | head -1)
+          cp "$BINX" android/app/src/main/jniLibs/x86_64/libaether.so
+          ls -la android/app/src/main/jniLibs/*/
+
       - name: Build APK
         run: |
           for attempt in 1 2 3; do

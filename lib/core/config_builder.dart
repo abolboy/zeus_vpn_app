@@ -104,7 +104,33 @@ class ConfigBuilder {
   }
 
   /// فقط WARP (بدون سرور)
-  Map<String, dynamic> buildWarpOnly() {
+  
+  Map<String, dynamic> buildAetherSocks({int port = 1819}) {
+    final socks = <String, dynamic>{
+      "tag": "proxy",
+      "protocol": "socks",
+      "settings": <String, dynamic>{
+        "servers": <Map<String, dynamic>>[
+          <String, dynamic>{"address": "127.0.0.1", "port": port},
+        ],
+      },
+    };
+    final cfg = _wrap(<String, dynamic>{}, [socks, _dnsOut(), _directOut(), _blockOut()]);
+    cfg["dns"] = <String, dynamic>{
+      "servers": <dynamic>["1.1.1.1", "8.8.8.8"],
+      "queryStrategy": "UseIPv4",
+    };
+    cfg["routing"] = <String, dynamic>{
+      "domainStrategy": "AsIs",
+      "rules": <Map<String, dynamic>>[
+        <String, dynamic>{"type": "field", "ip": <String>["geoip:private"], "outboundTag": "direct"},
+        <String, dynamic>{"type": "field", "network": "tcp,udp", "outboundTag": "proxy"},
+      ],
+    };
+    return cfg;
+  }
+
+Map<String, dynamic> buildWarpOnly() {
     final w = warp;
     if (w == null || !w.isValid) throw Exception('WARP ثبت نشده است');
 
