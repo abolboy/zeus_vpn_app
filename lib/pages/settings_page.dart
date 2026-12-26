@@ -1,4 +1,3 @@
-import '../core/prefs.dart';
 import '../core/vpn_engine.dart';
 // lib/pages/settings_page.dart — تنظیمات اپ + PattNG + WARP
 import 'package:flutter/material.dart';
@@ -181,6 +180,117 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   @override
+
+  Widget _engineGrid(AppController c) {
+    final e = c.engine;
+    Widget tile({
+      required VpnEngine value,
+      required String title,
+      required String sub,
+      required IconData icon,
+      required Color color,
+    }) {
+      final sel = e == value;
+      return Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () async {
+            if (value == VpnEngine.wireguard || value == VpnEngine.hybrid) {
+              if (c.warp?.isValid != true) {
+                _snack(
+                  value == VpnEngine.hybrid
+                      ? 'موتور ترکیبی نیاز به ثبت WARP دارد'
+                      : 'اول WARP را در همین صفحه ثبت کنید',
+                  err: true,
+                );
+                return;
+              }
+            }
+            await c.setEngine(value);
+            if (value == VpnEngine.wireguard) {
+              await c.setWarpOn(true);
+              await c.setWarpMode('only');
+            } else if (value == VpnEngine.hybrid) {
+              await c.setWarpOn(true);
+              await c.setWarpMode('chain');
+            }
+            if (mounted) setState(() {});
+            _snack('موتور: ' + title);
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: sel ? color : kBorder,
+                width: sel ? 1.6 : 1,
+              ),
+              color: sel ? color.withOpacity(0.12) : kSurface.withOpacity(0.35),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(icon, color: sel ? color : kMuted, size: 22),
+                const SizedBox(height: 8),
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    color: sel ? color : null,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(sub, style: TextStyle(fontSize: 10, color: kMuted, height: 1.25)),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return GridView.count(
+      crossAxisCount: 2,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 10,
+      crossAxisSpacing: 10,
+      childAspectRatio: 1.35,
+      children: [
+        tile(
+          value: VpnEngine.xray,
+          title: 'Xray',
+          sub: 'سرورهای اشتراکی و تکی',
+          icon: Icons.bolt,
+          color: kCyan,
+        ),
+        tile(
+          value: VpnEngine.wireguard,
+          title: 'WARP',
+          sub: 'فقط Cloudflare — بدون سرور',
+          icon: Icons.cloud,
+          color: const Color(0xFFF48120),
+        ),
+        tile(
+          value: VpnEngine.hybrid,
+          title: 'ترکیبی',
+          sub: 'سرور از داخل تونل WARP',
+          icon: Icons.hub_outlined,
+          color: kGreen,
+        ),
+        tile(
+          value: VpnEngine.singbox,
+          title: 'Sing-box',
+          sub: 'هسته جایگزین',
+          icon: Icons.construction_outlined,
+          color: const Color(0xFF9B59B6),
+        ),
+      ],
+    );
+  }
+
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: c,
