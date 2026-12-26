@@ -124,16 +124,6 @@ class _ServersPageState extends State<ServersPage> {
     }
   }
 
-  /// گروه‌ها برای فیلتر: (برچسب، متن). اولی «همه» است.
-  List<MapEntry<String, String>> get _groups {
-    final out = <MapEntry<String, String>>[const MapEntry('', 'همه اشتراک‌ها')];
-    for (var i = 0; i < c.subs.length; i++) {
-      final tag = 'S${i + 1}';
-      final n = c.nodes.where((e) => e.subTag == tag).length;
-      out.add(MapEntry(tag, '${_subName(tag)} ($n)'));
-    }
-    return out;
-  }
 
   List<String> get _protocols {
     final set = <String>{'همه'};
@@ -697,6 +687,32 @@ class _ServersPageState extends State<ServersPage> {
               case 'chain':
                 c.setChain(n.rawUri);
                 _snack('به‌عنوان سرور واسطه (زنجیره) تنظیم شد');
+              case 'delete':
+                () async {
+                  final ok = await showDialog<bool>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: const Text('حذف سرور'),
+                      content: Text('«' + n.displayName + '» حذف شود؟'),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(ctx, false),
+                          child: const Text('انصراف'),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.pop(ctx, true),
+                          child: const Text('حذف'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (ok == true) {
+                    await c.removeNode(n);
+                    if (context.mounted) {
+                      _snack('سرور حذف شد');
+                    }
+                  }
+                }();
             }
           },
           itemBuilder: (_) => [
