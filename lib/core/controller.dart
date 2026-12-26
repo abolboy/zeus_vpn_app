@@ -746,7 +746,7 @@ Future<String?> connect() async {
       await _saveSel();
     }
     if (settings.chainUri == uri) {
-      settings.chainUri = null;
+      settings.chainUri = '';
       await saveSettings();
     }
     await _saveNodes();
