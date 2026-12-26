@@ -156,10 +156,10 @@ class ZeusController extends ChangeNotifier {
   ConfigBuilder get _builder => ConfigBuilder(
         patt: patt,
         warp: warp,
-        // ترکیبی: همیشه از WARP به‌عنوان dialer استفاده می‌کند
-        warpOn: engine == VpnEngine.hybrid
-            ? true
-            : (engine == VpnEngine.wireguard ? true : warpOn),
+        // فقط Hybrid ترافیک سرور را از داخل WARP می‌فرستد.
+        // Xray/Sing-box خالص نباید با روشن بودن سوییچ WARP بشکند.
+        // WARP-only از buildWarpOnly() می‌آید و به این فلگ وابسته نیست.
+        warpOn: engine == VpnEngine.hybrid,
         warpMtu: settings.warpMtu,
         chainUri: settings.chainUri.isEmpty ? null : settings.chainUri,
       );
@@ -604,19 +604,28 @@ Future<String?> connect() async {
             await saveWarp();
           }
         } else {
-          // Xray یا Sing-box — سرور لازم است (نه WARP-only)
+          // Xray / Sing-box: فقط سرور — بدون WARP-only و بدون dialerProxy=warp
+          warpOnly = false;
           if (engine == VpnEngine.singbox && selUri == null) {
             busy = false;
             conn = ConnState.disconnected;
             notifyListeners();
             return 'موتور Sing-box: یک سرور انتخاب کنید';
           }
-          if (settings.warpMode == 'only' && selUri != null) {
+          if (engine == VpnEngine.xray && selUri == null) {
+            busy = false;
+            conn = ConnState.disconnected;
+            notifyListeners();
+            return 'موتور Xray: یک سرور انتخاب کنید';
+          }
+          // mode فقط برای Hybrid معنا دارد؛ برای Xray پاک نگه می‌داریم
+          if (settings.warpMode == 'only') {
             settings.warpMode = 'chain';
           }
           if (engine == VpnEngine.singbox) {
             log(LogKind.core, 'Sing-box profile: using embedded core for URI protocols');
           }
+          log(LogKind.core, 'Engine ' + engine.short + ': pure server path (WARP dialer off)');
         }
       } catch (_) {}
       final ok = await _v2ray.requestPermission();
