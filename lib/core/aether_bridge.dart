@@ -23,10 +23,8 @@ class AetherBridge {
     }
   }
 
-  /// اول از assetهای Flutter می‌نویسد، بعد native ensure
   static Future<bool> ensureBinary() async {
     try {
-      // مسیر filesDir از native
       final dir = await _ch.invokeMethod<String>('filesDir');
       if (dir != null && dir.isNotEmpty) {
         final destDir = Directory('$dir/aether');
@@ -37,7 +35,6 @@ class AetherBridge {
           final ok = await _ch.invokeMethod<dynamic>('ensure');
           if (ok == true) return true;
         }
-        // استخراج از asset
         for (final name in _assetNames) {
           try {
             final data = await rootBundle.load(name);
@@ -47,11 +44,8 @@ class AetherBridge {
             await _ch.invokeMethod('chmod755', {'path': dest.path});
             final ok = await _ch.invokeMethod<dynamic>('ensure');
             if (ok == true) return true;
-            // حتی اگر ensure سخت‌گیر بود، فایل را نوشته‌ایم
             if (dest.existsSync() && dest.lengthSync() > 1000) return true;
-          } catch (_) {
-            // asset برای این ABI نیست
-          }
+          } catch (_) {}
         }
       }
       final r = await _ch.invokeMethod<dynamic>('ensure');
@@ -66,10 +60,8 @@ class AetherBridge {
     }
   }
 
-  static Future<bool> start({
-    String mode = 'masque',
-    int socksPort = 1819,
-  }) async {
+  /// mode: masque | h2  (روی ایران h2 اجباری)
+  static Future<bool> start({String mode = 'h2'}) async {
     try {
       final ok = await _ch.invokeMethod<bool>('start', <String, dynamic>{
         'mode': mode,
@@ -77,8 +69,7 @@ class AetherBridge {
         'socksPort': 1819,
       });
       return ok == true;
-    } catch (e) {
-      // ignore — lastError will surface native message
+    } catch (_) {
       return false;
     }
   }
@@ -105,5 +96,21 @@ class AetherBridge {
     } catch (_) {
       return false;
     }
+  }
+
+  /// منتظر می‌ماند تا پورت SOCKS واقعاً listen شود
+  static Future<bool> waitSocksReady({int timeoutSec = 45}) async {
+    final deadline = DateTime.now().add(Duration(seconds: timeoutSec));
+    while (DateTime.now().isBefore(deadline)) {
+      try {
+        final s = await Socket.connect('127.0.0.1', socksPort,
+            timeout: const Duration(milliseconds: 800));
+        await s.close();
+        return true;
+      } catch (_) {}
+      if (!await isRunning()) return false;
+      await Future.delayed(const Duration(milliseconds: 700));
+    }
+    return false;
   }
 }
