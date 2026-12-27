@@ -28,6 +28,16 @@ const List<String> kWarpEndpoints = <String>[
   '162.159.192.1:443',
   '188.114.98.1:2408',
   'engage.cloudflareclient.com:2408',
+  '162.159.192.1:1003',
+  '162.159.192.1:2371',
+  '162.159.193.1:443',
+  '162.159.195.1:443',
+  '188.114.96.1:443',
+  '188.114.97.1:443',
+  '162.159.192.1:8443',
+  '162.159.193.1:8443',
+  '8.8.8.8:2408',
+  '1.1.1.1:2408',
 ];
 
 /// کلید عمومی ثابت Cloudflare WARP (همهٔ اکانت‌ها)
@@ -247,7 +257,7 @@ class WarpConfig {
     String? endpointOverride,
     int mtu = 1280,
     int workers = 2,
-    bool includeV6 = false,
+    bool includeV6 = true,
   }) {
     // فرمول استاندارد Xray / v2rayNG / مستندات Project X
     final addrs = <String>[addressV4.contains('/') ? addressV4 : '$addressV4/32'];
@@ -267,9 +277,7 @@ class WarpConfig {
         'peers': <Map<String, dynamic>>[
           <String, dynamic>{
             'publicKey': peerKey,
-            'allowedIPs': includeV6
-                ? <String>['0.0.0.0/0', '::/0']
-                : <String>['0.0.0.0/0'],
+            'allowedIPs': <String>['0.0.0.0/0', '::/0'],
             'endpoint': ep,
             'keepAlive': 25,
           },
