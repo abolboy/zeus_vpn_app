@@ -267,187 +267,178 @@ class MainActivity : FlutterActivity() {
 }
 
 object AetherGate {
-    @Volatile private var process: Process? = null
-    @Volatile private var running = false
+    private var process: Process? = null
+    @Volatile var lastError: String = ""
+    private const val TAG = "AetherGate"
 
-    fun isAvailable(ctx: android.content.Context): Boolean {
-        return binCandidates(ctx).any { it.exists() && it.length() > 1000L }
-    }
-
-    fun isRunning(): Boolean {
-        val p = process
-        return running && p != null && p.isAlive
-    }
-
-    private fun installDir(ctx: android.content.Context): File {
-        val d = File(ctx.filesDir, "aether")
-        if (!d.exists()) d.mkdirs()
-        return d
-    }
-
-    private fun installed(ctx: android.content.Context): File = File(installDir(ctx), "libaether.so")
-
-    private fun binCandidates(ctx: android.content.Context): List<File> {
-        val list = mutableListOf<File>()
-        list.add(installed(ctx))
-        list.add(File(ctx.applicationInfo.nativeLibraryDir, "libaether.so"))
-        return list
-    }
-
-    private fun abiAssetPaths(): List<String> {
-        val file = when {
-            android.os.Build.SUPPORTED_ABIS.any { it == "arm64-v8a" } -> "aether-arm64"
-            android.os.Build.SUPPORTED_ABIS.any { it == "armeabi-v7a" } -> "aether-armv7"
-            android.os.Build.SUPPORTED_ABIS.any { it == "x86_64" } -> "aether-x64"
-            else -> "aether-arm64"
-        }
-        return listOf(
-            "flutter_assets/assets/aether/$file",
-            "flutter_assets/aether/$file",
-            "assets/aether/$file",
-            "aether/$file",
-        )
-    }
-
-    private fun chmod755(f: File) {
+    private fun candidates(ctx: android.content.Context): List<java.io.File> {
+        val files = mutableListOf<java.io.File>()
         try {
-            f.setReadable(true, false)
-            f.setExecutable(true, false)
-            Runtime.getRuntime().exec(arrayOf("chmod", "755", f.absolutePath)).waitFor()
+            val nld = ctx.applicationInfo.nativeLibraryDir
+            if (nld != null) {
+                files += java.io.File(nld, "libaether.so")
+                files += java.io.File(nld, "aether")
+            }
         } catch (_: Throwable) {}
+        files += java.io.File(ctx.filesDir, "aether")
+        files += java.io.File(ctx.filesDir, "libaether.so")
+        files += java.io.File(ctx.getDir("aether", 0), "aether")
+        return files
     }
 
-    private fun copyToInstall(ctx: android.content.Context, input: java.io.InputStream): File? {
-        return try {
-            val dest = installed(ctx)
-            input.use { inp -> dest.outputStream().use { out -> inp.copyTo(out) } }
-            chmod755(dest)
-            if (dest.exists() && dest.length() > 1000L) dest else null
-        } catch (_: Throwable) {
-            null
+    fun ensureBinary(ctx: android.content.Context): Boolean {
+        lastError = ""
+        for (f in candidates(ctx)) {
+            if (f.exists() && f.canExecute() && f.length() > 1_000_000L) return true
         }
-    }
-
-    fun ensure(ctx: android.content.Context): Boolean {
+        // copy from assets
+        val out = java.io.File(ctx.filesDir, "aether")
+        val assetNames = listOf(
+            "flutter_assets/assets/aether/aether-arm64",
+            "assets/aether/aether-arm64",
+            "aether/aether-arm64",
+            "libaether.so"
+        )
+        for (name in assetNames) {
+            try {
+                ctx.assets.open(name).use { input ->
+                    out.outputStream().use { output -> input.copyTo(output) }
+                }
+                out.setExecutable(true, false)
+                if (out.exists() && out.length() > 1_000_000L) return true
+            } catch (_: Throwable) {}
+        }
+        // last resort: copy from nativeLibraryDir even if not executable flag
         try {
-            val inst = installed(ctx)
-            if (inst.exists() && inst.length() > 1000L) {
-                chmod755(inst)
-                return true
+            val nld = ctx.applicationInfo.nativeLibraryDir
+            val src = java.io.File(nld, "libaether.so")
+            if (src.exists() && src.length() > 1_000_000L) {
+                src.inputStream().use { input ->
+                    out.outputStream().use { output -> input.copyTo(output) }
+                }
+                out.setExecutable(true, false)
+                if (out.exists()) return true
             }
-            // native lib dir (jniLibs in APK)
-            val nat = File(ctx.applicationInfo.nativeLibraryDir, "libaether.so")
-            if (nat.exists() && nat.length() > 1000L) {
-                // can run directly from here; also copy
-                copyToInstall(ctx, nat.inputStream())
-                return true
-            }
-            // flutter assets
-            for (path in abiAssetPaths()) {
-                try {
-                    val ok = copyToInstall(ctx, ctx.assets.open(path))
-                    if (ok != null) return true
-                } catch (_: Throwable) {}
-            }
-            return installed(ctx).exists() && installed(ctx).length() > 1000L
-        } catch (_: Throwable) {
-            return false
+        } catch (e: Throwable) {
+            lastError = "ensure: ${e.message}"
         }
+        lastError = "binary missing"
+        return false
     }
-
-    private fun resolveRunBinary(ctx: android.content.Context): File? {
-        // Prefer jniLibs path — Android marks it executable
-        val nat = File(ctx.applicationInfo.nativeLibraryDir, "libaether.so")
-        if (nat.exists() && nat.length() > 1000L) return nat
-        val inst = installed(ctx)
-        if (inst.exists() && inst.length() > 1000L) {
-            chmod755(inst)
-            return inst
-        }
-        return null
-    }
-
-    @Volatile private var lastError: String = ""
-
-    fun lastErr(): String = lastError
 
     fun start(ctx: android.content.Context, mode: String, bind: String): Boolean {
         stop()
         lastError = ""
-        if (!ensure(ctx)) {
-            lastError = "ensure failed"
+        if (!ensureBinary(ctx)) {
+            lastError = lastError.ifBlank { "binary missing" }
             return false
         }
-        val bin = resolveRunBinary(ctx)
-        if (bin == null) {
-            lastError = "no binary"
-            return false
-        }
-        val work = File(installDir(ctx), "work")
-        if (!work.exists()) work.mkdirs()
-        // PattNG-compatible CLI (aether 2.5.x)
-        val args = mutableListOf(
-            bin.absolutePath,
-            "--bind", bind,
-            "--protocol", when (mode) {
-                "wg", "wireguard" -> "wg"
-                "gool" -> "gool"
-                "gool-classic" -> "gool-classic"
-                "mim" -> "mim"
-                else -> "masque"
-            },
-            "--scan", "turbo",
-            "--ip", "v4",
-            "--h2",
-            "--quick-reconnect",
-        )
-        return try {
-            val pb = ProcessBuilder(args).directory(work).redirectErrorStream(true)
-            pb.environment()["HOME"] = work.absolutePath
-            // help linker find any companion .so if needed
-            val nat = ctx.applicationInfo.nativeLibraryDir
-            val prev = pb.environment()["LD_LIBRARY_PATH"]
-            pb.environment()["LD_LIBRARY_PATH"] = if (prev.isNullOrEmpty()) nat else "$nat:$prev"
-            val p = pb.start()
-            process = p
-            running = true
-            val logBuf = StringBuilder()
-            Thread {
-                try {
-                    p.inputStream.bufferedReader().use { r ->
-                        var line: String?
-                        while (r.readLine().also { line = it } != null) {
-                            val L = line ?: continue
-                            if (logBuf.length < 4000) logBuf.append(L).append('\n')
-                        }
-                    }
-                } catch (_: Throwable) {}
-            }.also { it.isDaemon = true; it.start() }
-            // process must stay alive; scan can take minutes — only fail if it exits immediately
-            Thread.sleep(2500)
-            if (!p.isAlive) {
-                running = false
-                process = null
-                lastError = if (logBuf.isNotEmpty()) logBuf.toString().take(500) else "process exited"
+        val bin = candidates(ctx).firstOrNull { it.exists() && it.length() > 1_000_000L }
+            ?: run {
+                lastError = "no binary file"
                 return false
             }
-            true
-        } catch (e: Throwable) {
-            running = false
-            process = null
-            lastError = e.message ?: "start exception"
-            false
+        try {
+            bin.setExecutable(true, false)
+        } catch (_: Throwable) {}
+
+        // Pro Max for Iran: try H2 (TCP) first, dual-stack, turbo scan
+        val attempts = listOf(
+            // 1) MASQUE HTTP/2 + dual IP (best for Iranian ISPs)
+            listOf(
+                bin.absolutePath,
+                "--bind", bind,
+                "--protocol", "masque",
+                "--h2",
+                "--ip", "both",
+                "--scan", "turbo",
+                "--quick-reconnect"
+            ),
+            // 2) MASQUE HTTP/3 + dual
+            listOf(
+                bin.absolutePath,
+                "--bind", bind,
+                "--protocol", "masque",
+                "--h3",
+                "--ip", "both",
+                "--scan", "turbo",
+                "--quick-reconnect"
+            ),
+            // 3) MASQUE default + dual
+            listOf(
+                bin.absolutePath,
+                "--bind", bind,
+                "--masque",
+                "--dual",
+                "--scan", "turbo",
+                "--quick-reconnect"
+            )
+        )
+
+        val logBuf = StringBuilder()
+        for ((idx, args) in attempts.withIndex()) {
+            try {
+                val pb = ProcessBuilder(args)
+                pb.redirectErrorStream(true)
+                pb.environment()["LD_LIBRARY_PATH"] =
+                    (ctx.applicationInfo.nativeLibraryDir ?: "") + ":" + (System.getenv("LD_LIBRARY_PATH") ?: "")
+                pb.directory(ctx.filesDir)
+                val p = pb.start()
+                process = p
+                // drain a bit of log
+                Thread {
+                    try {
+                        p.inputStream.bufferedReader().useLines { lines ->
+                            lines.take(40).forEach { line ->
+                                synchronized(logBuf) { logBuf.appendLine(line) }
+                                android.util.Log.i(TAG, line)
+                            }
+                        }
+                    } catch (_: Throwable) {}
+                }.start()
+
+                // wait for SOCKS readiness
+                var aliveOk = false
+                for (i in 0 until 25) { // \~12.5s
+                    Thread.sleep(500)
+                    if (!p.isAlive) break
+                    // simple port check
+                    try {
+                        val s = java.net.Socket()
+                        s.connect(java.net.InetSocketAddress("127.0.0.1", 1819), 400)
+                        s.close()
+                        aliveOk = true
+                        break
+                    } catch (_: Throwable) {}
+                }
+                if (p.isAlive && aliveOk) {
+                    lastError = ""
+                    android.util.Log.i(TAG, "Aether started attempt=$idx")
+                    return true
+                }
+                // failed this attempt
+                if (p.isAlive) p.destroy()
+                process = null
+                Thread.sleep(300)
+            } catch (e: Throwable) {
+                lastError = "start attempt $idx: ${e.message}"
+                android.util.Log.e(TAG, lastError, e)
+            }
         }
+        if (lastError.isBlank()) {
+            lastError = "all attempts failed; log=" + logBuf.toString().take(500)
+        }
+        return false
     }
 
     fun stop() {
-        try {
-            process?.destroy()
-            process?.waitFor(2, java.util.concurrent.TimeUnit.SECONDS)
-            process?.destroyForcibly()
-        } catch (_: Throwable) {}
+        try { process?.destroy() } catch (_: Throwable) {}
         process = null
-        running = false
+    }
+
+    fun isRunning(): Boolean {
+        val p = process ?: return false
+        return try { p.isAlive } catch (_: Throwable) { false }
     }
 }
 """
