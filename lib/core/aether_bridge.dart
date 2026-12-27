@@ -70,7 +70,7 @@ class AetherBridge {
     try {
       final r = await _ch.invokeMethod<dynamic>('start', {
         'mode': mode,
-        'bind': '127.0.0.1:\${socksPort}',
+        bind: 127.0.0.1:1819,
       });
       if (r is bool) return r;
       if (r is Map && r['ok'] == true) return true;
