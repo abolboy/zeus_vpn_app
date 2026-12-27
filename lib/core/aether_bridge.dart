@@ -1,4 +1,6 @@
 // lib/core/aether_bridge.dart
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 
 class AetherBridge {
@@ -6,40 +8,90 @@ class AetherBridge {
   static const MethodChannel _ch = MethodChannel('zeus.vpn/aether');
   static const int socksPort = 1819;
 
+  static const _assetNames = <String>[
+    'assets/aether/aether-arm64',
+    'assets/aether/aether-armv7',
+    'assets/aether/aether-x64',
+  ];
+
   static Future<bool> isAvailable() async {
     try {
       final r = await _ch.invokeMethod<dynamic>('available');
       return r == true;
-    } catch (_) { return false; }
+    } catch (_) {
+      return false;
+    }
   }
 
+  /// اول از assetهای Flutter می‌نویسد، بعد native ensure
   static Future<bool> ensureBinary() async {
     try {
+      // مسیر filesDir از native
+      final dir = await _ch.invokeMethod<String>('filesDir');
+      if (dir != null && dir.isNotEmpty) {
+        final destDir = Directory('$dir/aether');
+        if (!destDir.existsSync()) destDir.createSync(recursive: true);
+        final dest = File('$dir/aether/libaether.so');
+        if (dest.existsSync() && dest.lengthSync() > 1000) {
+          await _ch.invokeMethod('chmod755', {'path': dest.path});
+          final ok = await _ch.invokeMethod<dynamic>('ensure');
+          if (ok == true) return true;
+        }
+        // استخراج از asset
+        for (final name in _assetNames) {
+          try {
+            final data = await rootBundle.load(name);
+            final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+            if (bytes.length < 1000) continue;
+            await dest.writeAsBytes(bytes, flush: true);
+            await _ch.invokeMethod('chmod755', {'path': dest.path});
+            final ok = await _ch.invokeMethod<dynamic>('ensure');
+            if (ok == true) return true;
+            // حتی اگر ensure سخت‌گیر بود، فایل را نوشته‌ایم
+            if (dest.existsSync() && dest.lengthSync() > 1000) return true;
+          } catch (_) {
+            // asset برای این ABI نیست
+          }
+        }
+      }
       final r = await _ch.invokeMethod<dynamic>('ensure');
       return r == true;
-    } catch (_) { return false; }
+    } catch (_) {
+      try {
+        final r = await _ch.invokeMethod<dynamic>('ensure');
+        return r == true;
+      } catch (_) {
+        return false;
+      }
+    }
   }
 
   static Future<bool> start({String mode = 'masque'}) async {
     try {
       final r = await _ch.invokeMethod<dynamic>('start', {
         'mode': mode,
-        'bind': '127.0.0.1:\${socksPort}',
+        'bind': '127.0.0.1:\$socksPort',
       });
       if (r is bool) return r;
       if (r is Map && r['ok'] == true) return true;
       return false;
-    } catch (_) { return false; }
+    } catch (_) {
+      return false;
+    }
   }
 
   static Future<void> stop() async {
-    try { await _ch.invokeMethod<void>('stop'); } catch (_) {}
+    try {
+      await _ch.invokeMethod<void>('stop');
+    } catch (_) {}
   }
 
   static Future<bool> isRunning() async {
     try {
       final r = await _ch.invokeMethod<dynamic>('running');
       return r == true;
-    } catch (_) { return false; }
+    } catch (_) {
+      return false;
+    }
   }
 }

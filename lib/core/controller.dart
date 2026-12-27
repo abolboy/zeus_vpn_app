@@ -675,7 +675,7 @@ Future<String?> connect() async {
         log(LogKind.core, 'WARP path: Aether MASQUE');
         final ensured = await AetherBridge.ensureBinary();
         if (!ensured) {
-          log(LogKind.core, 'Aether binary missing - fallback Xray WireGuard WARP', LogLevel.warn);
+          log(LogKind.core, 'Aether binary missing - fallback Xray WireGuard (often blocked on Iranian ISP)', LogLevel.warn);
           _aetherActive = false;
         } else {
           await AetherBridge.stop();
@@ -750,7 +750,7 @@ final cfg = warpOnly
         notificationDisconnectButtonName: 'قطع اتصال',
       );
       _connectTimeout?.cancel();
-      _connectTimeout = Timer(const Duration(seconds: 20), () async {
+      _connectTimeout = Timer(Duration(seconds: warpOnly ? 55 : 20), () async {
         if (conn == ConnState.connecting) {
           log(LogKind.connection, 'Connect timeout', LogLevel.error);
           await disconnect();
