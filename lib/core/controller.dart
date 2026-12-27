@@ -671,21 +671,20 @@ Future<String?> connect() async {
         log(LogKind.core, 'WARP path: Aether MASQUE');
         final ensured = await AetherBridge.ensureBinary();
         if (!ensured) {
-          busy = false;
-          conn = ConnState.disconnected;
-          notifyListeners();
-          return 'هسته Aether نیست. فایل libaether.so را در پوشه Download بگذارید یا با VPN دوباره وصل شوید';
-        }
-        await AetherBridge.stop();
-        final aok = await AetherBridge.start(mode: 'masque');
-        if (!aok) {
-          log(LogKind.core, 'Aether start failed - Xray WG fallback', LogLevel.warn);
+          log(LogKind.core, 'Aether binary missing - fallback Xray WireGuard WARP', LogLevel.warn);
           _aetherActive = false;
         } else {
-          _aetherActive = true;
-          for (var i = 0; i < 40; i++) {
-            await Future.delayed(const Duration(milliseconds: 500));
-            if (await AetherBridge.isRunning()) break;
+          await AetherBridge.stop();
+          final aok = await AetherBridge.start(mode: 'masque');
+          if (!aok) {
+            log(LogKind.core, 'Aether start failed - Xray WG fallback', LogLevel.warn);
+            _aetherActive = false;
+          } else {
+            _aetherActive = true;
+            for (var i = 0; i < 40; i++) {
+              await Future.delayed(const Duration(milliseconds: 500));
+              if (await AetherBridge.isRunning()) break;
+            }
           }
         }
       }
