@@ -66,16 +66,19 @@ class AetherBridge {
     }
   }
 
-  static Future<bool> start({String mode = 'masque'}) async {
+  static Future<bool> start({
+    String mode = 'masque',
+    int socksPort = 1819,
+  }) async {
     try {
-      final r = await _ch.invokeMethod<dynamic>('start', {
+      final ok = await _ch.invokeMethod<bool>('start', <String, dynamic>{
         'mode': mode,
-        bind: 127.0.0.1:1819,
+        'bind': '127.0.0.1:1819',
+        'socksPort': 1819,
       });
-      if (r is bool) return r;
-      if (r is Map && r['ok'] == true) return true;
-      return false;
-    } catch (_) {
+      return ok == true;
+    } catch (e) {
+      // ignore — lastError will surface native message
       return false;
     }
   }
