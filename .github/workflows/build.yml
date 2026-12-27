@@ -128,14 +128,19 @@ jobs:
           done
           ls -la dist
 
-      
       - name: Verify Aether native channel in APK
         run: |
           set -euo pipefail
-          apk=\$(ls build/app/outputs/flutter-apk/*arm64*.apk | head -1)
-          echo "Checking \$apk"
-          unzip -p "\$apk" classes.dex | strings | grep -F "zeus.vpn/aether"
-          unzip -l "\$apk" | grep -F "libaether.so"
+          apk=$(ls build/app/outputs/flutter-apk/*arm64*.apk | head -1)
+          echo "Checking $apk"
+          unzip -p "$apk" classes.dex > /tmp/classes.dex
+          if grep -a -F "zeus.vpn/aether" /tmp/classes.dex; then
+            echo "CHANNEL_OK"
+          else
+            echo "CHANNEL_MISSING"
+            exit 1
+          fi
+          unzip -l "$apk" | grep -F "libaether.so"
           echo "AETHER_OK"
 
       - name: Upload artifacts
