@@ -60,7 +60,6 @@ class AetherBridge {
     }
   }
 
-  /// mode: masque | h2  (روی ایران h2 اجباری)
   static Future<bool> start({String mode = 'h2'}) async {
     try {
       final ok = await _ch.invokeMethod<bool>('start', <String, dynamic>{
@@ -72,6 +71,21 @@ class AetherBridge {
     } catch (_) {
       return false;
     }
+  }
+
+  /// منتظر می‌ماند تا SOCKS روی 127.0.0.1:1819 پاسخ دهد
+  static Future<bool> waitSocksReady({int timeoutSec = 25}) async {
+    final deadline = DateTime.now().add(Duration(seconds: timeoutSec));
+    while (DateTime.now().isBefore(deadline)) {
+      try {
+        final s = await Socket.connect('127.0.0.1', socksPort, timeout: const Duration(milliseconds: 400));
+        s.destroy();
+        return true;
+      } catch (_) {
+        await Future.delayed(const Duration(milliseconds: 400));
+      }
+    }
+    return false;
   }
 
   static Future<void> stop() async {
@@ -96,21 +110,5 @@ class AetherBridge {
     } catch (_) {
       return false;
     }
-  }
-
-  /// منتظر می‌ماند تا پورت SOCKS واقعاً listen شود
-  static Future<bool> waitSocksReady({int timeoutSec = 45}) async {
-    final deadline = DateTime.now().add(Duration(seconds: timeoutSec));
-    while (DateTime.now().isBefore(deadline)) {
-      try {
-        final s = await Socket.connect('127.0.0.1', socksPort,
-            timeout: const Duration(milliseconds: 800));
-        await s.close();
-        return true;
-      } catch (_) {}
-      if (!await isRunning()) return false;
-      await Future.delayed(const Duration(milliseconds: 700));
-    }
-    return false;
   }
 }
