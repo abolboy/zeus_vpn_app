@@ -674,7 +674,7 @@ Future<String?> connect() async {
           busy = false;
           conn = ConnState.disconnected;
           notifyListeners();
-          return 'دانلود هسته Aether ناموفق بود - اینترنت را چک کنید';
+          return 'هسته Aether نیست. فایل libaether.so را در پوشه Download بگذارید یا با VPN دوباره وصل شوید';
         }
         await AetherBridge.stop();
         final aok = await AetherBridge.start(mode: 'masque');
