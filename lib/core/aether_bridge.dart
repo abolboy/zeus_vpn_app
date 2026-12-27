@@ -86,6 +86,15 @@ class AetherBridge {
     } catch (_) {}
   }
 
+  static Future<String> lastError() async {
+    try {
+      final r = await _ch.invokeMethod<dynamic>('lastError');
+      return r?.toString() ?? '';
+    } catch (_) {
+      return '';
+    }
+  }
+
   static Future<bool> isRunning() async {
     try {
       final r = await _ch.invokeMethod<dynamic>('running');

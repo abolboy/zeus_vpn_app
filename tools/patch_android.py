@@ -239,6 +239,7 @@ class MainActivity : FlutterActivity() {
                             result.error("aether", e.message, null)
                         }
                     }
+                    "lastError" -> result.success(AetherGate.lastErr())
                     "stop" -> {
                         try { AetherGate.stop() } catch (_: Exception) {}
                         result.success(null)
@@ -355,54 +356,86 @@ object AetherGate {
     }
 
     private fun resolveRunBinary(ctx: android.content.Context): File? {
+        // Prefer jniLibs path — Android marks it executable
+        val nat = File(ctx.applicationInfo.nativeLibraryDir, "libaether.so")
+        if (nat.exists() && nat.length() > 1000L) return nat
         val inst = installed(ctx)
         if (inst.exists() && inst.length() > 1000L) {
             chmod755(inst)
             return inst
         }
-        val nat = File(ctx.applicationInfo.nativeLibraryDir, "libaether.so")
-        if (nat.exists() && nat.length() > 1000L) return nat
         return null
     }
 
+    @Volatile private var lastError: String = ""
+
+    fun lastErr(): String = lastError
+
     fun start(ctx: android.content.Context, mode: String, bind: String): Boolean {
         stop()
-        if (!ensure(ctx)) return false
-        val bin = resolveRunBinary(ctx) ?: return false
+        lastError = ""
+        if (!ensure(ctx)) {
+            lastError = "ensure failed"
+            return false
+        }
+        val bin = resolveRunBinary(ctx)
+        if (bin == null) {
+            lastError = "no binary"
+            return false
+        }
         val work = File(installDir(ctx), "work")
         if (!work.exists()) work.mkdirs()
-        val args = mutableListOf(bin.absolutePath)
-        when (mode) {
-            "wg", "wireguard" -> args.add("--wg")
-            "gool" -> args.add("--gool")
-            "gool-classic" -> args.add("--gool-classic")
-            "mim" -> args.add("--mim")
-            else -> args.add("--masque")
-        }
-        args.addAll(listOf("--bind", bind, "--scan", "balanced"))
+        // PattNG-compatible CLI (aether 2.5.x)
+        val args = mutableListOf(
+            bin.absolutePath,
+            "--bind", bind,
+            "--protocol", when (mode) {
+                "wg", "wireguard" -> "wg"
+                "gool" -> "gool"
+                "gool-classic" -> "gool-classic"
+                "mim" -> "mim"
+                else -> "masque"
+            },
+            "--scan", "turbo",
+            "--ip", "v4",
+            "--h2",
+            "--quick-reconnect",
+        )
         return try {
             val pb = ProcessBuilder(args).directory(work).redirectErrorStream(true)
             pb.environment()["HOME"] = work.absolutePath
+            // help linker find any companion .so if needed
+            val nat = ctx.applicationInfo.nativeLibraryDir
+            val prev = pb.environment()["LD_LIBRARY_PATH"]
+            pb.environment()["LD_LIBRARY_PATH"] = if (prev.isNullOrEmpty()) nat else "$nat:$prev"
             val p = pb.start()
             process = p
             running = true
+            val logBuf = StringBuilder()
             Thread {
                 try {
-                    p.inputStream.bufferedReader().use { r -> while (r.readLine() != null) {} }
+                    p.inputStream.bufferedReader().use { r ->
+                        var line: String?
+                        while (r.readLine().also { line = it } != null) {
+                            val L = line ?: continue
+                            if (logBuf.length < 4000) logBuf.append(L).append('\n')
+                        }
+                    }
                 } catch (_: Throwable) {}
             }.also { it.isDaemon = true; it.start() }
-            for (i in 0 until 20) {
-                Thread.sleep(300)
-                if (!p.isAlive) {
-                    running = false
-                    process = null
-                    return false
-                }
+            // process must stay alive; scan can take minutes — only fail if it exits immediately
+            Thread.sleep(2500)
+            if (!p.isAlive) {
+                running = false
+                process = null
+                lastError = if (logBuf.isNotEmpty()) logBuf.toString().take(500) else "process exited"
+                return false
             }
-            p.isAlive
-        } catch (_: Throwable) {
+            true
+        } catch (e: Throwable) {
             running = false
             process = null
+            lastError = e.message ?: "start exception"
             false
         }
     }

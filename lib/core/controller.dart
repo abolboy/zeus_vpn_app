@@ -681,13 +681,21 @@ Future<String?> connect() async {
           await AetherBridge.stop();
           final aok = await AetherBridge.start(mode: 'masque');
           if (!aok) {
-            log(LogKind.core, 'Aether start failed - Xray WG fallback', LogLevel.warn);
+            final aerr = await AetherBridge.lastError();
+            log(LogKind.core, 'Aether start failed: $aerr — Xray WG fallback', LogLevel.warn);
             _aetherActive = false;
           } else {
             _aetherActive = true;
-            for (var i = 0; i < 40; i++) {
-              await Future.delayed(const Duration(milliseconds: 500));
-              if (await AetherBridge.isRunning()) break;
+            // MASQUE scan can take a while; keep process alive check
+            for (var i = 0; i < 60; i++) {
+              await Future.delayed(const Duration(milliseconds: 1000));
+              if (!await AetherBridge.isRunning()) {
+                log(LogKind.core, 'Aether process died during scan', LogLevel.warn);
+                _aetherActive = false;
+                break;
+              }
+              // after \~8s assume SOCKS is up enough for xray to dial
+              if (i >= 7) break;
             }
           }
         }
