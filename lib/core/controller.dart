@@ -599,10 +599,14 @@ Future<String?> connect() async {
         } catch (_) {}
         if (engine == VpnEngine.wireguard) {
           if (!warpReady) {
-            busy = false;
-            conn = ConnState.disconnected;
-            notifyListeners();
-            return 'موتور WARP: اول در تنظیمات WARP را ثبت کنید';
+            log(LogKind.system, 'WARP not registered — auto register…');
+            final regErr = await warpRegister();
+            if (regErr != null || !warpReady) {
+              busy = false;
+              conn = ConnState.disconnected;
+              notifyListeners();
+              return regErr ?? 'ثبت خودکار WARP ناموفق بود';
+            }
           }
           settings.warpMode = 'only';
           warpOnly = true; // مهم: قبل از این خط warpOnly با mode قدیمی محاسبه شده بود
@@ -776,6 +780,7 @@ final cfg = warpOnly
     notifyListeners();
     try {
       try { await SingBoxBridge.stop(); } catch (_) {}
+      if (_aetherActive) { try { await AetherBridge.stop(); } catch (_) {} ; _aetherActive = false; }
       _nativeSboxActive = false;
       await _v2ray.stopV2Ray();
     } catch (e) {
