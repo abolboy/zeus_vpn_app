@@ -94,6 +94,12 @@ jobs:
           BINX=$(find /tmp/aether-x64 -type f -name aether | head -1)
           cp "$BINX" android/app/src/main/jniLibs/x86_64/libaether.so
           ls -la android/app/src/main/jniLibs/*/
+          mkdir -p assets/aether
+          cp android/app/src/main/jniLibs/arm64-v8a/libaether.so assets/aether/aether-arm64
+          cp android/app/src/main/jniLibs/armeabi-v7a/libaether.so assets/aether/aether-armv7
+          cp android/app/src/main/jniLibs/x86_64/libaether.so assets/aether/aether-x64
+          ls -la assets/aether/
+
 
       - name: Build APK
         run: |
