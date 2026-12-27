@@ -239,7 +239,7 @@ class MainActivity : FlutterActivity() {
                             result.error("aether", e.message, null)
                         }
                     }
-                    "lastError" -> result.success(AetherGate.lastErr())
+                    "lastError" -> result.success(AetherGate.lastError)
                     "stop" -> {
                         try { AetherGate.stop() } catch (_: Exception) {}
                         result.success(null)
@@ -282,19 +282,40 @@ object AetherGate {
         } catch (_: Throwable) {}
         files += java.io.File(ctx.filesDir, "aether")
         files += java.io.File(ctx.filesDir, "libaether.so")
-        files += java.io.File(ctx.getDir("aether", 0), "aether")
+        try {
+            files += java.io.File(ctx.getDir("aether", 0), "aether")
+        } catch (_: Throwable) {}
         return files
+    }
+
+    /** Alias for MethodChannel "available" */
+    fun isAvailable(ctx: android.content.Context): Boolean {
+        return candidates(ctx).any { it.exists() && it.length() > 1_000_000L }
+    }
+
+    /** Alias for MethodChannel "ensure" */
+    fun ensure(ctx: android.content.Context): Boolean = ensureBinary(ctx)
+
+    /** Alias for MethodChannel "lastError" older name */
+    fun lastErr(): String = lastError
+
+    fun isRunning(): Boolean {
+        val p = process ?: return false
+        return try { p.isAlive } catch (_: Throwable) { false }
     }
 
     fun ensureBinary(ctx: android.content.Context): Boolean {
         lastError = ""
         for (f in candidates(ctx)) {
-            if (f.exists() && f.canExecute() && f.length() > 1_000_000L) return true
+            if (f.exists() && f.length() > 1_000_000L) {
+                try { f.setExecutable(true, false) } catch (_: Throwable) {}
+                return true
+            }
         }
-        // copy from assets
         val out = java.io.File(ctx.filesDir, "aether")
         val assetNames = listOf(
             "flutter_assets/assets/aether/aether-arm64",
+            "flutter_assets/aether/aether-arm64",
             "assets/aether/aether-arm64",
             "aether/aether-arm64",
             "libaether.so"
@@ -308,7 +329,6 @@ object AetherGate {
                 if (out.exists() && out.length() > 1_000_000L) return true
             } catch (_: Throwable) {}
         }
-        // last resort: copy from nativeLibraryDir even if not executable flag
         try {
             val nld = ctx.applicationInfo.nativeLibraryDir
             val src = java.io.File(nld, "libaether.so")
@@ -317,7 +337,7 @@ object AetherGate {
                     out.outputStream().use { output -> input.copyTo(output) }
                 }
                 out.setExecutable(true, false)
-                if (out.exists()) return true
+                if (out.exists() && out.length() > 1_000_000L) return true
             }
         } catch (e: Throwable) {
             lastError = "ensure: ${e.message}"
@@ -338,41 +358,16 @@ object AetherGate {
                 lastError = "no binary file"
                 return false
             }
-        try {
-            bin.setExecutable(true, false)
-        } catch (_: Throwable) {}
+        try { bin.setExecutable(true, false) } catch (_: Throwable) {}
 
-        // Pro Max for Iran: try H2 (TCP) first, dual-stack, turbo scan
+        val dataDir = java.io.File(ctx.filesDir, "aether_data")
+        if (!dataDir.exists()) dataDir.mkdirs()
+
+        // Iran-safe order: H2+both -> H3+both -> masque dual
         val attempts = listOf(
-            // 1) MASQUE HTTP/2 + dual IP (best for Iranian ISPs)
-            listOf(
-                bin.absolutePath,
-                "--bind", bind,
-                "--protocol", "masque",
-                "--h2",
-                "--ip", "both",
-                "--scan", "turbo",
-                "--quick-reconnect"
-            ),
-            // 2) MASQUE HTTP/3 + dual
-            listOf(
-                bin.absolutePath,
-                "--bind", bind,
-                "--protocol", "masque",
-                "--h3",
-                "--ip", "both",
-                "--scan", "turbo",
-                "--quick-reconnect"
-            ),
-            // 3) MASQUE default + dual
-            listOf(
-                bin.absolutePath,
-                "--bind", bind,
-                "--masque",
-                "--dual",
-                "--scan", "turbo",
-                "--quick-reconnect"
-            )
+            listOf(bin.absolutePath, "--bind", bind, "--protocol", "masque", "--h2", "--ip", "both", "--scan", "turbo", "--quick-reconnect"),
+            listOf(bin.absolutePath, "--bind", bind, "--protocol", "masque", "--h3", "--ip", "both", "--scan", "turbo", "--quick-reconnect"),
+            listOf(bin.absolutePath, "--bind", bind, "--masque", "--dual", "--scan", "turbo", "--quick-reconnect")
         )
 
         val logBuf = StringBuilder()
@@ -380,16 +375,19 @@ object AetherGate {
             try {
                 val pb = ProcessBuilder(args)
                 pb.redirectErrorStream(true)
-                pb.environment()["LD_LIBRARY_PATH"] =
-                    (ctx.applicationInfo.nativeLibraryDir ?: "") + ":" + (System.getenv("LD_LIBRARY_PATH") ?: "")
-                pb.directory(ctx.filesDir)
+                pb.directory(dataDir)
+                val env = pb.environment()
+                env["HOME"] = dataDir.absolutePath
+                env["AETHER_CONFIG"] = dataDir.absolutePath
+                val nld = ctx.applicationInfo.nativeLibraryDir ?: ""
+                val prev = env["LD_LIBRARY_PATH"]
+                env["LD_LIBRARY_PATH"] = if (prev.isNullOrEmpty()) nld else "$nld:$prev"
                 val p = pb.start()
                 process = p
-                // drain a bit of log
                 Thread {
                     try {
                         p.inputStream.bufferedReader().useLines { lines ->
-                            lines.take(40).forEach { line ->
+                            lines.take(60).forEach { line ->
                                 synchronized(logBuf) { logBuf.appendLine(line) }
                                 android.util.Log.i(TAG, line)
                             }
@@ -397,36 +395,35 @@ object AetherGate {
                     } catch (_: Throwable) {}
                 }.start()
 
-                // wait for SOCKS readiness
-                var aliveOk = false
-                for (i in 0 until 25) { // \~12.5s
+                var socksOk = false
+                for (i in 0 until 30) { // \~15s
                     Thread.sleep(500)
                     if (!p.isAlive) break
-                    // simple port check
                     try {
                         val s = java.net.Socket()
                         s.connect(java.net.InetSocketAddress("127.0.0.1", 1819), 400)
                         s.close()
-                        aliveOk = true
+                        socksOk = true
                         break
                     } catch (_: Throwable) {}
                 }
-                if (p.isAlive && aliveOk) {
+                if (p.isAlive && socksOk) {
                     lastError = ""
-                    android.util.Log.i(TAG, "Aether started attempt=$idx")
+                    android.util.Log.i(TAG, "Aether OK attempt=$idx")
                     return true
                 }
-                // failed this attempt
-                if (p.isAlive) p.destroy()
+                if (p.isAlive) {
+                    try { p.destroy() } catch (_: Throwable) {}
+                }
                 process = null
-                Thread.sleep(300)
+                Thread.sleep(250)
             } catch (e: Throwable) {
-                lastError = "start attempt $idx: ${e.message}"
+                lastError = "start#$idx: ${e.message}"
                 android.util.Log.e(TAG, lastError, e)
             }
         }
         if (lastError.isBlank()) {
-            lastError = "all attempts failed; log=" + logBuf.toString().take(500)
+            lastError = "all attempts failed; " + logBuf.toString().take(400)
         }
         return false
     }
@@ -435,12 +432,8 @@ object AetherGate {
         try { process?.destroy() } catch (_: Throwable) {}
         process = null
     }
-
-    fun isRunning(): Boolean {
-        val p = process ?: return false
-        return try { p.isAlive } catch (_: Throwable) { false }
-    }
 }
+
 """
 
 
