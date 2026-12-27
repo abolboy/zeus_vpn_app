@@ -451,7 +451,7 @@ def patch_main_activity() -> None:
             if line.startswith("package "):
                 pkg = line.replace("package ", "").replace(";", "").strip()
                 break
-        content = MAIN_ACTIVITY_CONTENT.format(pkg=pkg)
+        content = MAIN_ACTIVITY_CONTENT.replace("{pkg}", pkg)
 
         with open(path, "w", encoding="utf-8") as f:
             f.write(content)
