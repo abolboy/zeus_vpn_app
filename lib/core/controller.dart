@@ -674,7 +674,7 @@ Future<String?> connect() async {
           busy = false;
           conn = ConnState.disconnected;
           notifyListeners();
-          return 'Aether core missing - install latest release';
+          return 'دانلود هسته Aether ناموفق بود - اینترنت را چک کنید';
         }
         await AetherBridge.stop();
         final aok = await AetherBridge.start(mode: 'masque');
@@ -683,7 +683,7 @@ Future<String?> connect() async {
           _aetherActive = false;
         } else {
           _aetherActive = true;
-          for (var i = 0; i < 20; i++) {
+          for (var i = 0; i < 40; i++) {
             await Future.delayed(const Duration(milliseconds: 500));
             if (await AetherBridge.isRunning()) break;
           }
