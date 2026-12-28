@@ -333,6 +333,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             const Text('ZEUS User', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                             Text(
                               '@zeus_vpn',
+                              textDirection: TextDirection.ltr,
                               style: TextStyle(color: kMuted, fontSize: 12),
                             ),
                           ],

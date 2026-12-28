@@ -381,13 +381,13 @@ class _AppsPageState extends State<AppsPage> {
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     Text(
-                      a.packageName,
+                      on ? 'مستقیم' : 'از طریق VPN',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: kMuted,
-                        fontSize: 10.5,
-                        fontFamily: kMono,
+                        color: on ? kMuted : kGreen,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],

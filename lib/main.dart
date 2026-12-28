@@ -178,6 +178,8 @@ class _ZeusShellState extends State<ZeusShell> {
 
   @override
   void initState() {
+    WidgetsBinding.instance.addObserver(this);
+
     super.initState();
     c.addListener(_syncFx);
     // بعد از تعویض تم، رنگ لهجهٔ پس‌زمینه (که از تم قبلی مانده) دوباره محاسبه شود
@@ -187,6 +189,8 @@ class _ZeusShellState extends State<ZeusShell> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+
     c.removeListener(_syncFx);
     super.dispose();
   }
@@ -239,6 +243,15 @@ class _ZeusShellState extends State<ZeusShell> {
 
 
 
+
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final paused = state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached ||
+        state == AppLifecycleState.hidden;
+    ZeusController.I.setUiPaused(paused);
+  }
 
   @override
   Widget build(BuildContext context) {

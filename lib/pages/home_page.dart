@@ -195,65 +195,72 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
             surfaceTintColor: Colors.transparent,
             elevation: 0,
             automaticallyImplyLeading: false,
-            titleSpacing: 12,
-            title: Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(11),
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFFFF3DC), Color(0xFFD6A344)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
+            titleSpacing: 0,
+            // چیدمان ثابت مثل موکاپ: لوگو چپ، آیکون‌ها راست (مستقل از RTL)
+            title: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFFFF3DC), Color(0xFFD6A344)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        boxShadow: softInflated(elev: 6),
+                        border: Border.all(color: const Color(0xFFE8C77A)),
+                      ),
+                      child: const Center(
+                        child: Text('Z',
+                            style: TextStyle(
+                              color: Color(0xFF30251D),
+                              fontWeight: FontWeight.w900,
+                              fontSize: 17,
+                            )),
+                      ),
                     ),
-                    boxShadow: softInflated(elev: 6),
-                    border: Border.all(color: const Color(0xFFE8C77A)),
-                  ),
-                  child: const Center(
-                    child: Text(
-                      'Z',
+                    const SizedBox(width: 8),
+                    const Text(
+                      'ZEUS VPN',
                       style: TextStyle(
                         color: Color(0xFF30251D),
                         fontWeight: FontWeight.w900,
-                        fontSize: 18,
+                        fontSize: 17,
                       ),
                     ),
-                  ),
+                    const Spacer(),
+                    IconButton(
+                      tooltip: 'پالت رنگ',
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(Icons.notifications_none_rounded, color: kMuted, size: 22),
+                      onPressed: _showPalette,
+                    ),
+                    IconButton(
+                      tooltip: 'اتصال سریع',
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.bolt_rounded, color: Color(0xFFD6A344), size: 22),
+                      onPressed: () {
+                        if (!c.busy && !c.pinging) _quickConnect();
+                      },
+                    ),
+                    IconButton(
+                      tooltip: 'تنظیمات',
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(Icons.person_outline_rounded, color: kMuted, size: 22),
+                      onPressed: widget.onGoSettings,
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 10),
-                const Text(
-                  'ZEUS VPN',
-                  style: TextStyle(
-                    color: Color(0xFF30251D),
-                    fontWeight: FontWeight.w900,
-                    fontSize: 18,
-                  ),
-                ),
-              ],
+              ),
             ),
-            actions: [
-              IconButton(
-                tooltip: 'پالت رنگ',
-                icon: Icon(Icons.notifications_none_rounded, color: kMuted, size: 24),
-                onPressed: _showPalette,
-              ),
-              IconButton(
-                tooltip: 'اتصال سریع',
-                icon: Icon(Icons.bolt_rounded, color: Color(0xFFD6A344), size: 24),
-                onPressed: () {
-                  if (!c.busy && !c.pinging) _quickConnect();
-                },
-              ),
-              IconButton(
-                tooltip: 'تنظیمات',
-                icon: Icon(Icons.person_outline_rounded, color: kMuted, size: 24),
-                onPressed: widget.onGoSettings,
-              ),
-              const SizedBox(width: 4),
-            ],
           ),
+
           body: AnimatedSwitcher(
             duration: const Duration(milliseconds: 520),
             switchInCurve: seq,
@@ -416,7 +423,7 @@ Widget _idleView() {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('وضعیت سیستم', style: TextStyle(color: kMuted, fontSize: 11)),
+                    Text('System Status', style: TextStyle(color: kMuted, fontSize: 11)),
                     const SizedBox(height: 4),
                     _sysDot('VPN Engine', kMuted),
                     _sysDot('Security', kMuted),
@@ -711,7 +718,7 @@ Widget _idleView() {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('وضعیت سیستم', style: TextStyle(color: kMuted, fontSize: 11)),
+                    Text('System Status', style: TextStyle(color: kMuted, fontSize: 11)),
                     const SizedBox(height: 4),
                     _sysDot('VPN Engine', col),
                     _sysDot('Security', col),
@@ -768,13 +775,20 @@ Widget _idleView() {
   }
 
   Widget _sysDot(String label, Color col) => Padding(
-        padding: const EdgeInsets.only(bottom: 2),
-        child: Row(
-          children: [
-            Text(label, style: TextStyle(color: kText, fontSize: 12, fontWeight: FontWeight.w600)),
-            const Spacer(),
-            Container(width: 7, height: 7, decoration: BoxDecoration(color: col, shape: BoxShape.circle)),
-          ],
+        padding: const EdgeInsets.only(bottom: 3),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Row(
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(color: col, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 8),
+              Text(label, style: TextStyle(color: kText, fontSize: 12, fontWeight: FontWeight.w600)),
+            ],
+          ),
         ),
       );
 

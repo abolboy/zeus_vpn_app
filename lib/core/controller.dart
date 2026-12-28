@@ -295,6 +295,14 @@ class ZeusController extends ChangeNotifier {
   }
 
   /// برای صفحاتی که فیلدهای patt/settings را مستقیم تغییر می‌دهند
+  void setUiPaused(bool v) {
+    _uiPaused = v;
+    if (v) {
+      upSpeed = 0;
+      downSpeed = 0;
+    }
+  }
+
   void refresh() => notifyListeners();
 
   // ───────── logs ─────────
@@ -419,8 +427,13 @@ class ZeusController extends ChangeNotifier {
         ..add(upSpeed)
         ..removeAt(0);
       _pushStatsNotification();
+      notifyListeners();
+    } else if (!_uiPaused) {
+      // قطع: فقط وقتی مقدار عوض شده UI را بیدار کن (باتری)
+      upSpeed = 0;
+      downSpeed = 0;
+      notifyListeners();
     }
-    notifyListeners();
   }
 
   /// چند بار از داخل تونل به اینترنت می‌زند؛ موفق شد → IP را می‌گیرد
