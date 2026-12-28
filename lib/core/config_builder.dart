@@ -117,13 +117,23 @@ class ConfigBuilder {
     };
     final cfg = _wrap(<String, dynamic>{}, [socks, _dnsOut(), _directOut(), _blockOut()]);
     cfg["dns"] = <String, dynamic>{
-      "servers": <dynamic>["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"],
+      "servers": <dynamic>["1.1.1.1", "8.8.8.8", "https://1.1.1.1/dns-query"],
       "queryStrategy": "UseIPv4",
     };
     cfg["routing"] = <String, dynamic>{
       "domainStrategy": "AsIs",
       "rules": <Map<String, dynamic>>[
-        <String, dynamic>{"type": "field", "port": "53", "outboundTag": "dns-out"},
+        <String, dynamic>{
+          "type": "field",
+          "ip": <String>[
+            "127.0.0.0/8",
+            "10.0.0.0/8",
+            "172.16.0.0/12",
+            "192.168.0.0/16",
+          ],
+          "outboundTag": "direct",
+        },
+        <String, dynamic>{"type": "field", "port": "53", "outboundTag": "proxy"},
         <String, dynamic>{"type": "field", "network": "tcp,udp", "outboundTag": "proxy"},
       ],
     };

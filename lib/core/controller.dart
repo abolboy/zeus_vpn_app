@@ -442,12 +442,18 @@ class ZeusController extends ChangeNotifier {
     tunnel = TunnelState.checking;
     notifyListeners();
     final base = upTotal + downTotal;
-    for (var i = 0; i < 4; i++) {
+    // WARP/Aether: ISP کند/فیلتر → تلاش بیشتر و آستانهٔ ترافیک پایین‌تر
+    final warpPath = _aetherActive ||
+        (warpReady && (settings.warpMode == 'only' || engine == VpnEngine.wireguard));
+    final tries = warpPath ? 12 : 6;
+    final gapMs = warpPath ? 900 : 600;
+    final trafficOk = warpPath ? 256 : 2048;
+    for (var i = 0; i < tries; i++) {
       if (gen != _connGen || !connected) return;
       try {
         final d = await _v2ray
             .getConnectedServerDelay(url: pingUrl)
-            .timeout(const Duration(seconds: 5));
+            .timeout(Duration(seconds: warpPath ? 8 : 5));
         if (gen != _connGen || !connected) return;
         if (d >= 0) {
           log(LogKind.connection, 'Tunnel OK (probe ${d}ms)');
@@ -460,16 +466,34 @@ class ZeusController extends ChangeNotifier {
         log(LogKind.connection, 'probe try ${i + 1}: $e', LogLevel.warn);
       }
       final grew = (upTotal + downTotal) - base;
-      if (grew > 2048) {
+      if (grew > trafficOk) {
         log(LogKind.connection, 'Tunnel OK (traffic +${(grew / 1024).toStringAsFixed(1)} KB)');
         tunnel = TunnelState.ok;
         notifyListeners();
         unawaited(_fetchIp(gen));
         return;
       }
-      await Future.delayed(const Duration(milliseconds: 600));
+      // اگر Aether زنده است و چند ثانیه از اتصال گذشته، یک‌بار به OK نرم برگرد
+      // (پروب Xray روی SOCKS گاهی false-negative می‌دهد)
+      if (warpPath && _aetherActive && i >= 5 && grew > 64) {
+        log(LogKind.connection, 'Tunnel OK (Aether soft — traffic +$grew B)');
+        tunnel = TunnelState.ok;
+        notifyListeners();
+        unawaited(_fetchIp(gen));
+        return;
+      }
+      await Future.delayed(Duration(milliseconds: gapMs));
     }
     if (gen != _connGen || !connected) return;
+    // آخرین شانس: اگر هنوز ترافیک در حال رشد است، failed نزن
+    final finalGrew = (upTotal + downTotal) - base;
+    if (warpPath && finalGrew > 128) {
+      log(LogKind.connection, 'Tunnel OK (late traffic +$finalGrew B)');
+      tunnel = TunnelState.ok;
+      notifyListeners();
+      unawaited(_fetchIp(gen));
+      return;
+    }
     log(LogKind.connection, 'Tunnel verification failed', LogLevel.warn);
     tunnel = TunnelState.failed;
     notifyListeners();
