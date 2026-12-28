@@ -309,6 +309,46 @@ class _SettingsPageState extends State<SettingsPage> {
               children: [
                 if (_dirty && c.connected) _reconnectBanner(),
 
+                // هدر کاربر — مثل موکاپ
+                GlassCard(
+                  onTap: null,
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFFFF7ED), Color(0xFFD6A344)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          boxShadow: softInflated(elev: 6),
+                        ),
+                        child: const Center(
+                          child: Text('Z', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20, color: Color(0xFF30251D))),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('ZEUS User', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                            Text(
+                              'نسخه $kAppVersion · ${c.engine.name.toUpperCase()}',
+                              style: TextStyle(color: kMuted, fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.chevron_left, color: kMuted),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+
                 const SectionLabel('موتور اتصال'),
                 GlassCard(
                   child: Padding(

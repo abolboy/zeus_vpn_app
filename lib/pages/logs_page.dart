@@ -123,16 +123,99 @@ class _LogsPageState extends State<LogsPage> {
             ),
             body: Column(
               children: [
-                // ───── آمار ─────
+                // ───── داشبورد وضعیت (شبیه موکاپ فعالیت) ─────
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-                  child: Row(
+                  child: Column(
                     children: [
-                      StatBox(value: '${c.logs.length}', label: 'کل'),
-                      const SizedBox(width: 8),
-                      StatBox(value: '$warns', label: 'هشدار', color: warns == 0 ? kMuted : kAmber),
-                      const SizedBox(width: 8),
-                      StatBox(value: '$errors', label: 'خطا', color: errors == 0 ? kMuted : kRed),
+                      GlassCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  c.connected ? Icons.verified_user_rounded : Icons.shield_outlined,
+                                  color: c.connected && c.tunnel == TunnelState.ok ? kGreen : kMuted,
+                                  size: 22,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    c.connected
+                                        ? (c.tunnel == TunnelState.ok
+                                            ? 'تونل سالم · ${c.duration}'
+                                            : 'متصل · در حال بررسی تونل')
+                                        : 'محافظت غیرفعال',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 14,
+                                      color: c.connected ? kText : kMuted,
+                                    ),
+                                  ),
+                                ),
+                                Container(
+                                  width: 10,
+                                  height: 10,
+                                  decoration: BoxDecoration(
+                                    color: !c.connected
+                                        ? kMuted
+                                        : (c.tunnel == TunnelState.ok ? kGreen : kAmber),
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _miniStat(
+                                    Icons.download_rounded,
+                                    fmtRate(c.downSpeed),
+                                    'دانلود',
+                                    kGreen,
+                                  ),
+                                ),
+                                Expanded(
+                                  child: _miniStat(
+                                    Icons.upload_rounded,
+                                    fmtRate(c.upSpeed),
+                                    'آپلود',
+                                    kBlue,
+                                  ),
+                                ),
+                                Expanded(
+                                  child: _miniStat(
+                                    Icons.data_usage_rounded,
+                                    fmtSize(c.downTotal + c.upTotal),
+                                    'مصرف',
+                                    kCyan,
+                                  ),
+                                ),
+                                Expanded(
+                                  child: _miniStat(
+                                    Icons.timer_outlined,
+                                    c.connected ? c.duration : '--',
+                                    'مدت',
+                                    kAmber,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          StatBox(value: '${c.logs.length}', label: 'کل'),
+                          const SizedBox(width: 8),
+                          StatBox(value: '$warns', label: 'هشدار', color: warns == 0 ? kMuted : kAmber),
+                          const SizedBox(width: 8),
+                          StatBox(value: '$errors', label: 'خطا', color: errors == 0 ? kMuted : kRed),
+                        ],
+                      ),
                     ],
                   ),
                 ),
