@@ -10,7 +10,6 @@ import 'pages/logs_page.dart';
 import 'pages/servers_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/subs_page.dart';
-import 'ui/cyber.dart';
 import 'ui/theme.dart';
 import 'ui/transitions.dart';
 
@@ -57,25 +56,19 @@ class ZeusApp extends StatelessWidget {
       // صفحات شفاف‌اند و ZeusBackground داخل آن‌ها (enabled=false) فقط child را برمی‌گرداند.
       builder: (ctx, child) => Directionality(
         textDirection: TextDirection.rtl,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ZeusBackground(
-              enabled: true,
-              // نوار ناوبری پایین (سه‌دکمه‌ای/ژستی): محتوا بالای آن می‌ماند و پس‌زمینه زیرش ادامه دارد
-              child: Builder(builder: (ctx2) {
-                final bottom = MediaQuery.viewPaddingOf(ctx2).bottom;
-                return Padding(
-                  padding: EdgeInsets.only(bottom: bottom),
-                  child: MediaQuery.removePadding(context: ctx2, removeBottom: true, child: child!),
-                );
-              }),
-            ),
-            // اسکن‌لاین و وینیت CRT روی کل برنامه (ورودی لمس را نمی‌گیرد)
-            // const CrtOverlay(), // disabled for cream UI
-            // ترمینال بوت؛ با لمس رد می‌شود و بعد از چند ثانیه محو می‌شود
-            const Positioned.fill(child: BootOverlay(version: kAppVersion)),
-          ],
+        child: ColoredBox(
+          color: kSurface,
+          child: Builder(builder: (ctx2) {
+            final bottom = MediaQuery.viewPaddingOf(ctx2).bottom;
+            return Padding(
+              padding: EdgeInsets.only(bottom: bottom),
+              child: MediaQuery.removePadding(
+                context: ctx2,
+                removeBottom: true,
+                child: child!,
+              ),
+            );
+          }),
         ),
       ),
       home: const ZeusShell(),

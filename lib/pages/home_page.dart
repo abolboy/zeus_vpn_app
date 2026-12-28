@@ -197,7 +197,6 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
               child: Icon(Icons.bolt_rounded, color: kCyan, size: 26),
             ),
             actions: [
-              Center(child: PaletteFlower(onTap: _nextTheme, onLongPress: _showPalette)),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 child: _quickButton(),
@@ -300,7 +299,7 @@ Widget _idleView() {
                   _transition
                       ? (sel?.displayName ?? 'WARP')
                       : (c.ready
-                          ? (c.nodes.isEmpty ? 'اشتراک یا سرور اضافه کنید' : 'برای اتصال دکمه را بزنید')
+                          ? (c.nodes.isEmpty ? 'پروفایل یا سرور اضافه کنید' : 'برای اتصال دکمه را بزنید')
                           : 'هستهٔ اتصال آماده نیست'),
                   style: TextStyle(color: c.ready ? kMuted : kRed, fontSize: 11.5),
                 ),

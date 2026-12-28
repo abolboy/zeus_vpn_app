@@ -241,7 +241,7 @@ class _ServersPageState extends State<ServersPage> {
                   }),
                 ),
                 IconButton(
-                  tooltip: 'افزودن اشتراک',
+                  tooltip: 'افزودن پروفایل',
                   icon: const Icon(Icons.add),
                   onPressed: widget.onGoSubs,
                 ),
@@ -251,7 +251,7 @@ class _ServersPageState extends State<ServersPage> {
                   icon: const Icon(Icons.more_vert),
                   onSelected: _onMenu,
                   itemBuilder: (_) => [
-                    const PopupMenuItem(value: 'refresh', child: Text('به‌روزرسانی اشتراک‌ها')),
+                    const PopupMenuItem(value: 'refresh', child: Text('به‌روزرسانی پروفایل‌ها')),
                     const PopupMenuItem(value: 'ping', child: Text('پینگ همه')),
                     const PopupMenuItem(value: 'clean', child: Text('حذف سرورهای بدون پینگ')),
                     PopupMenuItem(value: 'view', child: Text(c.settings.gridView ? 'نمایش لیستی' : 'نمایش شبکه‌ای (دو ستونه)')),
@@ -467,12 +467,12 @@ class _ServersPageState extends State<ServersPage> {
                   style: TextStyle(color: kText, fontWeight: FontWeight.w800, fontSize: 16)),
               const SizedBox(height: 8),
               Text(
-                'یک اشتراک HTTPS یا لینک تکی vless / vmess / trojan / ss اضافه کنید.\nلینک‌های تکی بعد از بروزرسانی اشتراک حفظ می‌شوند.',
+                'یک پروفایل HTTPS یا لینک تکی vless / vmess / trojan / ss اضافه کنید.\nلینک‌های تکی بعد از بروزرسانی اشتراک حفظ می‌شوند.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: kMuted, fontSize: 12.5, height: 1.45),
               ),
               const SizedBox(height: 18),
-              NeonButton(label: 'افزودن اشتراک / لینک', icon: Icons.add_link, onTap: widget.onGoSubs),
+              NeonButton(label: 'افزودن پروفایل / لینک', icon: Icons.add_link, onTap: widget.onGoSubs),
             ],
           ),
         ),

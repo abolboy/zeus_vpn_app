@@ -30,7 +30,7 @@ class _SubsPageState extends State<SubsPage> {
     if (err != null) {
       _snack(err, err: true);
     } else {
-      _snack('اشتراک اضافه شد');
+      _snack('پروفایل اضافه شد');
     }
   }
 
@@ -55,7 +55,7 @@ class _SubsPageState extends State<SubsPage> {
     final url = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('اشتراک یا کانفیگ تکی'),
+        title: const Text('افزودن پروفایل یا کانفیگ'),
         content: TextField(
           controller: ctl,
           autofocus: true,
@@ -90,7 +90,7 @@ class _SubsPageState extends State<SubsPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('حذف اشتراک'),
+        title: const Text('حذف پروفایل'),
         content: Text('«${s.name.isEmpty ? s.url : s.name}» حذف شود؟ سرورهای آن از لیست پاک می‌شوند.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('انصراف', style: TextStyle(color: kMuted))),
@@ -129,7 +129,7 @@ class _SubsPageState extends State<SubsPage> {
           child: Scaffold(
             backgroundColor: Colors.transparent,
             appBar: ZeusHeader(
-              title: 'اشتراک',
+              title: 'پروفایل‌ها',
               leading: widget.embed ? null : IconButton(icon: const Icon(Icons.arrow_forward), onPressed: widget.onBack),
             ),
             body: ListView(
@@ -144,14 +144,14 @@ class _SubsPageState extends State<SubsPage> {
                       Row(
                         children: [
                           const Expanded(
-                            child: Text('وضعیت اشتراک', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                            child: Text('وضعیت پروفایل‌ها', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                           ),
                           StatusBadge(active ? 'فعال' : 'خالی', color: active ? kGreen : kMuted),
                         ],
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        active ? '${c.subs.length} اشتراک • $okCount سالم' : 'هنوز اشتراکی اضافه نشده',
+                        active ? '${c.subs.length} پروفایل • $okCount سالم' : 'هنوز پروفایلی اضافه نشده',
                         style: TextStyle(color: kMuted, fontSize: 12),
                       ),
                       const Divider(height: 22),
@@ -165,22 +165,22 @@ class _SubsPageState extends State<SubsPage> {
                   ),
                 ),
 
-                const SectionLabel('مدیریت اشتراک'),
+                const SectionLabel('افزودن پروفایل'),
                 ZeusTile(
                   icon: Icons.content_paste_go,
-                  title: 'چسباندن از کلیپ‌بورد',
-                  subtitle: 'اشتراک یا لینک تکی از کلیپ‌بورد',
+                  title: 'افزودن لینک',
+                  subtitle: 'وارد کردن لینک پروفایل از کلیپ‌بورد',
                   onTap: c.loadingSubs ? null : _pasteFromClipboard,
                 ),
                 ZeusTile(
                   icon: Icons.edit_note,
-                  title: 'وارد کردن دستی لینک',
+                  title: 'وارد کردن کانفیگ',
                   subtitle: 'https یا vless / vmess / trojan / ss',
                   onTap: c.loadingSubs ? null : _manualDialog,
                 ),
                 ZeusTile(
                   icon: Icons.sync,
-                  title: 'به‌روزرسانی اشتراک',
+                  title: 'به‌روزرسانی پروفایل‌ها',
                   subtitle: 'به‌روزرسانی سرورها و تنظیمات',
                   trailing: c.loadingSubs
                       ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: kGreen))
@@ -215,7 +215,7 @@ class _SubsPageState extends State<SubsPage> {
                 ),
 
                 if (c.subs.isNotEmpty) ...[
-                  const SectionLabel('اشتراک‌های شما'),
+                  const SectionLabel('پروفایل‌های ذخیره‌شده'),
                   ...c.subs.asMap().entries.map((e) => _subTile(e.key, e.value)),
                 ],
               ],
@@ -298,7 +298,7 @@ class _SubsPageState extends State<SubsPage> {
                   s.lastOk ? '${s.nodeCount} سرور • ${_ago(s.lastSync)}' : 'دریافت ناموفق • ${_ago(s.lastSync)}',
                   style: TextStyle(color: s.lastOk ? kMuted : kRed, fontSize: 11),
                 ),
-                if (s.total > 0 || s.expire > 0) _metaLine(s),
+                
               ],
             ),
           ),

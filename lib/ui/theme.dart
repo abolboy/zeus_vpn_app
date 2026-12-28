@@ -432,20 +432,35 @@ class CyberBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(cut.clamp(12.0, 24.0).toDouble());
     Widget body = Material(
-      color: fill ?? Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        splashColor: color.withValues(alpha: .15),
-        highlightColor: color.withValues(alpha: .08),
-        child: Padding(padding: padding, child: child),
+      color: Colors.transparent,
+      child: Ink(
+        decoration: BoxDecoration(
+          color: fill ?? kSurface2,
+          borderRadius: radius,
+          border: Border.all(color: color.withValues(alpha: .24), width: borderWidth),
+          boxShadow: softInflated(elev: glow ? 11 : 7),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          splashColor: color.withValues(alpha: .12),
+          highlightColor: color.withValues(alpha: .06),
+          child: Padding(padding: padding, child: child),
+        ),
       ),
     );
-    if (blur) body = BackdropFilter(filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10), child: body);
-    return CustomPaint(
-      foregroundPainter: _CyberBorderPainter(color: color, cut: cut, width: borderWidth, glow: glow, brackets: brackets),
-      child: ClipPath(clipper: _ChamferClipper(cut), child: body),
-    );
+    if (blur) {
+      body = ClipRRect(
+        borderRadius: radius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+          child: body,
+        ),
+      );
+    }
+    return body;
   }
 }
 
@@ -455,7 +470,7 @@ class GlassCard extends StatelessWidget {
   final EdgeInsetsGeometry margin;
   final Color? borderColor;
   final bool glow;
-  final bool hud; // براکت‌های گوشه برای کارت‌های مهم
+  final bool hud;
   final VoidCallback? onTap;
   final double radius;
   const GlassCard({
@@ -467,27 +482,27 @@ class GlassCard extends StatelessWidget {
     this.glow = false,
     this.hud = false,
     this.onTap,
-    this.radius = 16,
+    this.radius = 20,
   });
 
   @override
   Widget build(BuildContext context) {
-    final r = radius.clamp(8.0, 28.0).toDouble();
-    final border = (borderColor ?? kBorder).withValues(alpha: .28);
+    final r = radius.clamp(14.0, 28.0).toDouble();
+    final shape = BorderRadius.circular(r);
     final card = Container(
       padding: padding,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(r),
-        gradient: LinearGradient(
+        borderRadius: shape,
+        gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            kSurface2,
-            kSurface,
-          ],
+          colors: [Color(0xFFFFF7ED), Color(0xFFF1DDC8)],
         ),
-        border: Border.all(color: border, width: 1),
-        boxShadow: softInflated(elev: glow || hud ? 12 : 8),
+        border: Border.all(
+          color: (borderColor ?? const Color(0xFFD6A344)).withValues(alpha: .22),
+          width: 1,
+        ),
+        boxShadow: softInflated(elev: glow || hud ? 13 : 9),
       ),
       child: child,
     );
@@ -499,14 +514,13 @@ class GlassCard extends StatelessWidget {
               color: Colors.transparent,
               child: InkWell(
                 onTap: onTap,
-                borderRadius: BorderRadius.circular(r),
+                borderRadius: shape,
                 child: card,
               ),
             ),
     );
   }
 }
-
 
 class ZeusHeader extends StatelessWidget implements PreferredSizeWidget {
   final String title;
@@ -535,77 +549,54 @@ class SectionLabel extends StatelessWidget {
   final String text;
   final IconData? icon;
   final Color? _color;
-  Color get color => _color ?? kCyan;
+  Color get color => _color ?? kText;
   const SectionLabel(this.text, {super.key, this.icon, Color? color}) : _color = color;
 
   @override
-  Widget build(BuildContext context) {
-    final ascii = isAscii(text);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
-      child: Row(
-        children: [
-          Text('●', style: TextStyle(color: color, fontSize: 10)),
-          const SizedBox(width: 6),
-          if (icon != null) ...[
-            Icon(icon, size: 14, color: color),
-            const SizedBox(width: 6),
-          ],
-          Text(
-            text,
-            style: TextStyle(
-              color: color,
-              fontFamily: ascii ? kMono : null,
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              letterSpacing: ascii ? 1.4 : 0,
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
+        child: Row(
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 17, color: kCyan),
+              const SizedBox(width: 8),
+            ],
+            Text(
+              text,
+              style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w800),
             ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Container(
-              height: 1,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(colors: [color.withValues(alpha: .5), Colors.transparent]),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Container(
+                height: 1,
+                color: const Color(0xFFDCC7AF).withValues(alpha: .65),
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
+          ],
+        ),
+      );
 }
 
-// ───────────────────────── متن نئونی ─────────────────────────
 class NeonText extends StatelessWidget {
   final String text;
   final double size;
   final Color? _color;
-  Color get color => _color ?? kCyan;
+  Color get color => _color ?? kText;
   final FontWeight weight;
   const NeonText(this.text, {super.key, this.size = 20, Color? color, this.weight = FontWeight.w900}) : _color = color;
 
   @override
-  Widget build(BuildContext context) {
-    final ascii = isAscii(text);
-    return Text(
-      text,
-      style: TextStyle(
-        fontFamily: ascii ? kMono : null,
-        fontSize: size,
-        fontWeight: weight,
-        // letterSpacing اتصال حروف فارسی را می‌شکند
-        letterSpacing: ascii ? 2 : 0,
-        color: kText,
-        shadows: [
-          Shadow(color: color.withValues(alpha: .18), blurRadius: 6, offset: const Offset(0, 1)),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Text(
+        text,
+        style: TextStyle(
+          fontSize: size,
+          fontWeight: weight,
+          letterSpacing: 0,
+          color: kText,
+        ),
+      );
 }
 
-// ───────────────────────── نقطهٔ ضربان‌دار ─────────────────────────
 class PulseDot extends StatefulWidget {
   final Color color;
   final double size;
@@ -670,46 +661,47 @@ class NeonButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onTap != null;
-    final fg = outlined ? color : Colors.black;
+    final fill = outlined ? const Color(0xFFF8EBDD) : const Color(0xFFD6A344);
+    final foreground = outlined ? color : const Color(0xFF30251D);
     return AnimatedOpacity(
-      duration: const Duration(milliseconds: 200),
-      opacity: enabled ? 1 : .45,
-      // ConstrainedBox: داخل Row (عرض نامحدود) Flexible خطای «unbounded width» می‌داد؛
-      // با سقف عرض، هم نام‌های بلند کوتاه می‌شوند و هم در Row/Column کرش نمی‌کند
+      duration: const Duration(milliseconds: 180),
+      opacity: enabled ? 1 : .48,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 280),
         child: CyberBox(
-        color: color.withValues(alpha: outlined ? .8 : 1),
-        fill: outlined ? color.withValues(alpha: .08) : color,
-        cut: 10,
-        glow: enabled,
-        onTap: onTap,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: 18, color: fg),
-              const SizedBox(width: 8),
-            ],
-            // Flexible: نام‌های طولانی سرور (مثل دکمهٔ «انتخاب سرور» در خانه) به‌جای
-            // سرریز شدن و خطوط زرد، با سه‌نقطه کوتاه می‌شوند
-            Flexible(
-              child: Text(label,
+          color: color.withValues(alpha: .34),
+          fill: fill,
+          cut: 18,
+          glow: false,
+          onTap: onTap,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 18, color: foreground),
+                const SizedBox(width: 8),
+              ],
+              Flexible(
+                child: Text(
+                  label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                      color: fg, fontWeight: FontWeight.w800, fontSize: 13, letterSpacing: isAscii(label) ? .6 : 0)),
-            ),
-          ],
+                    color: foreground,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
 }
 
-// ───────────────────────── بج وضعیت ─────────────────────────
 class StatusBadge extends StatelessWidget {
   final String text;
   final Color? _color;
@@ -787,23 +779,30 @@ class PillTabs extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8),
         child: Row(
           children: List.generate(items.length, (i) {
-            final sel = i == index;
+            final selected = i == index;
             return Padding(
-              padding: const EdgeInsets.only(left: 8),
-              child: CyberBox(
-                color: sel ? kCyan : kBorder,
-                fill: sel ? kCyan.withValues(alpha: .16) : kSurface2.withValues(alpha: .6),
-                cut: 7,
-                glow: sel,
-                onTap: () => onChanged(i),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                child: Text(
-                  items[i],
-                  style: TextStyle(
-                    color: sel ? kCyan : kMuted,
-                    fontFamily: isAscii(items[i]) ? kMono : null,
-                    fontSize: 12,
-                    fontWeight: sel ? FontWeight.w800 : FontWeight.w600,
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: () => onChanged(i),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                    decoration: BoxDecoration(
+                      color: selected ? const Color(0xFFD6A344) : const Color(0xFFF8EBDD),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: const Color(0xFFD6A344).withValues(alpha: selected ? .65 : .20)),
+                      boxShadow: softInflated(elev: selected ? 7 : 5),
+                    ),
+                    child: Text(
+                      items[i],
+                      style: TextStyle(
+                        color: selected ? const Color(0xFF30251D) : kMuted,
+                        fontSize: 12,
+                        fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -813,7 +812,6 @@ class PillTabs extends StatelessWidget {
       );
 }
 
-// ───────────────────────── جعبهٔ آیکون نئونی ─────────────────────────
 class NeonIconBox extends StatelessWidget {
   final IconData icon;
   final Color? _color;
@@ -825,17 +823,22 @@ class NeonIconBox extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
         width: size,
         height: size,
-        child: CyberBox(
-          color: color.withValues(alpha: .65),
-          fill: color.withValues(alpha: .12),
-          cut: 8,
-          glow: true,
-          child: Center(child: Icon(icon, color: color, size: size * .5)),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFFFFF8EF), Color(0xFFEED8C0)],
+            ),
+            border: Border.all(color: color.withValues(alpha: .24)),
+            boxShadow: softInflated(elev: 7),
+          ),
+          child: Center(child: Icon(icon, color: color, size: size * .48)),
         ),
       );
 }
 
-// ───────────────────────── ردیف لیستی ─────────────────────────
 class ZeusTile extends StatelessWidget {
   final IconData? icon;
   final Widget? leading;

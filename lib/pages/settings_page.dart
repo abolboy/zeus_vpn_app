@@ -72,7 +72,7 @@ class _SettingsPageState extends State<SettingsPage> {
           width: double.maxFinite,
           height: 380,
           child: c.nodes.isEmpty
-              ? const Center(child: Text('اول یک اشتراک اضافه کنید'))
+              ? const Center(child: Text('اول یک پروفایل اضافه کنید'))
               : ListView(
                   children: [
                     ListTile(
