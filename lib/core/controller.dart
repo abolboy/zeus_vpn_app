@@ -425,31 +425,38 @@ class ZeusController extends ChangeNotifier {
 
   /// چند بار از داخل تونل به اینترنت می‌زند؛ موفق شد → IP را می‌گیرد
   Future<void> _verifyTunnel(int gen) async {
-    // Soft verification — اگر ترافیک واقعی آمد تونل را OK می‌دانیم
-    // مخصوص WARP / Aether که گاهی دانلود کم است
-    final total0 = upTotal + downTotal;
-    if (total0 > 8 * 1024) {
-      log(LogKind.connection, 'Tunnel OK via live traffic (${(total0 / 1024).toStringAsFixed(1)} KB)');
-      tunnel = TunnelState.ok;
-      notifyListeners();
-      return;
-    }
-
-    // تا ۱۲ ثانیه صبر کن و ترافیک را چک کن
-    for (var i = 0; i < 12; i++) {
-      if (gen != _connGen) return; // نسل جدیدتر آمده
-      await Future.delayed(const Duration(seconds: 1));
-      final t = upTotal + downTotal;
-      if (t > 6 * 1024) {
-        log(LogKind.connection, 'Tunnel OK (soft traffic ${(t / 1024).toStringAsFixed(1)} KB)');
+    tunnel = TunnelState.checking;
+    notifyListeners();
+    final base = upTotal + downTotal;
+    for (var i = 0; i < 4; i++) {
+      if (gen != _connGen || !connected) return;
+      try {
+        final d = await _v2ray
+            .getConnectedServerDelay(url: pingUrl)
+            .timeout(const Duration(seconds: 5));
+        if (gen != _connGen || !connected) return;
+        if (d >= 0) {
+          log(LogKind.connection, 'Tunnel OK (probe ${d}ms)');
+          tunnel = TunnelState.ok;
+          notifyListeners();
+          unawaited(_fetchIp(gen));
+          return;
+        }
+      } catch (e) {
+        log(LogKind.connection, 'probe try ${i + 1}: $e', LogLevel.warn);
+      }
+      final grew = (upTotal + downTotal) - base;
+      if (grew > 2048) {
+        log(LogKind.connection, 'Tunnel OK (traffic +${(grew / 1024).toStringAsFixed(1)} KB)');
         tunnel = TunnelState.ok;
         notifyListeners();
+        unawaited(_fetchIp(gen));
         return;
       }
+      await Future.delayed(const Duration(milliseconds: 600));
     }
-
-    if (gen != _connGen) return;
-    log(LogKind.connection, 'Tunnel verification failed (no meaningful traffic)', LogLevel.warn);
+    if (gen != _connGen || !connected) return;
+    log(LogKind.connection, 'Tunnel verification failed', LogLevel.warn);
     tunnel = TunnelState.failed;
     notifyListeners();
   }

@@ -117,13 +117,13 @@ class ConfigBuilder {
     };
     final cfg = _wrap(<String, dynamic>{}, [socks, _dnsOut(), _directOut(), _blockOut()]);
     cfg["dns"] = <String, dynamic>{
-      "servers": <dynamic>["1.1.1.1", "8.8.8.8"],
+      "servers": <dynamic>["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"],
       "queryStrategy": "UseIPv4",
     };
     cfg["routing"] = <String, dynamic>{
       "domainStrategy": "AsIs",
       "rules": <Map<String, dynamic>>[
-        <String, dynamic>{"type": "field", "ip": <String>["geoip:private"], "outboundTag": "direct"},
+        <String, dynamic>{"type": "field", "port": "53", "outboundTag": "dns-out"},
         <String, dynamic>{"type": "field", "network": "tcp,udp", "outboundTag": "proxy"},
       ],
     };
@@ -143,22 +143,14 @@ Map<String, dynamic> buildWarpOnly() {
     ];
     final cfg = _wrap(<String, dynamic>{}, outbounds);
     cfg['dns'] = <String, dynamic>{
-      'servers': <dynamic>['1.1.1.1', '8.8.8.8'],
+      'servers': <dynamic>['https://1.1.1.1/dns-query', 'https://8.8.8.8/dns-query'],
       'queryStrategy': 'UseIPv4',
     };
     cfg['routing'] = <String, dynamic>{
       'domainStrategy': 'AsIs',
       'rules': <Map<String, dynamic>>[
-        <String, dynamic>{
-          'type': 'field',
-          'ip': <String>['geoip:private'],
-          'outboundTag': 'direct',
-        },
-        <String, dynamic>{
-          'type': 'field',
-          'network': 'tcp,udp',
-          'outboundTag': 'proxy',
-        },
+        <String, dynamic>{'type': 'field', 'port': '53', 'outboundTag': 'dns-out'},
+        <String, dynamic>{'type': 'field', 'network': 'tcp,udp', 'outboundTag': 'proxy'},
       ],
     };
     return cfg;
