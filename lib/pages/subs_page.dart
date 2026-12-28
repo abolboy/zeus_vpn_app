@@ -241,35 +241,6 @@ class _SubsPageState extends State<SubsPage> {
     _snack(err ?? 'پشتیبان بازیابی شد', err: err != null);
   }
 
-  /// حجم مصرفی و انقضا (از هدر `subscription-userinfo` یا توضیح ابتدای اشتراک)
-  Widget _metaLine(SubRecord s) {
-    final parts = <String>[];
-    if (s.total > 0) parts.add('${fmtSize(s.used)} از ${fmtSize(s.total)}');
-    final nowMs = DateTime.now().millisecondsSinceEpoch;
-    if (s.expire > 0) {
-      final left = DateTime.fromMillisecondsSinceEpoch(s.expire * 1000).difference(DateTime.now()).inDays;
-      parts.add(s.expire * 1000 < nowMs ? 'منقضی شده' : '$left روز مانده');
-    }
-    final frac = s.total > 0 ? (s.used / s.total).clamp(0.0, 1.0).toDouble() : 0.0;
-    final warn = frac > .9 || (s.expire > 0 && s.expire * 1000 < nowMs);
-    final col = warn ? kRed : kGreen;
-    return Padding(
-      padding: const EdgeInsets.only(top: 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (s.total > 0)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(3),
-              child: LinearProgressIndicator(value: frac, minHeight: 4, color: col, backgroundColor: kBorder),
-            ),
-          const SizedBox(height: 3),
-          Text(parts.join(' • '), style: TextStyle(color: col, fontSize: 11)),
-        ],
-      ),
-    );
-  }
-
   Widget _subTile(int i, SubRecord s) {
     final title = s.name.isEmpty ? (Uri.tryParse(s.url)?.host ?? s.url) : s.name;
     return GlassCard(
@@ -298,7 +269,6 @@ class _SubsPageState extends State<SubsPage> {
                   s.lastOk ? '${s.nodeCount} سرور • ${_ago(s.lastSync)}' : 'دریافت ناموفق • ${_ago(s.lastSync)}',
                   style: TextStyle(color: s.lastOk ? kMuted : kRed, fontSize: 11),
                 ),
-                
               ],
             ),
           ),

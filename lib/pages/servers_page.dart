@@ -467,7 +467,7 @@ class _ServersPageState extends State<ServersPage> {
                   style: TextStyle(color: kText, fontWeight: FontWeight.w800, fontSize: 16)),
               const SizedBox(height: 8),
               Text(
-                'یک پروفایل HTTPS یا لینک تکی vless / vmess / trojan / ss اضافه کنید.\nلینک‌های تکی بعد از بروزرسانی اشتراک حفظ می‌شوند.',
+                'یک پروفایل HTTPS یا لینک تکی vless / vmess / trojan / ss اضافه کنید.\nلینک‌های تکی بعد از به‌روزرسانی پروفایل‌ها حفظ می‌شوند.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: kMuted, fontSize: 12.5, height: 1.45),
               ),

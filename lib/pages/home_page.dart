@@ -194,7 +194,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
             title: 'ZEUS VPN',
             leading: Padding(
               padding: const EdgeInsetsDirectional.only(start: 8),
-              child: Icon(Icons.bolt_rounded, color: kCyan, size: 26),
+              child: Image.asset('assets/brand/zeus_icon.jpg', width: 38, height: 38, fit: BoxFit.contain),
             ),
             actions: [
               Padding(
