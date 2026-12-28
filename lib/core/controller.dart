@@ -450,6 +450,27 @@ class ZeusController extends ChangeNotifier {
     final gapMs = warpPath ? 800 : 600;
 
     Future<bool> confirmViaProxy() async {
+      if (_aetherActive) {
+        // مسیر WARP فقط وقتی سالم است که Cloudflare خودش warp=on گزارش کند
+        try {
+          final r = await _proxyDio.get<String>(
+              'https://www.cloudflare.com/cdn-cgi/trace',
+              options: Options(responseType: ResponseType.plain));
+          if (gen != _connGen || !connected) return false;
+          final body = r.data ?? '';
+          final warpState =
+              RegExp(r'^warp=(\w+)', multiLine: true).firstMatch(body)?.group(1);
+          final ip = RegExp(r'^ip=(\S+)', multiLine: true).firstMatch(body)?.group(1);
+          log(LogKind.connection, 'Trace: warp=$warpState ip=$ip');
+          if ((warpState != 'on' && warpState != 'plus') || ip == null) return false;
+          publicIp = ip;
+          notifyListeners();
+          return true;
+        } catch (e) {
+          log(LogKind.connection, 'Trace failed: $e', LogLevel.warn);
+          return false;
+        }
+      }
       for (final url in kIpUrls) {
         if (gen != _connGen || !connected) return false;
         final ip = await _tryIp(_proxyDio, url);
@@ -500,6 +521,9 @@ class ZeusController extends ChangeNotifier {
     }
     if (gen != _connGen || !connected) return;
     log(LogKind.connection, 'Tunnel verification failed (no proxy IP)', LogLevel.warn);
+    if (_aetherActive) {
+      log(LogKind.core, 'Aether log: ${await AetherBridge.lastError()}', LogLevel.warn);
+    }
     tunnel = TunnelState.failed;
     publicIp = '--';
     notifyListeners();
@@ -572,6 +596,9 @@ class ZeusController extends ChangeNotifier {
   List<String>? _blockedAppsForVpn() {
     final set = <String>{...settings.bypassApps};
     if (settings.autoBypassIranApps) set.addAll(kIranAppPackages);
+    // Aether یک پردازهٔ فرزند با همان UID اپ است؛ اگر خود اپ از VPN مستثنی نشود،
+    // ترافیک WARP دوباره وارد TUN می‌شود و حلقه می‌سازد.
+    if (_aetherActive) set.add('ir.zeus.zeus_vpn');
     if (set.isEmpty) return null;
     return set.toList();
   }
@@ -705,23 +732,29 @@ Future<String?> connect() async {
           _aetherActive = false;
         } else {
           await AetherBridge.stop();
-          // h2 + ip both داخل native؛ اینجا فقط mode را پاس می‌دهیم
-          final aok = await AetherBridge.start(mode: 'h2');
-          if (!aok) {
-            final aerr = await AetherBridge.lastError();
-            log(LogKind.core, 'Aether start failed: $aerr — Xray WG fallback', LogLevel.warn);
-            _aetherActive = false;
+          _aetherActive = false;
+          if (await AetherBridge.portBusy()) {
+            log(LogKind.core,
+                'Port 1819 is already in use (old Aether or another app). Force-stop it and retry.',
+                LogLevel.warn);
           } else {
-            log(LogKind.core, 'Aether process started; waiting SOCKS :1819');
-            final ready = await AetherBridge.waitSocksReady(timeoutSec: 35);
-            if (!ready) {
-              final aerr = await AetherBridge.lastError();
-              log(LogKind.core, 'SOCKS not ready: $aerr — Xray WG fallback', LogLevel.warn);
-              try { await AetherBridge.stop(); } catch (_) {}
-              _aetherActive = false;
-            } else {
-              _aetherActive = true;
-              log(LogKind.core, 'Aether SOCKS ready on 127.0.0.1:1819');
+            for (var attempt = 0; attempt < AetherBridge.attempts; attempt++) {
+              final aok = await AetherBridge.start(mode: 'h2', attempt: attempt);
+              if (aok) {
+                log(LogKind.core, 'Aether attempt ${attempt + 1}; waiting SOCKS :1819');
+                if (await AetherBridge.waitSocksReady(timeoutSec: 40)) {
+                  _aetherActive = true;
+                  log(LogKind.core, 'Aether SOCKS ready on 127.0.0.1:1819');
+                  break;
+                }
+              }
+              log(LogKind.core,
+                  'Aether attempt ${attempt + 1} failed: ${await AetherBridge.lastError()}',
+                  LogLevel.warn);
+              await AetherBridge.stop();
+            }
+            if (!_aetherActive) {
+              log(LogKind.core, 'Aether unavailable — Xray WG fallback', LogLevel.warn);
             }
           }
         }

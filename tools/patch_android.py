@@ -174,13 +174,13 @@ def patch_icons() -> None:
 
 
 
-MAIN_ACTIVITY_MARK = "ZEUS: aether-channel-v2"
+MAIN_ACTIVITY_MARK = "ZEUS: aether-channel-v3"
 
 
 
 MAIN_ACTIVITY_CONTENT = r"""package {pkg}
 
-// ZEUS: aether-channel-v2
+// ZEUS: aether-channel-v3
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
@@ -234,12 +234,12 @@ class MainActivity : FlutterActivity() {
                         val mode = call.argument<String>("mode") ?: "masque"
                         val bind = call.argument<String>("bind") ?: "127.0.0.1:1819"
                         try {
-                            result.success(AetherGate.start(this, mode, bind))
+                            result.success(AetherGate.start(this, mode, bind, call.argument<Int>("attempt") ?: 0))
                         } catch (e: Exception) {
                             result.error("aether", e.message, null)
                         }
                     }
-                    "lastError" -> result.success(AetherGate.lastError)
+                    "lastError" -> result.success(AetherGate.report())
                     "stop" -> {
                         try { AetherGate.stop() } catch (_: Exception) {}
                         result.success(null)
@@ -269,6 +269,12 @@ class MainActivity : FlutterActivity() {
 object AetherGate {
     private var process: Process? = null
     @Volatile var lastError: String = ""
+    private val logBuf = ArrayDeque<String>()
+
+    fun report(): String {
+        val tail = synchronized(logBuf) { logBuf.joinToString("\n") }
+        return listOf(lastError, tail).filter { it.isNotBlank() }.joinToString("\n")
+    }
     private const val TAG = "AetherGate"
 
     private fun candidates(ctx: android.content.Context): List<java.io.File> {
@@ -346,7 +352,7 @@ object AetherGate {
         return false
     }
 
-    fun start(ctx: android.content.Context, mode: String, bind: String): Boolean {
+    fun start(ctx: android.content.Context, mode: String, bind: String, attempt: Int): Boolean {
         // فقط process را fire-and-forget می‌کند؛ wait برای SOCKS در Dart انجام می‌شود
         // تا MethodChannel (main thread) بلاک نشود → رفع ANR
         stop()
@@ -365,31 +371,22 @@ object AetherGate {
         val dataDir = java.io.File(ctx.filesDir, "aether_data")
         if (!dataDir.exists()) dataDir.mkdirs()
 
-        // PattNG-style: H2+both اول (ایران)، بعد H3، بعد dual ساده
-        val preferH2 = mode.contains("h2") || mode == "masque" || mode.isBlank()
-        val attempts = if (preferH2) listOf(
-            listOf(bin.absolutePath, "--bind", bind, "--protocol", "masque", "--h2", "--ip", "both",
-                "--scan", "turbo", "--masque-sni", "www.cloudflare.com", "--quick-reconnect"),
-            listOf(bin.absolutePath, "--bind", bind, "--protocol", "masque", "--h3", "--ip", "both",
-                "--scan", "turbo", "--masque-sni", "www.cloudflare.com", "--quick-reconnect"),
-            listOf(bin.absolutePath, "--bind", bind, "--masque", "--dual", "--scan", "turbo", "--quick-reconnect")
-        ) else listOf(
-            listOf(bin.absolutePath, "--bind", bind, "--protocol", "masque", "--h3", "--ip", "both",
-                "--scan", "turbo", "--masque-sni", "www.cloudflare.com", "--quick-reconnect"),
-            listOf(bin.absolutePath, "--bind", bind, "--protocol", "masque", "--h2", "--ip", "both",
-                "--scan", "turbo", "--masque-sni", "www.cloudflare.com", "--quick-reconnect")
+        // ترکیب‌ها به‌ترتیب امتحان می‌شوند؛ حلقهٔ تلاش در Dart است
+        val base = listOf(bin.absolutePath, "--bind", bind, "--masque")
+        val attempts = listOf(
+            base + listOf("--h2", "-4", "--scan", "balanced", "--quick-reconnect"),
+            base + listOf("-4", "--scan", "balanced", "--quick-reconnect"),
+            base + listOf("--dual", "--scan", "turbo", "--quick-reconnect")
         )
 
-        val logBuf = StringBuilder()
-        // فقط اولین attempt را اینجا start می‌کنیم؛ اگر مرد، Dart دوباره start می‌زند
-        val args = attempts[0]
+        synchronized(logBuf) { logBuf.clear() }
+        val args = attempts[attempt.coerceIn(0, attempts.size - 1)]
         return try {
             val pb = ProcessBuilder(args)
             pb.redirectErrorStream(true)
             pb.directory(dataDir)
             val env = pb.environment()
             env["HOME"] = dataDir.absolutePath
-            env["AETHER_CONFIG"] = dataDir.absolutePath
             val nld = ctx.applicationInfo.nativeLibraryDir ?: ""
             val prev = env["LD_LIBRARY_PATH"]
             env["LD_LIBRARY_PATH"] = if (prev.isNullOrEmpty()) nld else "$nld:$prev"
@@ -397,18 +394,16 @@ object AetherGate {
             process = proc
             Thread {
                 try {
-                    proc.inputStream.bufferedReader().useLines { lines ->
-                        lines.take(80).forEach { line ->
-                            synchronized(logBuf) { logBuf.appendLine(line) }
-                            android.util.Log.i(TAG, line)
+                    // خروجی باید تا آخر خوانده شود؛ بستن pipe پردازه را از کار می‌اندازد
+                    proc.inputStream.bufferedReader().forEachLine { raw ->
+                        val line = raw.replace(Regex("\u001B\\[[0-9;]*m"), "")
+                        synchronized(logBuf) {
+                            logBuf.addLast(line)
+                            while (logBuf.size > 25) logBuf.removeFirst()
                         }
+                        android.util.Log.i(TAG, line)
                     }
                 } catch (_: Throwable) {}
-                if (!proc.isAlive) {
-                    val code = try { proc.exitValue() } catch (_: Throwable) { -1 }
-                    lastError = "exited code=$code; " + synchronized(logBuf) { logBuf.toString().take(300) }
-                    android.util.Log.w(TAG, lastError)
-                }
             }.start()
             // بدون Thread.sleep — فوری true برمی‌گردیم؛ SOCKS را Dart چک می‌کند
             true
@@ -420,7 +415,12 @@ object AetherGate {
     }
 
     fun stop() {
-        try { process?.destroy() } catch (_: Throwable) {}
+        try {
+            process?.let {
+                it.destroy()
+                if (!it.waitFor(1, java.util.concurrent.TimeUnit.SECONDS)) it.destroyForcibly()
+            }
+        } catch (_: Throwable) {}
         process = null
     }
 }

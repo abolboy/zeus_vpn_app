@@ -60,10 +60,25 @@ class AetherBridge {
     }
   }
 
-  static Future<bool> start({String mode = 'h2'}) async {
+  /// تعداد ترکیب‌های آرگومان در AetherGate (patch_android.py)
+  static const int attempts = 3;
+
+  static Future<bool> portBusy() async {
+    try {
+      final s = await Socket.connect('127.0.0.1', socksPort,
+          timeout: const Duration(milliseconds: 400));
+      s.destroy();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> start({String mode = 'h2', int attempt = 0}) async {
     try {
       final ok = await _ch.invokeMethod<bool>('start', <String, dynamic>{
         'mode': mode,
+        'attempt': attempt,
         'bind': '127.0.0.1:1819',
         'socksPort': 1819,
       });
@@ -82,6 +97,7 @@ class AetherBridge {
         s.destroy();
         return true;
       } catch (_) {
+        if (!await isRunning()) return false; // پردازه مرده؛ منتظر نمان
         await Future.delayed(const Duration(milliseconds: 400));
       }
     }
