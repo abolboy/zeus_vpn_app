@@ -193,12 +193,26 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           appBar: ZeusHeader(
             title: 'ZEUS VPN',
             leading: Padding(
-              padding: const EdgeInsetsDirectional.only(start: 8),
-              child: Image.asset('assets/brand/zeus_icon.jpg', width: 38, height: 38, fit: BoxFit.contain),
+              padding: const EdgeInsetsDirectional.only(start: 6),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.asset(
+                  'assets/brand/zeus_icon.jpg',
+                  width: 36,
+                  height: 36,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Icon(Icons.bolt_rounded, color: kCyan, size: 28),
+                ),
+              ),
             ),
             actions: [
+              IconButton(
+                tooltip: 'پالت رنگ',
+                icon: Icon(Icons.palette_outlined, color: kMuted, size: 22),
+                onPressed: _showPalette,
+              ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                padding: const EdgeInsetsDirectional.only(end: 6),
                 child: _quickButton(),
               ),
             ],
@@ -307,8 +321,6 @@ Widget _idleView() {
             ),
           ),
         ),
-        const SizedBox(height: 14),
-        Center(child: _engineChip()),
         const SizedBox(height: 12),
         // کارت انتخاب سرور — مثل ردیف سرور موکاپ
         GlassCard(
@@ -348,7 +360,7 @@ Widget _idleView() {
           ),
         ],
         const SizedBox(height: 16),
-        _apexMetricGrid(),
+        _softMetricRow(),
         _credit(),
       ],
     );
@@ -522,20 +534,16 @@ Widget _idleView() {
             child: const SizedBox.shrink(),
           ),
         ),
-        const SizedBox(height: 10),
-        Center(child: _engineChip()),
-        const SizedBox(height: 12),
-        // وضعیت + تایمر
+        const SizedBox(height: 14),
+        // وضعیت + تایمر — یک کپسول مثل موکاپ
         Center(
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
             decoration: BoxDecoration(
-              color: kSurface2,
-              borderRadius: BorderRadius.circular(22),
-              boxShadow: [
-                BoxShadow(color: const Color(0xFF30251D).withValues(alpha: .08), blurRadius: 10, offset: const Offset(2, 4)),
-                BoxShadow(color: Colors.white.withValues(alpha: .6), blurRadius: 8, offset: const Offset(-2, -2)),
-              ],
+              color: kSurface,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: kBorder),
+              boxShadow: softInflated(elev: 8),
             ),
             child: Column(
               children: [
@@ -550,7 +558,7 @@ Widget _idleView() {
                     const SizedBox(width: 8),
                     Text(
                       _stateText,
-                      style: TextStyle(color: kText, fontWeight: FontWeight.w800, fontSize: 15),
+                      style: TextStyle(color: kText, fontWeight: FontWeight.w800, fontSize: 14),
                     ),
                   ],
                 ),
@@ -559,8 +567,8 @@ Widget _idleView() {
                   c.duration,
                   style: TextStyle(
                     color: kText,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),

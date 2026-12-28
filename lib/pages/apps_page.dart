@@ -32,6 +32,7 @@ class _AppsPageState extends State<AppsPage> {
   List<_AppRow> _apps = const [];
   bool _loading = true;
   bool _system = false;
+  int _appFilter = 0; // 0 همه | 1 از طریق VPN | 2 مستقیم
   String? _error;
   bool _hinted = false;
   bool _fallback = false;
@@ -202,7 +203,7 @@ class _AppsPageState extends State<AppsPage> {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: ZeusHeader(
-          title: 'برنامه‌های مستثنی',
+          title: 'برنامه‌ها',
           leading: widget.embed
               ? null
               : IconButton(
@@ -256,7 +257,7 @@ class _AppsPageState extends State<AppsPage> {
                 ),
               ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
               child: GlassCard(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 child: TextField(
@@ -276,6 +277,33 @@ class _AppsPageState extends State<AppsPage> {
                 ),
               ),
             ),
+            // تب‌های موکاپ: مسدود(مستقیم) / مجاز(VPN) / همه
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Row(
+                children: [
+                  for (final e in [
+                    (2, 'مسدود'),
+                    (1, 'مجاز'),
+                    (0, 'همه'),
+                  ])
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 8),
+                      child: ChoiceChip(
+                        label: Text(e.$2, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                        selected: _appFilter == e.$1,
+                        onSelected: (_) => setState(() => _appFilter = e.$1),
+                        selectedColor: const Color(0xFFD6A344).withValues(alpha: .22),
+                        backgroundColor: kSurface2,
+                        side: BorderSide(
+                          color: _appFilter == e.$1 ? const Color(0xFFD6A344) : kBorder,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ),
+                ],
+              ),
+            ),
             Expanded(child: _body(list, sel)),
           ],
         ),
@@ -284,6 +312,12 @@ class _AppsPageState extends State<AppsPage> {
   }
 
   Widget _body(List<_AppRow> list, Set<String> sel) {
+    // فیلتر تب
+    if (_appFilter == 1) {
+      list = list.where((a) => !sel.contains(a.packageName)).toList();
+    } else if (_appFilter == 2) {
+      list = list.where((a) => sel.contains(a.packageName)).toList();
+    }
     if (_loading) {
       return const Center(
         child: CircularProgressIndicator(color: Color(0xFFD6A344)),
@@ -359,10 +393,9 @@ class _AppsPageState extends State<AppsPage> {
                   ],
                 ),
               ),
-              Checkbox(
-                value: on,
-                activeColor: kGreen,
-                checkColor: Colors.black,
+              Switch.adaptive(
+                value: !on, // روشن = از طریق VPN (خارج از bypass)
+                activeColor: const Color(0xFF19B96B),
                 onChanged: (_) => _toggle(a.packageName),
               ),
             ],
