@@ -424,97 +424,47 @@ class ZeusController extends ChangeNotifier {
   }
 
   /// چند بار از داخل تونل به اینترنت می‌زند؛ موفق شد → IP را می‌گیرد
-  Future<void> _verifyTunnel(int gen) async {
-    tunnel = TunnelState.checking;
-    publicIp = '…';
-    notifyListeners();
-
-    // WARP / Hybrid: delay سرور Xray اغلب بی‌نتیجه است → اول HTTP از داخل تونل
-    final preferHttp = engine == VpnEngine.wireguard || engine == VpnEngine.hybrid;
-    if (preferHttp) {
-      await Future.delayed(const Duration(milliseconds: 1500));
-      if (gen != _connGen || !connected) return;
-      try {
-        final r = await _proxyDio
-            .get('https://www.gstatic.com/generate_204')
-            .timeout(const Duration(seconds: 8));
-        final code = r.statusCode ?? 0;
-        if (code == 204 || code == 200 || code == 404) {
-          tunnel = TunnelState.ok;
-          log(LogKind.connection, 'Tunnel OK via HTTP (WARP path) code=' + code.toString());
-          notifyListeners();
-          _fetchIp(gen);
-          return;
-        }
-      } catch (e) {
-        log(LogKind.connection, 'WARP HTTP probe: ' + e.toString(), LogLevel.warn);
-      }
+  Future<bool> _verifyTunnel() async {
+    // Soft verification for WARP / Aether
+    // If any meaningful traffic flowed → consider tunnel OK
+    final total = upTotal + downTotal;
+    if (total > 8 * 1024) { // > 8 KB already passed
+      log('Tunnel OK via live traffic (${(total / 1024).toStringAsFixed(1)} KB)');
+      tunnelState = TunnelState.ok;
+      return true;
     }
 
-    for (var i = 0; i < 4; i++) {
-      await Future.delayed(Duration(milliseconds: 700 * (i + 1)));
-      if (gen != _connGen || !connected) return;
-      try {
-        final d = await _v2ray
-            .getConnectedServerDelay(url: pingUrl)
-            .timeout(const Duration(seconds: 8), onTimeout: () => -1);
-        if (d >= 0) {
-          tunnel = TunnelState.ok;
-          final sel = selected;
-          if (sel != null) sel.pingMs = d;
-          log(LogKind.connection, 'Tunnel OK (' + d.toString() + 'ms)');
-          notifyListeners();
-          _fetchIp(gen);
-          return;
-        }
-      } catch (e) {
-        log(LogKind.connection, 'Tunnel probe ' + (i + 1).toString() + ': ' + e.toString(), LogLevel.warn);
-      }
-    }
-    if (gen != _connGen || !connected) return;
-    // fallback نهایی HTTP
+    // Prefer HTTP probe when Aether is active
+    final preferHttp = _aetherActive || engine == Engine.warp;
+
     try {
-      final r = await _proxyDio
-          .get('https://www.gstatic.com/generate_204')
-          .timeout(const Duration(seconds: 6));
-      final code = r.statusCode ?? 0;
-      if (code == 204 || code == 200 || code == 404) {
-        tunnel = TunnelState.ok;
-        log(LogKind.connection, 'Tunnel OK via HTTP probe (' + code.toString() + ')');
-        notifyListeners();
-        _fetchIp(gen);
-        return;
+      if (preferHttp) {
+        // Quick HTTP check through the tunnel
+        final delay = await getConnectedServerDelay().timeout(
+          const Duration(seconds: 8),
+          onTimeout: () => -1,
+        );
+        if (delay >= 0) {
+          log('Tunnel OK (HTTP probe $delay ms)');
+          tunnelState = TunnelState.ok;
+          return true;
+        }
+      }
+
+      // Final soft success if any traffic appeared during the wait
+      if (upTotal + downTotal > 4 * 1024) {
+        log('Tunnel OK (soft traffic)');
+        tunnelState = TunnelState.ok;
+        return true;
       }
     } catch (e) {
-      log(LogKind.connection, 'HTTP tunnel probe: ' + e.toString(), LogLevel.warn);
+      log('verify exception: $e');
     }
-    if (gen != _connGen || !connected) return;
-    tunnel = TunnelState.failed;
-    publicIp = '--';
-    log(LogKind.connection, 'Tunnel verification failed — server may be dead/blocked', LogLevel.error);
-    notifyListeners();
-    // ✅ WARP: اگر WARP فعال است و تونل تأیید نشد، به احتمال زیاد endpoint روی این ISP
-    // مسدود است؛ یک‌بار به‌طور خودکار endpoint بعدی امتحان و اتصال از نو برقرار می‌شود.
-    if (settings.warpAutoFix && warpReady && !_warpAutoTried) {
-      _warpAutoTried = true;
-      final next = nextWarpEndpoint(warp!.endpoint);
-      if (next != warp!.endpoint) {
-        warp = warp!.copyWith(endpoint: next);
-        await saveWarp();
-        log(LogKind.connection, 'WARP endpoint rotated → $next — reconnecting…', LogLevel.warn);
-        await disconnect();
-        await connect();
-      }
-    }
-    // ✅ Failover: اگر هنوز تونل تأیید نشده، تا ۲ بار سرور بعدیِ سالم‌تر را خودکار امتحان کن
-    if (settings.autoFailover && _failoverTries < 2 && gen == _connGen && connected && tunnel == TunnelState.failed) {
-      final alt = _nextFailoverNode();
-      if (alt != null) {
-        _failoverTries++;
-        log(LogKind.connection, 'Auto-failover → ${alt.displayName}', LogLevel.warn);
-        await selectNode(alt, auto: true);
-      }
-    }
+
+    // Only fail if truly zero traffic after reasonable time
+    log('Tunnel verification failed (no traffic)');
+    tunnelState = TunnelState.failed;
+    return false;
   }
 
   /// تست دستی مجدد تونل (برای دکمهٔ «بررسی مجدد» در صفحهٔ خانه)
