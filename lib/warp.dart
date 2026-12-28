@@ -56,6 +56,26 @@ String nextWarpEndpoint(String current) {
   return kWarpEndpoints[1];
 }
 
+/// همیشه host:port — API کلودفلر گاهی فقط host می‌دهد
+String normalizeWarpEndpoint(String ep) {
+  final t = ep.trim();
+  if (t.isEmpty) return kWarpEndpoints.first;
+  // IPv6 [addr]:port را فعلاً نداریم؛ endpointهای WARP همه IPv4/دامنه:پورت‌اند
+  if (t.startsWith('engage.') || t.contains('cloudflareclient.com')) {
+    // دامنه را با اولین IP جایگزین کن
+    if (!t.contains(':') || t.split(':').length == 1) {
+      return kWarpEndpoints.first;
+    }
+    // engage...:port → IP همان پورت
+    final port = t.split(':').last;
+    final base = kWarpEndpoints.first.split(':').first;
+    return '$base:$port';
+  }
+  if (!t.contains(':')) return '$t:2408';
+  return t;
+}
+
+
 const String _kRegUrl = 'https://api.cloudflareclient.com/v0a2158/reg';
 
 // ───────────────────────── Exception ─────────────────────────
@@ -265,7 +285,7 @@ class WarpConfig {
       addrs.add(addressV6.contains('/') ? addressV6 : '$addressV6/128');
     }
     final peerKey = peerPublicKey.isNotEmpty ? peerPublicKey : kWarpPeerPublicKey;
-    final ep = endpointOverride ?? endpoint;
+    final ep = normalizeWarpEndpoint(endpointOverride ?? endpoint);
     final res = (reserved.length >= 3) ? reserved.sublist(0, 3) : <int>[0, 0, 0];
 
     return <String, dynamic>{
@@ -381,10 +401,19 @@ Future<WarpConfig> registerWarp({
       } catch (_) {}
     }
 
-    final String serverEp = (peerEp['host'] ?? '') as String;
-    final String endpoint = (preferredEndpoint != null && preferredEndpoint.isNotEmpty)
-        ? preferredEndpoint
-        : (serverEp.isNotEmpty ? serverEp : kWarpEndpoints.first);
+    final String serverHost = (peerEp['host'] ?? '') as String;
+    final dynamic serverPortRaw = peerEp['port'];
+    final int serverPort = serverPortRaw is int
+        ? serverPortRaw
+        : int.tryParse('$serverPortRaw') ?? 2408;
+    final String fromApi = serverHost.isEmpty
+        ? ''
+        : (serverHost.contains(':') ? serverHost : '$serverHost:$serverPort');
+    final String endpoint = normalizeWarpEndpoint(
+      (preferredEndpoint != null && preferredEndpoint.isNotEmpty)
+          ? preferredEndpoint
+          : (fromApi.isNotEmpty ? fromApi : kWarpEndpoints.first),
+    );
 
     return WarpConfig(
       privateKey: keys.privateKey,

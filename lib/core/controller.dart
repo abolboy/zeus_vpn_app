@@ -459,6 +459,23 @@ class ZeusController extends ChangeNotifier {
     log(LogKind.connection, 'Tunnel verification failed', LogLevel.warn);
     tunnel = TunnelState.failed;
     notifyListeners();
+
+    // چرخش endpoint برای WARP-only (UDP روی بعضی ISPها بسته است)
+    final warpOnlyNow = warpReady && (selUri == null || settings.warpMode == 'only' || engine == VpnEngine.wireguard);
+    if (warpOnlyNow && settings.warpAutoFix && !_warpAutoTried && warp != null && connected) {
+      _warpAutoTried = true;
+      final next = nextWarpEndpoint(warp!.endpoint);
+      log(LogKind.core, 'WARP autofix: rotate endpoint ' + warp!.endpoint + ' → ' + next);
+      warp = warp!.copyWith(endpoint: next);
+      await saveWarp();
+      try {
+        await disconnect();
+        await Future.delayed(const Duration(milliseconds: 400));
+        await connect();
+      } catch (e) {
+        log(LogKind.core, 'WARP autofix reconnect error: $e', LogLevel.warn);
+      }
+    }
   }
 
   /// تست دستی مجدد تونل (برای دکمهٔ «بررسی مجدد» در صفحهٔ خانه)
@@ -602,14 +619,16 @@ Future<String?> connect() async {
       final ok = await _v2ray.requestPermission();
       if (!ok) throw Exception('مجوز VPN داده نشد');
 
-      // WARP: دامنه engage روی ISPهای سانسورگر DNS خراب دارد → endpoint را به IP بچرخان
+      // WARP: endpoint را همیشه به host:port و ترجیحاً IP نرمال کن
       if (warpOnly && warp != null) {
-        final ep = warp!.endpoint;
-        if (ep.startsWith('engage.') || ep.contains('cloudflareclient.com')) {
-          final next = nextWarpEndpoint(ep);
-          warp = warp!.copyWith(endpoint: next);
+        var ep = normalizeWarpEndpoint(warp!.endpoint);
+        if (ep.startsWith('engage.') || ep.contains('cloudflareclient.com') || !ep.contains(':')) {
+          ep = nextWarpEndpoint(ep);
+        }
+        if (ep != warp!.endpoint) {
+          warp = warp!.copyWith(endpoint: ep);
           await saveWarp();
-          log(LogKind.core, 'WARP endpoint → ' + next + ' (IP preferred)');
+          log(LogKind.core, 'WARP endpoint → ' + ep + ' (normalized)');
         }
         log(LogKind.connection, 'WARP-only via ' + warp!.endpoint);
       }
