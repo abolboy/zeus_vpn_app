@@ -128,76 +128,158 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     );
   }
 
-  /                    // اتصال سریع — Pro
-                    AnimatedBuilder(
-                      animation: c,
-                      builder: (context, _) {
-                        final off = c.busy || c.pinging;
-                        final connected = c.connected;
-                        return Tooltip(
-                          message: connected
-                              ? 'متصل — برای قطع از دکمه پاور استفاده کنید'
-                              : 'اتصال سریع به بهترین سرور',
-                          child: GestureDetector(
-                            onTap: off
-                                ? null
-                                : () {
-                                    if (!c.busy && !c.pinging) _quickConnect();
-                                  },
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 280),
-                              curve: Curves.easeOutCubic,
-                              width: 46,
-                              height: 46,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(15),
-                                gradient: LinearGradient(
-                                  colors: connected
-                                      ? const [Color(0xFFB8F0D0), Color(0xFF19B96B)]
-                                      : off
-                                          ? const [Color(0xFFE8DFD0), Color(0xFFD4C4A8)]
-                                          : const [Color(0xFFFFF6E6), Color(0xFFD6A344)],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                ),
-                                border: Border.all(
-                                  color: connected
-                                      ? const Color(0xFF7AD9A8)
-                                      : off
-                                          ? const Color(0xFFD4C4A8)
-                                          : const Color(0xFFE8C77A),
-                                  width: 1.3,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: (connected
-                                            ? const Color(0xFF19B96B)
-                                            : const Color(0xFFD6A344))
-                                        .withValues(alpha: off ? 0.12 : 0.40),
-                                    blurRadius: off ? 8 : 16,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                  ...softInflated(elev: off ? 4 : 8),
-                                ],
-                              ),
-                              child: Icon(
-                                c.pinging
-                                    ? Icons.hourglass_top_rounded
-                                    : connected
-                                        ? Icons.bolt_rounded
-                                        : Icons.bolt_rounded,
-                                size: 25,
-                                color: connected
-                                    ? const Color(0xFF0B3D24)
-                                    : off
-                                        ? const Color(0xFF8A7A60)
-                                        : const Color(0xFF30251D),
-                              ),
-                            ),
+  /// اتصال سریع: اگر پینگی گرفته نشده «پینگ همه» می‌زند، سریع‌ترین سرور را انتخاب می‌کند و وصل می‌شود
+  Future<void> _quickConnect() async {
+    // قبل از نمایش اسنک وضعیت را چک کن؛ quickConnect در حالت busy/pinging بی‌صدا null
+    // برمی‌گرداند و قبلاً پیام «در حال یافتن سریع‌ترین سرور...» بی‌نتیجه نمایش داده می‌شد
+    if (c.busy || c.pinging) return;
+    _snack('در حال یافتن سریع‌ترین سرور…');
+    final msg = await c.quickConnect();
+    if (msg != null) _snack(msg, err: !msg.startsWith('همین'));
+  }
+
+  // ───────── وضعیت واقعی (نه فقط CONNECTED پلاگین) ─────────
+  bool get _transition => c.connecting || c.conn == ConnState.disconnecting;
+
+  Color get _stateColor {
+    if (c.connected) {
+      return switch (c.tunnel) {
+        TunnelState.ok => kGreen,
+        TunnelState.failed => kRed,
+        _ => kAmber,
+      };
+    }
+    return _transition ? kAmber : kMagenta;
+  }
+
+  String get _stateText {
+    final eng = c.engine;
+    if (c.connected) {
+      return switch (c.tunnel) {
+        TunnelState.ok => switch (eng) {
+          VpnEngine.hybrid => 'متصل · ترکیبی',
+          VpnEngine.wireguard => 'متصل · WARP',
+          VpnEngine.singbox => 'متصل · Sing-box',
+          _ => 'اتصال برقرار است',
+        },
+        TunnelState.failed => 'تونل خراب',
+        _ => 'تأیید تونل…',
+      };
+    }
+    if (c.conn == ConnState.disconnecting) return 'قطع می‌شود…';
+    if (c.connecting) {
+      return switch (eng) {
+        VpnEngine.hybrid => 'اتصال ترکیبی…',
+        VpnEngine.wireguard => 'اتصال WARP…',
+        VpnEngine.singbox => 'اتصال Sing-box…',
+        _ => 'در حال اتصال…',
+      };
+    }
+    return 'قطع';
+  }
+
+  String get _title {
+    if (!c.connected) return _transition ? 'در حال اتصال' : '';
+    return switch (c.tunnel) {
+      TunnelState.ok => 'اتصال برقرار است',
+      TunnelState.failed => 'اتصال ناسالم',
+      _ => 'بررسی اتصال',
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // ✅ D1: ورود/خروج ترتیبی (نیمهٔ اول خروج، نیمهٔ دوم ورود) → هیچ overlap بین دو حالت
+    const seq = Interval(0.5, 1.0, curve: Curves.easeOutCubic);
+    return ListenableBuilder(
+      listenable: c,
+      builder: (_, __) => ZeusBackground(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            automaticallyImplyLeading: false,
+            titleSpacing: 0,
+            // چیدمان ثابت مثل موکاپ: لوگو چپ، آیکون‌ها راست (مستقل از RTL)
+            title: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Row(
+                  children: [
+                    GestureDetector(
+                      onLongPress: _showPalette,
+                      onTap: () => _snack('نگه‌داشتن برای پالت رنگ تم'),
+                      child: Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(10),
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFFFF3DC), Color(0xFFD6A344)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
                           ),
-                        );
+                          boxShadow: softInflated(elev: 6),
+                          border: Border.all(color: const Color(0xFFE8C77A)),
+                        ),
+                        child: const Center(
+                          child: Text('Z',
+                              style: TextStyle(
+                                color: Color(0xFF30251D),
+                                fontWeight: FontWeight.w900,
+                                fontSize: 17,
+                              )),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Text(
+                      'ZEUS VPN',
+                      style: TextStyle(
+                        color: Color(0xFF30251D),
+                        fontWeight: FontWeight.w900,
+                        fontSize: 17,
+                      ),
+                    ),
+                    const Spacer(),
+                    // اتصال سریع
+                    GestureDetector(
+                      onTap: () {
+                        if (!c.busy && !c.pinging) {
+                          _quickConnect();
+                        }
                       },
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          gradient: LinearGradient(
+                            colors: (c.busy || c.pinging)
+                                ? const <Color>[Color(0xFFE8DFD0), Color(0xFFD4C4A8)]
+                                : const <Color>[Color(0xFFFFF3DC), Color(0xFFD6A344)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          border: Border.all(
+                            color: (c.busy || c.pinging)
+                                ? const Color(0xFFD4C4A8)
+                                : const Color(0xFFE8C77A),
+                          ),
+                          boxShadow: softInflated(elev: 8),
+                        ),
+                        child: Icon(
+                          c.pinging ? Icons.hourglass_top_rounded : Icons.bolt_rounded,
+                          size: 24,
+                          color: (c.busy || c.pinging)
+                              ? const Color(0xFF8A7A60)
+                              : const Color(0xFF30251D),
+                        ),
+                      ),
                     ),
 
                   ],
@@ -370,9 +452,9 @@ Widget _idleView() {
                   children: [
                     Text('System Status', style: TextStyle(color: kMuted, fontSize: 11)),
                     const SizedBox(height: 4),
-                    _sysDot('VPN Engine', c.connected ? kGreen : kMuted),
-                    _sysDot('Security', c.connected && c.tunnel == TunnelState.ok ? kGreen : kMuted),
-                    _sysDot('Network', c.publicIp != '--' && c.publicIp.isNotEmpty ? kGreen : kMuted),
+                    _sysDot('VPN Engine', kMuted),
+                    _sysDot('Security', kMuted),
+                    _sysDot('Network', kMuted),
                   ],
                 ),
               ),
