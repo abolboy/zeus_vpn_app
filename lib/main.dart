@@ -172,7 +172,7 @@ class ZeusShell extends StatefulWidget {
   State<ZeusShell> createState() => _ZeusShellState();
 }
 
-class _ZeusShellState extends State<ZeusShell> {
+class _ZeusShellState extends State<ZeusShell> with WidgetsBindingObserver {
   final c = ZeusController.I;
   bool _navigating = false; // جلوگیری از push دوبل با ضربهٔ سریع
 
@@ -248,8 +248,8 @@ class _ZeusShellState extends State<ZeusShell> {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final paused = state == AppLifecycleState.paused ||
-        state == AppLifecycleState.detached ||
-        state == AppLifecycleState.hidden;
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.detached;
     ZeusController.I.setUiPaused(paused);
   }
 

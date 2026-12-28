@@ -74,6 +74,7 @@ class ZeusController extends ChangeNotifier {
   bool _nativeSboxActive = false;
   bool _aetherActive = false;
   bool busy = false;
+  bool _uiPaused = false;
 
   List<SubRecord> subs = [];
   List<ServerNode> nodes = [];
