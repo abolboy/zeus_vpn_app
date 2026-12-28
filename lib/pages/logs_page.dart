@@ -331,4 +331,24 @@ class _LogsPageState extends State<LogsPage> {
   }
 
   static bool _isLatin(String s) => !RegExp(r'[\u0600-\u06FF]').hasMatch(s);
+
+  Widget _miniStat(IconData icon, String value, String label, Color col) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Column(
+        children: [
+          Icon(icon, size: 16, color: col),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: kText),
+          ),
+          Text(label, style: TextStyle(color: kMuted, fontSize: 10)),
+        ],
+      ),
+    );
+  }
+
 }
