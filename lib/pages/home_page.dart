@@ -190,31 +190,68 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       builder: (_, __) => ZeusBackground(
         child: Scaffold(
           backgroundColor: Colors.transparent,
-          appBar: ZeusHeader(
-            title: 'ZEUS VPN',
-            leading: Padding(
-              padding: const EdgeInsetsDirectional.only(start: 6),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image.asset(
-                  'assets/brand/zeus_icon.jpg',
+          appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            automaticallyImplyLeading: false,
+            titleSpacing: 12,
+            title: Row(
+              children: [
+                Container(
                   width: 36,
                   height: 36,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Icon(Icons.bolt_rounded, color: kCyan, size: 28),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(11),
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFFFF3DC), Color(0xFFD6A344)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    boxShadow: softInflated(elev: 6),
+                    border: Border.all(color: const Color(0xFFE8C77A)),
+                  ),
+                  child: const Center(
+                    child: Text(
+                      'Z',
+                      style: TextStyle(
+                        color: Color(0xFF30251D),
+                        fontWeight: FontWeight.w900,
+                        fontSize: 18,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(width: 10),
+                const Text(
+                  'ZEUS VPN',
+                  style: TextStyle(
+                    color: Color(0xFF30251D),
+                    fontWeight: FontWeight.w900,
+                    fontSize: 18,
+                  ),
+                ),
+              ],
             ),
             actions: [
               IconButton(
                 tooltip: 'پالت رنگ',
-                icon: Icon(Icons.palette_outlined, color: kMuted, size: 22),
+                icon: Icon(Icons.notifications_none_rounded, color: kMuted, size: 24),
                 onPressed: _showPalette,
               ),
-              Padding(
-                padding: const EdgeInsetsDirectional.only(end: 6),
-                child: _quickButton(),
+              IconButton(
+                tooltip: 'اتصال سریع',
+                icon: Icon(Icons.bolt_rounded, color: Color(0xFFD6A344), size: 24),
+                onPressed: () {
+                  if (!c.busy && !c.pinging) _quickConnect();
+                },
               ),
+              IconButton(
+                tooltip: 'تنظیمات',
+                icon: Icon(Icons.person_outline_rounded, color: kMuted, size: 24),
+                onPressed: widget.onGoSettings,
+              ),
+              const SizedBox(width: 4),
             ],
           ),
           body: AnimatedSwitcher(
@@ -361,6 +398,36 @@ Widget _idleView() {
         ],
         const SizedBox(height: 16),
         _softMetricRow(),
+        const SizedBox(height: 14),
+        GlassCard(
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE8F6EE),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(Icons.verified_user_rounded, color: kGreen, size: 26),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('وضعیت سیستم', style: TextStyle(color: kMuted, fontSize: 11)),
+                    const SizedBox(height: 4),
+                    _sysDot('VPN Engine', kMuted),
+                    _sysDot('Security', kMuted),
+                    _sysDot('Network', kMuted),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
         _credit(),
       ],
     );

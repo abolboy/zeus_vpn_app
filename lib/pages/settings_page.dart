@@ -319,16 +319,11 @@ class _SettingsPageState extends State<SettingsPage> {
                         height: 48,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFFFFF7ED), Color(0xFFD6A344)],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
+                          color: const Color(0xFFE8F1FA),
+                          border: Border.all(color: const Color(0xFFB7D0EA)),
                           boxShadow: softInflated(elev: 6),
                         ),
-                        child: const Center(
-                          child: Text('Z', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20, color: Color(0xFF30251D))),
-                        ),
+                        child: const Icon(Icons.person_rounded, color: Color(0xFF3B82C4), size: 28),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -337,7 +332,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           children: [
                             const Text('ZEUS User', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                             Text(
-                              '@zeus_vpn · v$kAppVersion',
+                              '@zeus_vpn',
                               style: TextStyle(color: kMuted, fontSize: 12),
                             ),
                           ],
