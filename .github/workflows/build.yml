@@ -34,6 +34,9 @@ jobs:
 
       - name: Patch Android files
         run: python3 tools/patch_android.py
+          python3 tools/patch_singbox_channel.py || true
+          python3 tools/patch_aether_channel.py || true
+          python3 tools/patch_libbox_gradle.py || true
 
       - name: Pub get
         run: flutter pub get
@@ -52,22 +55,99 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          if [ -z "${KEYSTORE_B64:-}" ]; then
-            echo "::warning::No KEYSTORE_B64 secret -> debug signing: every build gets a DIFFERENT signature, so Android will refuse to update over the previous one. See tools/make_keystore.sh"
-            exit 0
+          if [ -z "${KEYSTORE_B64:-}" ] || [ -z "${KEYSTORE_PASSWORD:-}" ] || [ -z "${KEY_ALIAS:-}" ] || [ -z "${KEY_PASSWORD:-}" ]; then
+            echo "::error::Release signing secrets missing. Refusing debug-signed APK."
+            exit 1
           fi
-          echo "$KEYSTORE_B64" | base64 -d > android/app/zeus.jks
-          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=zeus.jks\n' "$KEYSTORE_PASSWORD" "$KEY_PASSWORD" "$KEY_ALIAS" > android/key.properties
+          echo "${KEYSTORE_B64}" | base64 -d > android/app/zeus.jks
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=zeus.jks\n' "${KEYSTORE_PASSWORD}" "${KEY_PASSWORD}" "${KEY_ALIAS}" > android/key.properties
           python3 tools/patch_signing.py
 
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      # Maven Central گاهی خطای 429 (Too Many Requests) می‌دهد؛ تا ۳ بار با فاصله تلاش می‌کنیم
+
+      - name: Bundle Aether core (WARP / MASQUE)
+        run: |
+          set -euo pipefail
+          VER=v2.5.4
+          BASE="https://github.com/patterniha/Aether/releases/download/${VER}"
+          mkdir -p android/app/src/main/jniLibs/arm64-v8a android/app/src/main/jniLibs/armeabi-v7a android/app/src/main/jniLibs/x86_64
+          curl -fsSL -o /tmp/aether-arm64.tar.gz "$BASE/aether-android-arm64.tar.gz"
+          mkdir -p /tmp/aether-arm64 && tar -xzf /tmp/aether-arm64.tar.gz -C /tmp/aether-arm64
+          BIN=$(find /tmp/aether-arm64 -type f -name aether | head -1)
+          test -n "$BIN"
+          cp "$BIN" android/app/src/main/jniLibs/arm64-v8a/libaether.so
+          curl -fsSL -o /tmp/aether-armv7.tar.gz "$BASE/aether-android-armv7.tar.gz"
+          mkdir -p /tmp/aether-armv7 && tar -xzf /tmp/aether-armv7.tar.gz -C /tmp/aether-armv7
+          BIN7=$(find /tmp/aether-armv7 -type f -name aether | head -1)
+          cp "$BIN7" android/app/src/main/jniLibs/armeabi-v7a/libaether.so
+          curl -fsSL -o /tmp/aether-x64.tar.gz "$BASE/aether-android-x86_64.tar.gz"
+          mkdir -p /tmp/aether-x64 && tar -xzf /tmp/aether-x64.tar.gz -C /tmp/aether-x64
+          BINX=$(find /tmp/aether-x64 -type f -name aether | head -1)
+          cp "$BINX" android/app/src/main/jniLibs/x86_64/libaether.so
+          ls -la android/app/src/main/jniLibs/*/
+          mkdir -p assets/aether
+          cp android/app/src/main/jniLibs/arm64-v8a/libaether.so assets/aether/aether-arm64
+          cp android/app/src/main/jniLibs/armeabi-v7a/libaether.so assets/aether/aether-armv7
+          cp android/app/src/main/jniLibs/x86_64/libaether.so assets/aether/aether-x64
+          ls -la assets/aether/
+
+
       - name: Build APK
-        run: flutter build apk --release --split-per-abi --build-number=${{ github.run_number }}
+        run: |
+          for attempt in 1 2 3; do
+            if flutter build apk --release --split-per-abi --build-number=${{ github.run_number }} --dart-define=BUILD_NUMBER=${{ github.run_number }}; then
+              exit 0
+            fi
+            echo "::warning::Build attempt $attempt failed (probably a Gradle/Maven network error); retrying in 40s"
+            sleep 40
+          done
+          exit 1
+
+      - name: Name APKs
+        run: |
+          set -euo pipefail
+          VER=$(grep '^version:' pubspec.yaml | sed -E 's/^version:[[:space:]]*//; s/\+.*//')
+          # اگر version.dart جلوتر بود، همان را بگیر
+          if [ -f lib/core/version.dart ]; then
+            V2=$(sed -n "s/.*kAppVersion = '\([^']*\)'.*/\1/p" lib/core/version.dart | head -1)
+            if [ -n "$V2" ]; then VER="$V2"; fi
+          fi
+          echo "RELEASE_VER=$VER"
+          mkdir -p dist
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            cp "build/app/outputs/flutter-apk/app-${abi}-release.apk" "dist/ZEUS-VPN-v${VER}-${abi}.apk"
+          done
+          ls -la dist
+
+      - name: Verify Aether native channel in APK
+        run: |
+          set -euo pipefail
+          apk=$(ls build/app/outputs/flutter-apk/*arm64*.apk | head -1)
+          echo "Checking $apk"
+          unzip -p "$apk" classes.dex > /tmp/classes.dex
+          if grep -a -F "zeus.vpn/aether" /tmp/classes.dex; then
+            echo "CHANNEL_OK"
+          else
+            echo "CHANNEL_MISSING"
+            exit 1
+          fi
+          unzip -l "$apk" | grep -F "libaether.so"
+          echo "AETHER_OK"
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: zeus-vpn-apks
-          path: build/app/outputs/flutter-apk/*.apk
+          path: dist/*.apk
           if-no-files-found: error
 
       - name: Publish to Releases
@@ -75,10 +155,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          TAG="build-${{ github.run_number }}-${{ github.run_attempt }}"
-          gh release create "$TAG" \
-            build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
-            build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk \
-            build/app/outputs/flutter-apk/app-x86_64-release.apk \
-            --title "ZEUS VPN Build ${{ github.run_number }}" \
-            --generate-notes
+          VER=$(grep '^version:' pubspec.yaml | sed -E 's/^version:[[:space:]]*//; s/\+.*//')
+          if [ -f lib/core/version.dart ]; then
+            V2=$(sed -n "s/.*kAppVersion = '\([^']*\)'.*/\1/p" lib/core/version.dart | head -1)
+            if [ -n "$V2" ]; then VER="$V2"; fi
+          fi
+          STABLE="v$VER"
+          echo "Publishing $STABLE"
+          # اگر ریلیز همین تگ هست، فقط APKها را عوض کن؛ وگرنه بساز
+          if gh release view "$STABLE" >/dev/null 2>&1; then
+            gh release upload "$STABLE" dist/*.apk --clobber
+            gh release edit "$STABLE" --title "ZEUS VPN $STABLE" --notes "ZEUS VPN $STABLE — signed release (arm64 / armeabi-v7a / x86_64)"
+          else
+            gh release create "$STABLE" dist/*.apk \
+              --target ${{ github.sha }} \
+              --title "ZEUS VPN $STABLE" \
+              --notes "ZEUS VPN $STABLE — signed release (arm64 / armeabi-v7a / x86_64)"
+          fi
