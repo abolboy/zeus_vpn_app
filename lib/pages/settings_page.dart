@@ -310,41 +310,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 if (_dirty && c.connected) _reconnectBanner(),
 
                 // هدر کاربر — مثل موکاپ
-                GlassCard(
-                  onTap: null,
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: const Color(0xFFE8F1FA),
-                          border: Border.all(color: const Color(0xFFB7D0EA)),
-                          boxShadow: softInflated(elev: 6),
-                        ),
-                        child: const Icon(Icons.person_rounded, color: Color(0xFF3B82C4), size: 28),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text('ZEUS User', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                            Text(
-                              '@zeus_vpn',
-                              textDirection: TextDirection.ltr,
-                              style: TextStyle(color: kMuted, fontSize: 12),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(Icons.chevron_left, color: kMuted),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-
+                
                 const SectionLabel('موتور اتصال'),
                 GlassCard(
                   child: Padding(
