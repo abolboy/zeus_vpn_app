@@ -424,47 +424,34 @@ class ZeusController extends ChangeNotifier {
   }
 
   /// چند بار از داخل تونل به اینترنت می‌زند؛ موفق شد → IP را می‌گیرد
-  Future<bool> _verifyTunnel() async {
-    // Soft verification for WARP / Aether
-    // If any meaningful traffic flowed → consider tunnel OK
-    final total = upTotal + downTotal;
-    if (total > 8 * 1024) { // > 8 KB already passed
-      log('Tunnel OK via live traffic (${(total / 1024).toStringAsFixed(1)} KB)');
-      tunnelState = TunnelState.ok;
-      return true;
+  Future<void> _verifyTunnel(int gen) async {
+    // Soft verification — اگر ترافیک واقعی آمد تونل را OK می‌دانیم
+    // مخصوص WARP / Aether که گاهی دانلود کم است
+    final total0 = upTotal + downTotal;
+    if (total0 > 8 * 1024) {
+      log(LogKind.connection, 'Tunnel OK via live traffic (${(total0 / 1024).toStringAsFixed(1)} KB)');
+      tunnel = TunnelState.ok;
+      notifyListeners();
+      return;
     }
 
-    // Prefer HTTP probe when Aether is active
-    final preferHttp = _aetherActive || engine == Engine.warp;
-
-    try {
-      if (preferHttp) {
-        // Quick HTTP check through the tunnel
-        final delay = await getConnectedServerDelay().timeout(
-          const Duration(seconds: 8),
-          onTimeout: () => -1,
-        );
-        if (delay >= 0) {
-          log('Tunnel OK (HTTP probe $delay ms)');
-          tunnelState = TunnelState.ok;
-          return true;
-        }
+    // تا ۱۲ ثانیه صبر کن و ترافیک را چک کن
+    for (var i = 0; i < 12; i++) {
+      if (gen != _connGen) return; // نسل جدیدتر آمده
+      await Future.delayed(const Duration(seconds: 1));
+      final t = upTotal + downTotal;
+      if (t > 6 * 1024) {
+        log(LogKind.connection, 'Tunnel OK (soft traffic ${(t / 1024).toStringAsFixed(1)} KB)');
+        tunnel = TunnelState.ok;
+        notifyListeners();
+        return;
       }
-
-      // Final soft success if any traffic appeared during the wait
-      if (upTotal + downTotal > 4 * 1024) {
-        log('Tunnel OK (soft traffic)');
-        tunnelState = TunnelState.ok;
-        return true;
-      }
-    } catch (e) {
-      log('verify exception: $e');
     }
 
-    // Only fail if truly zero traffic after reasonable time
-    log('Tunnel verification failed (no traffic)');
-    tunnelState = TunnelState.failed;
-    return false;
+    if (gen != _connGen) return;
+    log(LogKind.connection, 'Tunnel verification failed (no meaningful traffic)', LogLevel.warn);
+    tunnel = TunnelState.failed;
+    notifyListeners();
   }
 
   /// تست دستی مجدد تونل (برای دکمهٔ «بررسی مجدد» در صفحهٔ خانه)
