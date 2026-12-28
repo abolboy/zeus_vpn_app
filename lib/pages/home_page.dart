@@ -245,43 +245,43 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                       ),
                     ),
                     const Spacer(),
-                                        Tooltip(
-                      message: 'اتصال سریع',
-                      child: GestureDetector(
-                        onTap: () {
-                          if (!c.busy && !c.pinging) _quickConnect();
-                        },
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 220),
-                          width: 44,
-                          height: 44,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(14),
-                            gradient: LinearGradient(
-                              colors: (c.busy || c.pinging)
-                                  ? const [Color(0xFFE8DFD0), Color(0xFFD4C4A8)]
-                                  : const [Color(0xFFFFF3DC), Color(0xFFD6A344)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                            border: Border.all(
-                              color: (c.busy || c.pinging)
-                                  ? const Color(0xFFD4C4A8)
-                                  : const Color(0xFFE8C77A),
-                            ),
-                            boxShadow: softInflated(elev: (c.busy || c.pinging) ? 4 : 8),
+                    // اتصال سریع
+                    GestureDetector(
+                      onTap: () {
+                        if (!c.busy && !c.pinging) {
+                          _quickConnect();
+                        }
+                      },
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          gradient: LinearGradient(
+                            colors: (c.busy || c.pinging)
+                                ? const <Color>[Color(0xFFE8DFD0), Color(0xFFD4C4A8)]
+                                : const <Color>[Color(0xFFFFF3DC), Color(0xFFD6A344)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
                           ),
-                          child: Icon(
-                            c.pinging ? Icons.hourglass_top_rounded : Icons.bolt_rounded,
-                            size: 24,
+                          border: Border.all(
                             color: (c.busy || c.pinging)
-                                ? const Color(0xFF8A7A60)
-                                : const Color(0xFF30251D),
+                                ? const Color(0xFFD4C4A8)
+                                : const Color(0xFFE8C77A),
                           ),
+                          boxShadow: softInflated(elev: 8),
+                        ),
+                        child: Icon(
+                          c.pinging ? Icons.hourglass_top_rounded : Icons.bolt_rounded,
+                          size: 24,
+                          color: (c.busy || c.pinging)
+                              ? const Color(0xFF8A7A60)
+                              : const Color(0xFF30251D),
                         ),
                       ),
                     ),
+
                   ],
                 ),
               ),
