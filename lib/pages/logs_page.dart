@@ -387,3 +387,63 @@ class _LogsPageState extends State<LogsPage> {
   }
 
 }
+
+
+class _TrafficSparkPainter extends CustomPainter {
+  final List<int> down;
+  final List<int> up;
+  _TrafficSparkPainter({required this.down, required this.up});
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final grid = Paint()
+      ..color = kBorder
+      ..strokeWidth = 1;
+    for (var i = 1; i < 4; i++) {
+      final y = s.height * i / 4;
+      canvas.drawLine(Offset(0, y), Offset(s.width, y), grid);
+    }
+    final vals = <int>[...down, ...up];
+    final maxV = vals.isEmpty ? 1 : max(1, vals.reduce(max));
+    void drawLine(List<int> d, Color col) {
+      if (d.length < 2) return;
+      final path = Path();
+      for (var i = 0; i < d.length; i++) {
+        final x = s.width * i / (d.length - 1);
+        final y = s.height - (d[i] / maxV) * s.height * 0.88;
+        if (i == 0) {
+          path.moveTo(x, y);
+        } else {
+          path.lineTo(x, y);
+        }
+      }
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = col.withValues(alpha: 0.9)
+          ..strokeCap = StrokeCap.round,
+      );
+      final fill = Path.from(path)
+        ..lineTo(s.width, s.height)
+        ..lineTo(0, s.height)
+        ..close();
+      canvas.drawPath(
+        fill,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [col.withValues(alpha: 0.28), col.withValues(alpha: 0)],
+          ).createShader(Offset.zero & s),
+      );
+    }
+
+    drawLine(up, kBlue);
+    drawLine(down, kGreen);
+  }
+
+  @override
+  bool shouldRepaint(covariant _TrafficSparkPainter old) => true;
+}
