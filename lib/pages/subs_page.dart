@@ -165,23 +165,23 @@ class _SubsPageState extends State<SubsPage> {
                   ),
                 ),
 
-                const SectionLabel('افزودن پروفایل'),
+                const SectionLabel('مدیریت پروفایل‌ها'),
                 ZeusTile(
-                  icon: Icons.content_paste_go,
+                  icon: Icons.link_rounded,
                   title: 'افزودن لینک',
-                  subtitle: 'وارد کردن لینک پروفایل از کلیپ‌بورد',
+                  subtitle: 'وارد کردن لینک کانفیگ',
                   onTap: c.loadingSubs ? null : _pasteFromClipboard,
                 ),
                 ZeusTile(
-                  icon: Icons.edit_note,
+                  icon: Icons.file_upload_outlined,
                   title: 'وارد کردن کانفیگ',
-                  subtitle: 'https یا vless / vmess / trojan / ss',
+                  subtitle: 'از فایل یا متن',
                   onTap: c.loadingSubs ? null : _manualDialog,
                 ),
                 ZeusTile(
-                  icon: Icons.sync,
+                  icon: Icons.sync_rounded,
                   title: 'به‌روزرسانی پروفایل‌ها',
-                  subtitle: 'به‌روزرسانی سرورها و تنظیمات',
+                  subtitle: 'دریافت آخرین نسخه‌ها',
                   trailing: c.loadingSubs
                       ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: kGreen))
                       : Icon(Icons.chevron_left, color: kMuted),

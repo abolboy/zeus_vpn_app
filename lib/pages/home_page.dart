@@ -656,7 +656,38 @@ Widget _idleView() {
           ),
         ),
         const SizedBox(height: 12),
-        _speedPanel(),
+        // ترافیک زنده — جمع‌وجور مثل موکاپ فعالیت
+        GlassCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Text('ترافیک زنده', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                  const Spacer(),
+                  Container(width: 8, height: 8, decoration: const BoxDecoration(color: Color(0xFF19B96B), shape: BoxShape.circle)),
+                  const SizedBox(width: 4),
+                  Text('دانلود', style: TextStyle(color: kMuted, fontSize: 10)),
+                  const SizedBox(width: 10),
+                  Container(width: 8, height: 8, decoration: BoxDecoration(color: kBlue, shape: BoxShape.circle)),
+                  const SizedBox(width: 4),
+                  Text('آپلود', style: TextStyle(color: kMuted, fontSize: 10)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 72,
+                width: double.infinity,
+                child: CustomPaint(
+                  painter: _SparkPainter(
+                    down: List<int>.from(c.downHistory),
+                    up: List<int>.from(c.upHistory),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
         const SizedBox(height: 10),
         Center(
           child: Text(
@@ -706,7 +737,7 @@ Widget _idleView() {
                   value,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: kText, fontWeight: FontWeight.w800, fontSize: 13),
+                  style: TextStyle(color: kText, fontWeight: FontWeight.w900, fontSize: 14),
                 ),
                 Text(label, style: TextStyle(color: kMuted, fontSize: 10)),
               ],

@@ -337,7 +337,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           children: [
                             const Text('ZEUS User', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                             Text(
-                              'نسخه $kAppVersion · ${c.engine.name.toUpperCase()}',
+                              '@zeus_vpn · v$kAppVersion',
                               style: TextStyle(color: kMuted, fontSize: 12),
                             ),
                           ],
@@ -425,7 +425,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
 
                 // ───────── DNS / Routing ─────────
-                const SectionLabel('DNS و مسیریابی'),
+                const SectionLabel('امنیت و مسیریابی'),
                 GlassCard(
                   child: Column(
                     children: [
@@ -459,7 +459,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
 
                 // ───────── App ─────────
-                const SectionLabel('برنامه'),
+                const SectionLabel('رفتار اتصال'),
                 GlassCard(
                   child: Column(
                     children: [
@@ -518,7 +518,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
 
 
-                const SectionLabel('اپ و به‌روزرسانی'),
+                const SectionLabel('درباره و به‌روزرسانی'),
                 GlassCard(
                   child: Column(
                     children: [
