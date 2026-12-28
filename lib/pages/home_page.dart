@@ -17,12 +17,12 @@ import '../ui/zeus_rive_hero.dart';
 class HomePage extends StatefulWidget {
   final VoidCallback onGoServers;
   final VoidCallback onGoSettings;
-  final VoidCallback onGoLogs;
+  final VoidCallback? onGoLogs;
   const HomePage({
     super.key,
     required this.onGoServers,
     required this.onGoSettings,
-    required this.onGoLogs,
+    this.onGoLogs,
   });
   @override
   State<HomePage> createState() => _HomePageState();
@@ -245,25 +245,52 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                       ),
                     ),
                     const Spacer(),
-                    IconButton(
-                      tooltip: 'اعلان‌ها و امنیت',
-                      visualDensity: VisualDensity.compact,
-                      icon: Icon(Icons.notifications_none_rounded, color: kMuted, size: 22),
-                      onPressed: widget.onGoLogs,
-                    ),
-                    IconButton(
-                      tooltip: 'اتصال سریع به بهترین سرور',
-                      visualDensity: VisualDensity.compact,
-                      icon: const Icon(Icons.bolt_rounded, color: Color(0xFFD6A344), size: 22),
-                      onPressed: () {
-                        if (!c.busy && !c.pinging) _quickConnect();
-                      },
-                    ),
-                    IconButton(
-                      tooltip: 'حساب و تنظیمات',
-                      visualDensity: VisualDensity.compact,
-                      icon: Icon(Icons.person_outline_rounded, color: kMuted, size: 22),
-                      onPressed: widget.onGoSettings,
+                    // فقط اتصال سریع — نمای پیشرفته
+                    Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () {
+                          if (!c.busy && !c.pinging) _quickConnect();
+                        },
+                        child: Ink(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            gradient: LinearGradient(
+                              colors: c.busy || c.pinging
+                                  ? [const Color(0xFFE8DFD0), const Color(0xFFD4C4A8)]
+                                  : [const Color(0xFFFFF3DC), const Color(0xFFD6A344)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            boxShadow: c.busy || c.pinging
+                                ? softInflated(elev: 4)
+                                : [
+                                    BoxShadow(
+                                      color: const Color(0xFFD6A344).withValues(alpha: .45),
+                                      blurRadius: 14,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                    ...softInflated(elev: 8),
+                                  ],
+                            border: Border.all(
+                              color: c.busy || c.pinging
+                                  ? const Color(0xFFD4C4A8)
+                                  : const Color(0xFFE8C77A),
+                              width: 1.2,
+                            ),
+                          ),
+                          child: Icon(
+                            c.pinging ? Icons.hourglass_top_rounded : Icons.bolt_rounded,
+                            color: c.busy || c.pinging
+                                ? const Color(0xFF8A7A60)
+                                : const Color(0xFF30251D),
+                            size: 24,
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),
