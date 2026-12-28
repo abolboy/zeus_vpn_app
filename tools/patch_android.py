@@ -347,6 +347,8 @@ object AetherGate {
     }
 
     fun start(ctx: android.content.Context, mode: String, bind: String): Boolean {
+        // فقط process را fire-and-forget می‌کند؛ wait برای SOCKS در Dart انجام می‌شود
+        // تا MethodChannel (main thread) بلاک نشود → رفع ANR
         stop()
         lastError = ""
         if (!ensureBinary(ctx)) {
@@ -363,69 +365,58 @@ object AetherGate {
         val dataDir = java.io.File(ctx.filesDir, "aether_data")
         if (!dataDir.exists()) dataDir.mkdirs()
 
-        // Iran-safe order: H2+both -> H3+both -> masque dual
-        val attempts = listOf(
-            listOf(bin.absolutePath, "--bind", bind, "--protocol", "masque", "--h2", "--ip", "both", "--scan", "turbo", "--quick-reconnect"),
-            listOf(bin.absolutePath, "--bind", bind, "--protocol", "masque", "--h3", "--ip", "both", "--scan", "turbo", "--quick-reconnect"),
+        // PattNG-style: H2+both اول (ایران)، بعد H3، بعد dual ساده
+        val preferH2 = mode.contains("h2") || mode == "masque" || mode.isBlank()
+        val attempts = if (preferH2) listOf(
+            listOf(bin.absolutePath, "--bind", bind, "--protocol", "masque", "--h2", "--ip", "both",
+                "--scan", "turbo", "--masque-sni", "www.cloudflare.com", "--quick-reconnect"),
+            listOf(bin.absolutePath, "--bind", bind, "--protocol", "masque", "--h3", "--ip", "both",
+                "--scan", "turbo", "--masque-sni", "www.cloudflare.com", "--quick-reconnect"),
             listOf(bin.absolutePath, "--bind", bind, "--masque", "--dual", "--scan", "turbo", "--quick-reconnect")
+        ) else listOf(
+            listOf(bin.absolutePath, "--bind", bind, "--protocol", "masque", "--h3", "--ip", "both",
+                "--scan", "turbo", "--masque-sni", "www.cloudflare.com", "--quick-reconnect"),
+            listOf(bin.absolutePath, "--bind", bind, "--protocol", "masque", "--h2", "--ip", "both",
+                "--scan", "turbo", "--masque-sni", "www.cloudflare.com", "--quick-reconnect")
         )
 
         val logBuf = StringBuilder()
-        for ((idx, args) in attempts.withIndex()) {
-            try {
-                val pb = ProcessBuilder(args)
-                pb.redirectErrorStream(true)
-                pb.directory(dataDir)
-                val env = pb.environment()
-                env["HOME"] = dataDir.absolutePath
-                env["AETHER_CONFIG"] = dataDir.absolutePath
-                val nld = ctx.applicationInfo.nativeLibraryDir ?: ""
-                val prev = env["LD_LIBRARY_PATH"]
-                env["LD_LIBRARY_PATH"] = if (prev.isNullOrEmpty()) nld else "$nld:$prev"
-                val p = pb.start()
-                process = p
-                Thread {
-                    try {
-                        p.inputStream.bufferedReader().useLines { lines ->
-                            lines.take(60).forEach { line ->
-                                synchronized(logBuf) { logBuf.appendLine(line) }
-                                android.util.Log.i(TAG, line)
-                            }
+        // فقط اولین attempt را اینجا start می‌کنیم؛ اگر مرد، Dart دوباره start می‌زند
+        val args = attempts[0]
+        return try {
+            val pb = ProcessBuilder(args)
+            pb.redirectErrorStream(true)
+            pb.directory(dataDir)
+            val env = pb.environment()
+            env["HOME"] = dataDir.absolutePath
+            env["AETHER_CONFIG"] = dataDir.absolutePath
+            val nld = ctx.applicationInfo.nativeLibraryDir ?: ""
+            val prev = env["LD_LIBRARY_PATH"]
+            env["LD_LIBRARY_PATH"] = if (prev.isNullOrEmpty()) nld else "$nld:$prev"
+            val proc = pb.start()
+            process = proc
+            Thread {
+                try {
+                    proc.inputStream.bufferedReader().useLines { lines ->
+                        lines.take(80).forEach { line ->
+                            synchronized(logBuf) { logBuf.appendLine(line) }
+                            android.util.Log.i(TAG, line)
                         }
-                    } catch (_: Throwable) {}
-                }.start()
-
-                var socksOk = false
-                for (i in 0 until 30) { // \~15s
-                    Thread.sleep(500)
-                    if (!p.isAlive) break
-                    try {
-                        val s = java.net.Socket()
-                        s.connect(java.net.InetSocketAddress("127.0.0.1", 1819), 400)
-                        s.close()
-                        socksOk = true
-                        break
-                    } catch (_: Throwable) {}
+                    }
+                } catch (_: Throwable) {}
+                if (!proc.isAlive) {
+                    val code = try { proc.exitValue() } catch (_: Throwable) { -1 }
+                    lastError = "exited code=$code; " + synchronized(logBuf) { logBuf.toString().take(300) }
+                    android.util.Log.w(TAG, lastError)
                 }
-                if (p.isAlive && socksOk) {
-                    lastError = ""
-                    android.util.Log.i(TAG, "Aether OK attempt=$idx")
-                    return true
-                }
-                if (p.isAlive) {
-                    try { p.destroy() } catch (_: Throwable) {}
-                }
-                process = null
-                Thread.sleep(250)
-            } catch (e: Throwable) {
-                lastError = "start#$idx: ${e.message}"
-                android.util.Log.e(TAG, lastError, e)
-            }
+            }.start()
+            // بدون Thread.sleep — فوری true برمی‌گردیم؛ SOCKS را Dart چک می‌کند
+            true
+        } catch (e: Throwable) {
+            lastError = "start: ${e.message}"
+            android.util.Log.e(TAG, lastError, e)
+            false
         }
-        if (lastError.isBlank()) {
-            lastError = "all attempts failed; " + logBuf.toString().take(400)
-        }
-        return false
     }
 
     fun stop() {

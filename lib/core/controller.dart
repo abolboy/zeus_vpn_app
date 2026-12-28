@@ -671,31 +671,31 @@ Future<String?> connect() async {
       }
 
       
-      if (warpOnly) {
-        log(LogKind.core, 'WARP path: Aether MASQUE');
+            if (warpOnly) {
+        log(LogKind.core, 'WARP path: Aether MASQUE H2+dual (Iran-safe)');
         final ensured = await AetherBridge.ensureBinary();
         if (!ensured) {
-          log(LogKind.core, 'Aether binary missing - fallback Xray WireGuard (often blocked on Iranian ISP)', LogLevel.warn);
+          log(LogKind.core, 'Aether binary missing - fallback Xray WireGuard', LogLevel.warn);
           _aetherActive = false;
         } else {
           await AetherBridge.stop();
-          final aok = await AetherBridge.start(mode: 'masque');
+          // h2 + ip both داخل native؛ اینجا فقط mode را پاس می‌دهیم
+          final aok = await AetherBridge.start(mode: 'h2');
           if (!aok) {
             final aerr = await AetherBridge.lastError();
             log(LogKind.core, 'Aether start failed: $aerr — Xray WG fallback', LogLevel.warn);
             _aetherActive = false;
           } else {
-            _aetherActive = true;
-            // MASQUE scan can take a while; keep process alive check
-            for (var i = 0; i < 60; i++) {
-              await Future.delayed(const Duration(milliseconds: 1000));
-              if (!await AetherBridge.isRunning()) {
-                log(LogKind.core, 'Aether process died during scan', LogLevel.warn);
-                _aetherActive = false;
-                break;
-              }
-              // after \~8s assume SOCKS is up enough for xray to dial
-              if (i >= 7) break;
+            log(LogKind.core, 'Aether process started; waiting SOCKS :1819');
+            final ready = await AetherBridge.waitSocksReady(timeoutSec: 35);
+            if (!ready) {
+              final aerr = await AetherBridge.lastError();
+              log(LogKind.core, 'SOCKS not ready: $aerr — Xray WG fallback', LogLevel.warn);
+              try { await AetherBridge.stop(); } catch (_) {}
+              _aetherActive = false;
+            } else {
+              _aetherActive = true;
+              log(LogKind.core, 'Aether SOCKS ready on 127.0.0.1:1819');
             }
           }
         }
