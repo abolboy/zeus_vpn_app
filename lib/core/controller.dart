@@ -73,6 +73,8 @@ class ZeusController extends ChangeNotifier {
   bool singboxNative = false;
   bool _nativeSboxActive = false;
   bool _aetherActive = false;
+  bool _forceWarpWg = false;
+  bool _aetherFallbackTried = false;
   bool busy = false;
   bool _uiPaused = false;
 
@@ -442,12 +444,25 @@ class ZeusController extends ChangeNotifier {
     tunnel = TunnelState.checking;
     notifyListeners();
     final base = upTotal + downTotal;
-    // WARP/Aether: ISP کند/فیلتر → تلاش بیشتر و آستانهٔ ترافیک پایین‌تر
     final warpPath = _aetherActive ||
         (warpReady && (settings.warpMode == 'only' || engine == VpnEngine.wireguard));
-    final tries = warpPath ? 12 : 6;
-    final gapMs = warpPath ? 900 : 600;
-    final trafficOk = warpPath ? 256 : 2048;
+    final tries = warpPath ? 14 : 6;
+    final gapMs = warpPath ? 800 : 600;
+
+    Future<bool> confirmViaProxy() async {
+      for (final url in kIpUrls) {
+        if (gen != _connGen || !connected) return false;
+        final ip = await _tryIp(_proxyDio, url);
+        if (ip != null && ip.isNotEmpty && ip != '--') {
+          publicIp = ip;
+          log(LogKind.connection, 'Public IP (via tunnel): $ip');
+          notifyListeners();
+          return true;
+        }
+      }
+      return false;
+    }
+
     for (var i = 0; i < tries; i++) {
       if (gen != _connGen || !connected) return;
       try {
@@ -456,50 +471,60 @@ class ZeusController extends ChangeNotifier {
             .timeout(Duration(seconds: warpPath ? 8 : 5));
         if (gen != _connGen || !connected) return;
         if (d >= 0) {
-          log(LogKind.connection, 'Tunnel OK (probe ${d}ms)');
-          tunnel = TunnelState.ok;
-          notifyListeners();
-          unawaited(_fetchIp(gen));
-          return;
+          final okIp = await confirmViaProxy();
+          if (gen != _connGen || !connected) return;
+          if (okIp) {
+            log(LogKind.connection, 'Tunnel OK (probe ${d}ms + IP)');
+            tunnel = TunnelState.ok;
+            notifyListeners();
+            return;
+          }
+          log(LogKind.connection, 'probe ok but IP not via tunnel', LogLevel.warn);
         }
       } catch (e) {
         log(LogKind.connection, 'probe try ${i + 1}: $e', LogLevel.warn);
       }
       final grew = (upTotal + downTotal) - base;
-      if (grew > trafficOk) {
-        log(LogKind.connection, 'Tunnel OK (traffic +${(grew / 1024).toStringAsFixed(1)} KB)');
-        tunnel = TunnelState.ok;
-        notifyListeners();
-        unawaited(_fetchIp(gen));
-        return;
-      }
-      // اگر Aether زنده است و چند ثانیه از اتصال گذشته، یک‌بار به OK نرم برگرد
-      // (پروب Xray روی SOCKS گاهی false-negative می‌دهد)
-      if (warpPath && _aetherActive && i >= 5 && grew > 64) {
-        log(LogKind.connection, 'Tunnel OK (Aether soft — traffic +$grew B)');
-        tunnel = TunnelState.ok;
-        notifyListeners();
-        unawaited(_fetchIp(gen));
-        return;
+      if (grew > 4096) {
+        final okIp = await confirmViaProxy();
+        if (gen != _connGen || !connected) return;
+        if (okIp) {
+          log(LogKind.connection,
+              'Tunnel OK (traffic +${(grew / 1024).toStringAsFixed(1)} KB + IP)');
+          tunnel = TunnelState.ok;
+          notifyListeners();
+          return;
+        }
       }
       await Future.delayed(Duration(milliseconds: gapMs));
     }
     if (gen != _connGen || !connected) return;
-    // آخرین شانس: اگر هنوز ترافیک در حال رشد است، failed نزن
-    final finalGrew = (upTotal + downTotal) - base;
-    if (warpPath && finalGrew > 128) {
-      log(LogKind.connection, 'Tunnel OK (late traffic +$finalGrew B)');
-      tunnel = TunnelState.ok;
-      notifyListeners();
-      unawaited(_fetchIp(gen));
-      return;
-    }
-    log(LogKind.connection, 'Tunnel verification failed', LogLevel.warn);
+    log(LogKind.connection, 'Tunnel verification failed (no proxy IP)', LogLevel.warn);
     tunnel = TunnelState.failed;
+    publicIp = '--';
     notifyListeners();
 
-    // چرخش endpoint برای WARP-only (UDP روی بعضی ISPها بسته است)
-    final warpOnlyNow = warpReady && (selUri == null || settings.warpMode == 'only' || engine == VpnEngine.wireguard);
+    if (_aetherActive && warpReady && warp != null && !_aetherFallbackTried) {
+      _aetherFallbackTried = true;
+      log(LogKind.core, 'Aether path failed real IP check — fallback Xray WireGuard WARP');
+      try {
+        await AetherBridge.stop();
+      } catch (_) {}
+      _aetherActive = false;
+      try {
+        await disconnect();
+        await Future.delayed(const Duration(milliseconds: 500));
+        _forceWarpWg = true;
+        await connect();
+      } catch (e) {
+        log(LogKind.core, 'WG fallback error: $e', LogLevel.warn);
+        _forceWarpWg = false;
+      }
+      return;
+    }
+
+    final warpOnlyNow = warpReady &&
+        (selUri == null || settings.warpMode == 'only' || engine == VpnEngine.wireguard);
     if (warpOnlyNow && settings.warpAutoFix && !_warpAutoTried && warp != null && connected) {
       _warpAutoTried = true;
       final next = nextWarpEndpoint(warp!.endpoint);
@@ -672,7 +697,7 @@ Future<String?> connect() async {
       }
 
       
-            if (warpOnly) {
+            if (warpOnly && !_forceWarpWg) {
         log(LogKind.core, 'WARP path: Aether MASQUE H2+dual (Iran-safe)');
         final ensured = await AetherBridge.ensureBinary();
         if (!ensured) {
@@ -777,6 +802,8 @@ final cfg = warpOnly
   }
 
   Future<void> disconnect() async {
+    _forceWarpWg = false;
+    _aetherFallbackTried = false;
     _connectTimeout?.cancel();
     _stopping = true;
     _stopGrace?.cancel();
@@ -1354,7 +1381,9 @@ final cfg = warpOnly
     for (var attempt = 0; attempt < 3; attempt++) {
       for (final url in kIpUrls) {
         if (gen != _connGen || !connected) return;
-        final ip = await _tryIp(_proxyDio, url) ?? await _tryIp(_dio, url);
+        final ip = connected
+            ? await _tryIp(_proxyDio, url)
+            : (await _tryIp(_proxyDio, url) ?? await _tryIp(_dio, url));
         if (ip != null) {
           publicIp = ip;
           log(LogKind.connection, 'Public IP: $ip');
@@ -1366,7 +1395,7 @@ final cfg = warpOnly
     }
     if (gen != _connGen || !connected) return;
     publicIp = '--';
-    log(LogKind.connection, 'Could not fetch public IP', LogLevel.warn);
+    log(LogKind.connection, 'Could not fetch public IP via tunnel', LogLevel.warn);
     notifyListeners();
   }
 
