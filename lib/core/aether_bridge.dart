@@ -1,4 +1,6 @@
 // lib/core/aether_bridge.dart
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -61,7 +63,7 @@ class AetherBridge {
   }
 
   /// تعداد ترکیب‌های آرگومان در AetherGate (patch_android.py)
-  static const int attempts = 3;
+  static const int attempts = 2;
 
   static Future<bool> portBusy() async {
     try {
@@ -102,6 +104,57 @@ class AetherBridge {
       }
     }
     return false;
+  }
+
+  /// باز بودن پورت SOCKS یعنی تونل آماده نیست؛ باید داده واقعاً از WARP رد شود.
+  static Future<bool> waitTunnelReady({int timeoutSec = 140}) async {
+    final deadline = DateTime.now().add(Duration(seconds: timeoutSec));
+    while (DateTime.now().isBefore(deadline)) {
+      final state = await probeWarp();
+      if (state == 'on' || state == 'plus') return true;
+      if (!await isRunning()) return false;
+      await Future.delayed(const Duration(seconds: 2));
+    }
+    return false;
+  }
+
+  /// درخواست trace از داخل SOCKS5 خود Aether؛ مقدار warp= را برمی‌گرداند
+  static Future<String?> probeWarp({Duration timeout = const Duration(seconds: 8)}) async {
+    Socket? s;
+    try {
+      s = await Socket.connect('127.0.0.1', socksPort, timeout: const Duration(seconds: 1));
+      final it = StreamIterator<List<int>>(s);
+      final buf = <int>[];
+      Future<List<int>> read(int n) async {
+        while (buf.length < n) {
+          if (!await it.moveNext().timeout(timeout)) throw const SocketException('closed');
+          buf.addAll(it.current);
+        }
+        final out = buf.sublist(0, n);
+        buf.removeRange(0, n);
+        return out;
+      }
+
+      s.add([5, 1, 0]);
+      if ((await read(2))[1] != 0) return null;
+      final host = ascii.encode('www.cloudflare.com');
+      s.add([5, 1, 0, 3, host.length, ...host, 0, 80]);
+      final head = await read(4);
+      if (head[1] != 0) return null;
+      final alen = head[3] == 1 ? 4 : (head[3] == 4 ? 16 : (await read(1))[0]);
+      await read(alen + 2);
+      s.add(ascii.encode('GET /cdn-cgi/trace HTTP/1.1\r\n'
+          'Host: www.cloudflare.com\r\nConnection: close\r\n\r\n'));
+      while (await it.moveNext().timeout(timeout)) {
+        buf.addAll(it.current);
+      }
+      final body = utf8.decode(buf, allowMalformed: true);
+      return RegExp(r'^warp=(\w+)', multiLine: true).firstMatch(body)?.group(1);
+    } catch (_) {
+      return null;
+    } finally {
+      s?.destroy();
+    }
   }
 
   static Future<void> stop() async {

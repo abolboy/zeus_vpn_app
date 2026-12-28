@@ -741,10 +741,10 @@ Future<String?> connect() async {
             for (var attempt = 0; attempt < AetherBridge.attempts; attempt++) {
               final aok = await AetherBridge.start(mode: 'h2', attempt: attempt);
               if (aok) {
-                log(LogKind.core, 'Aether attempt ${attempt + 1}; waiting SOCKS :1819');
-                if (await AetherBridge.waitSocksReady(timeoutSec: 40)) {
+                log(LogKind.core, 'Aether attempt ${attempt + 1}; searching for gateway (up to 2-3 min)');
+                if (await AetherBridge.waitTunnelReady()) {
                   _aetherActive = true;
-                  log(LogKind.core, 'Aether SOCKS ready on 127.0.0.1:1819');
+                  log(LogKind.core, 'Aether tunnel ready (warp=on)');
                   break;
                 }
               }
