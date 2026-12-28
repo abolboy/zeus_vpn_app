@@ -17,7 +17,13 @@ import '../ui/zeus_rive_hero.dart';
 class HomePage extends StatefulWidget {
   final VoidCallback onGoServers;
   final VoidCallback onGoSettings;
-  const HomePage({super.key, required this.onGoServers, required this.onGoSettings});
+  final VoidCallback onGoLogs;
+  const HomePage({
+    super.key,
+    required this.onGoServers,
+    required this.onGoSettings,
+    required this.onGoLogs,
+  });
   @override
   State<HomePage> createState() => _HomePageState();
 }
@@ -203,26 +209,30 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Row(
                   children: [
-                    Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(10),
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFFFF3DC), Color(0xFFD6A344)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
+                    GestureDetector(
+                      onLongPress: _showPalette,
+                      onTap: () => _snack('نگه‌داشتن برای پالت رنگ تم'),
+                      child: Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(10),
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFFFF3DC), Color(0xFFD6A344)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          boxShadow: softInflated(elev: 6),
+                          border: Border.all(color: const Color(0xFFE8C77A)),
                         ),
-                        boxShadow: softInflated(elev: 6),
-                        border: Border.all(color: const Color(0xFFE8C77A)),
-                      ),
-                      child: const Center(
-                        child: Text('Z',
-                            style: TextStyle(
-                              color: Color(0xFF30251D),
-                              fontWeight: FontWeight.w900,
-                              fontSize: 17,
-                            )),
+                        child: const Center(
+                          child: Text('Z',
+                              style: TextStyle(
+                                color: Color(0xFF30251D),
+                                fontWeight: FontWeight.w900,
+                                fontSize: 17,
+                              )),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -236,13 +246,13 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                     ),
                     const Spacer(),
                     IconButton(
-                      tooltip: 'پالت رنگ',
+                      tooltip: 'اعلان‌ها و امنیت',
                       visualDensity: VisualDensity.compact,
                       icon: Icon(Icons.notifications_none_rounded, color: kMuted, size: 22),
-                      onPressed: _showPalette,
+                      onPressed: widget.onGoLogs,
                     ),
                     IconButton(
-                      tooltip: 'اتصال سریع',
+                      tooltip: 'اتصال سریع به بهترین سرور',
                       visualDensity: VisualDensity.compact,
                       icon: const Icon(Icons.bolt_rounded, color: Color(0xFFD6A344), size: 22),
                       onPressed: () {
@@ -250,7 +260,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                       },
                     ),
                     IconButton(
-                      tooltip: 'تنظیمات',
+                      tooltip: 'حساب و تنظیمات',
                       visualDensity: VisualDensity.compact,
                       icon: Icon(Icons.person_outline_rounded, color: kMuted, size: 22),
                       onPressed: widget.onGoSettings,

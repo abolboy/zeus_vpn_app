@@ -267,6 +267,7 @@ class _ZeusShellState extends State<ZeusShell> with WidgetsBindingObserver {
                 HomePage(
                   onGoServers: _goServers,
                   onGoSettings: _goSettings,
+                  onGoLogs: _goLogs,
                 ),
                 ServersPage(onBack: _popToHome, onGoSubs: _goSubs, embed: true),
                 LogsPage(onBack: _popToHome, embed: true),

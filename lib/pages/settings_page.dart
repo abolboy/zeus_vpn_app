@@ -311,7 +311,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
                 // هدر کاربر — مثل موکاپ
                 GlassCard(
-                  onTap: null,
+                  onTap: _openProfileSheet,
                   child: Row(
                     children: [
                       Container(
