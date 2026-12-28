@@ -380,53 +380,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         trailing: Icon(Icons.chevron_left, color: kMuted),
                         onTap: _importWarp,
                       ),
-                      if (c.warp?.isValid == true && _showAdvanced) ...[
-                        const Divider(height: 1),
-                        _dropdown<String>(
-                          icon: Icons.router_outlined,
-                          title: 'آدرس Endpoint',
-                          value: kWarpEndpoints.contains(c.warp!.endpoint) ? c.warp!.endpoint : kWarpEndpoints.first,
-                          items: kWarpEndpoints,
-                          onChanged: (v) async {
-                            await c.setWarpEndpoint(v);
-                            if (c.connected) setState(() => _dirty = true);
-                          },
-                        ),
-                        const Divider(height: 1),
-                        _dropdown<String>(
-                          icon: Icons.alt_route,
-                          title: 'حالت WARP',
-                          value: s.warpMode == 'only' ? 'only' : 'chain',
-                          items: const ['chain', 'only'],
-                          label: (v) => v == 'only' ? 'فقط WARP — بدون سرور' : 'روی سرور فعال (زنجیره)',
-                          onChanged: (v) {
-                            c.setWarpMode(v);
-                            if (c.connected) setState(() => _dirty = true);
-                          },
-                        ),
-                        const Divider(height: 1),
-                        _dropdown<int>(
-                          icon: Icons.settings_ethernet,
-                          title: 'MTU تونل WARP',
-                          value: s.warpMtu,
-                          items: const [1280, 1380, 1420],
-                          // اگر WARP وصل نمی‌شود، ۱۳۸۰ را امتحان کنید
-                          label: (v) => '$v',
-                          onChanged: (v) {
-                            c.setWarpMtu(v);
-                            if (c.connected) setState(() => _dirty = true);
-                          },
-                        ),
-                        const Divider(height: 1),
-                        _switch(
-                          icon: Icons.auto_fix_high,
-                          title: 'تعویض خودکار Endpoint',
-                          subtitle: 'اگر بعد از اتصال تونل تأیید نشد، endpoint بعدی خودکار امتحان می‌شود',
-                          value: s.warpAutoFix,
-                          onChanged: (v) => c.setWarpAutoFix(v),
-                        ),
-                      ],
-                    ],
+                                          ],
                   ),
                 ),
 
@@ -460,65 +414,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         value: p.bypassIran,
                         onChanged: (v) => _patt(() => p.bypassIran = v),
                       ),
-                      if (_showAdvanced) ...[
-                      _switch(
-                        icon: Icons.public,
-                        title: 'Bypass China',
-                        subtitle: 'سایت‌ها و IPهای چین مستقیم باز می‌شوند',
-                        value: p.bypassCn,
-                        onChanged: (v) => _patt(() => p.bypassCn = v),
-                      ),
-                      _switch(
-                        icon: Icons.public,
-                        title: 'Bypass Russia',
-                        subtitle: 'سایت‌ها و IPهای روسیه مستقیم باز می‌شوند',
-                        value: p.bypassRu,
-                        onChanged: (v) => _patt(() => p.bypassRu = v),
-                      ),
-                      _switch(
-                        icon: Icons.shield_moon_outlined,
-                        title: 'مسدودساز تبلیغات و ردیاب‌ها',
-                        subtitle: 'دامنه‌های تبلیغاتی مسدود می‌شوند؛ شروع اتصال کمی کندتر می‌شود',
-                        value: p.blockAds,
-                        onChanged: (v) => _patt(() => p.blockAds = v),
-                      ),
-                      _switch(
-                        icon: Icons.block,
-                        title: 'مسدود کردن QUIC (UDP 443)',
-                        subtitle: 'برنامه‌ها به TCP برمی‌گردند و از تونل راحت‌تر عبور می‌کنند',
-                        value: p.blockQuic,
-                        onChanged: (v) => _patt(() => p.blockQuic = v),
-                      ),
-                      _switch(
-                        icon: Icons.swap_vert,
-                        title: 'BitTorrent مستقیم',
-                        subtitle: 'ترافیک تورنت از تونل عبور نمی‌کند',
-                        value: p.bypassTorrent,
-                        onChanged: (v) => _patt(() => p.bypassTorrent = v),
-                      ),
-                      _switch(
-                        icon: Icons.text_fields,
-                        title: 'SNI با حروف ترکیبی',
-                        subtitle: 'حروف بزرگ/کوچک SNI تصادفی می‌شود (ترفند TLS؛ فقط با امنیت TLS)',
-                        value: p.mixedSni,
-                        onChanged: (v) => _patt(() => p.mixedSni = v),
-                      ),
-                      _dropdown<String>(
-                        icon: Icons.alt_route,
-                        title: 'استراتژی دامنهٔ مسیریابی',
-                        value: ['AsIs', 'IPIfNonMatch', 'IPOnDemand'].contains(p.domainStrategy) ? p.domainStrategy : 'IPIfNonMatch',
-                        items: const ['AsIs', 'IPIfNonMatch', 'IPOnDemand'],
-                        onChanged: (v) => _patt(() => p.domainStrategy = v),
-                      ),
-                      ListTile(
-                        leading: Icon(Icons.link, color: c.settings.chainUri.isEmpty ? kMuted : kGreen),
-                        title: const Text('سرور واسطه'),
-                        subtitle: Text(_chainLabel(), style: const TextStyle(fontSize: 11)),
-                        trailing: Icon(Icons.chevron_left, color: kMuted),
-                        onTap: _pickChain,
-                      ),
-                      ],
-                    ],
+                                          ],
                   ),
                 ),
 
@@ -527,44 +423,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 GlassCard(
                   child: Column(
                     children: [
-                      if (_showAdvanced) ...[
-                      _dropdown<int>(
-                        icon: Icons.network_check,
-                        title: 'روش پینگ',
-                        value: s.delayMode == 1 ? 1 : 0,
-                        items: const [0, 1],
-                        label: (v) => v == 0 ? 'واقعی (از طریق هسته) — دقیق‌تر' : 'TCP — سریع‌تر',
-                        onChanged: (v) => _app(() => s.delayMode = v),
-                      ),
-                      _switch(
-                        icon: Icons.receipt_long_outlined,
-                        title: 'ذخیرهٔ لاگ',
-                        subtitle: 'لاگ‌های اطلاعاتی در صفحهٔ لاگ نگه داشته شوند',
-                        value: s.saveLogs,
-                        onChanged: (v) => _app(() => s.saveLogs = v),
-                      ),
-                      _dropdown<String>(
-                        icon: Icons.bug_report_outlined,
-                        title: 'سطح لاگ هسته',
-                        value: _logLevels.contains(p.logLevel) ? p.logLevel : 'warning',
-                        items: _logLevels,
-                        onChanged: (v) => _patt(() => p.logLevel = v),
-                      ),
-                      const Divider(height: 1),
-                      _dropdown<int>(
-                        icon: Icons.speed,
-                        title: 'کیفیت افکت‌ها',
-                        value: zeusFx.value,
-                        items: const [0, 1, 2],
-                        label: (v) => const {0: 'خاموش (سبک‌ترین)', 1: 'متعادل', 2: 'کامل'}[v]!,
-                        onChanged: (v) {
-                          setFxLevel(v);
-                          setState(() {});
-                        },
-                      ),
-                      const Divider(height: 1),
-                      ],
-                      _switch(
+                                            _switch(
                         icon: Icons.bolt,
                         title: 'اتصال خودکار به سریع‌ترین سرور',
                         subtitle: 'هنگام باز شدن اپ، بهترین سرور پیدا و وصل می‌شود',
@@ -578,37 +437,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         value: s.autoFailover,
                         onChanged: (v) => _app(() => s.autoFailover = v),
                       ),
-                      if (_showAdvanced) ...[
-                      _switch(
-                        icon: Icons.speed,
-                        title: 'پینگ خودکار بعد از به‌روزرسانی اشتراک',
-                        subtitle: 'بعد از هر دریافت اشتراک، همهٔ سرورها سنجیده می‌شوند',
-                        value: s.autoTestAfterSync,
-                        onChanged: (v) => _app(() => s.autoTestAfterSync = v),
-                      ),
-                      _switch(
-                        icon: Icons.cleaning_services_outlined,
-                        title: 'حذف خودکار سرورهای بی‌پاسخ',
-                        subtitle: 'بعد از پینگ خودکار، سرورهای timeout از لیست پاک می‌شوند',
-                        value: s.autoRemoveDead,
-                        onChanged: (v) => _app(() => s.autoRemoveDead = v),
-                      ),
-                      _dropdown<int>(
-                        icon: Icons.tune,
-                        title: 'تعداد پینگ همزمان',
-                        value: const [2, 4, 6, 8, 12].contains(s.pingConcurrency) ? s.pingConcurrency : 6,
-                        items: const [2, 4, 6, 8, 12],
-                        onChanged: (v) => _app(() => s.pingConcurrency = v),
-                      ),
-                      ListTile(
-                        leading: Icon(Icons.network_ping, color: kGreen),
-                        title: const Text('آدرس تست پینگ'),
-                        subtitle: Text(c.pingUrl, style: TextStyle(fontSize: 11, fontFamily: kMono), textDirection: TextDirection.ltr),
-                        trailing: Icon(Icons.chevron_left, color: kMuted),
-                        onTap: _editPingUrl,
-                      ),
-                      ],
-                      _switch(
+                                            _switch(
                         icon: Icons.flag_outlined,
                         title: 'مستثنی‌کردن خودکار اپ‌های ایرانی',
                         subtitle: 'اسنپ، دیجی‌کالا، بازار، بانک‌ها و… بدون VPN',
@@ -707,25 +536,224 @@ class _SettingsPageState extends State<SettingsPage> {
                       style: TextStyle(color: kMuted, fontSize: 11, letterSpacing: 1)),
                 ),
 
-                // ───────── Advanced (bottom) ─────────
-GlassCard(
-                  child: _switch(
-                    icon: Icons.science_outlined,
-                    title: 'تنظیمات پیشرفته هسته',
-                    subtitle: _showAdvanced
-                        ? 'Fragment / TLS / Transport'
-                        : 'بسته — برای اکثر کاربران لازم نیست',
-                    value: _showAdvanced,
-                    onChanged: (v) => setState(() => _showAdvanced = v),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                if (_showAdvanced) ...[
-                // ───────── Fragment / Noise / Mux ─────────
-                const SectionLabel('پیشرفته · PattNG — Fragment و Noise'),
+                // ───────── Advanced core: switch is the card header ─────────
                 GlassCard(
                   child: Column(
                     children: [
+                      _switch(
+                        icon: Icons.science_outlined,
+                        title: 'تنظیمات پیشرفته هسته',
+                        subtitle: _showAdvanced
+                            ? 'باز — گزینه‌ها همین‌جا، زیر همین سوئیچ'
+                            : 'بسته — برای اکثر کاربران لازم نیست',
+                        value: _showAdvanced,
+                        onChanged: (v) => setState(() => _showAdvanced = v),
+                      ),
+                      if (_showAdvanced) ...[
+                        const Divider(height: 1),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: Text('WARP', style: TextStyle(color: kMuted, fontSize: 11)),
+                          ),
+                        ),
+                        if (c.warp?.isValid == true) ...[
+                        _dropdown<String>(
+                          icon: Icons.router_outlined,
+                          title: 'آدرس Endpoint',
+                          value: kWarpEndpoints.contains(c.warp!.endpoint) ? c.warp!.endpoint : kWarpEndpoints.first,
+                          items: kWarpEndpoints,
+                          onChanged: (v) async {
+                            await c.setWarpEndpoint(v);
+                            if (c.connected) setState(() => _dirty = true);
+                          },
+                        ),
+                        const Divider(height: 1),
+                        _dropdown<String>(
+                          icon: Icons.alt_route,
+                          title: 'حالت WARP',
+                          value: s.warpMode == 'only' ? 'only' : 'chain',
+                          items: const ['chain', 'only'],
+                          label: (v) => v == 'only' ? 'فقط WARP — بدون سرور' : 'روی سرور فعال (زنجیره)',
+                          onChanged: (v) {
+                            c.setWarpMode(v);
+                            if (c.connected) setState(() => _dirty = true);
+                          },
+                        ),
+                        const Divider(height: 1),
+                        _dropdown<int>(
+                          icon: Icons.settings_ethernet,
+                          title: 'MTU تونل WARP',
+                          value: s.warpMtu,
+                          items: const [1280, 1380, 1420],
+                          // اگر WARP وصل نمی‌شود، ۱۳۸۰ را امتحان کنید
+                          label: (v) => '$v',
+                          onChanged: (v) {
+                            c.setWarpMtu(v);
+                            if (c.connected) setState(() => _dirty = true);
+                          },
+                        ),
+                        const Divider(height: 1),
+                        _switch(
+                          icon: Icons.auto_fix_high,
+                          title: 'تعویض خودکار Endpoint',
+                          subtitle: 'اگر بعد از اتصال تونل تأیید نشد، endpoint بعدی خودکار امتحان می‌شود',
+                          value: s.warpAutoFix,
+                          onChanged: (v) => c.setWarpAutoFix(v),
+                        ),
+                                              ] else
+                          ListTile(
+                            leading: Icon(Icons.cloud_off, color: kMuted),
+                            title: const Text('تنظیمات WARP'),
+                            subtitle: const Text('بعد از ثبت WARP اینجا ظاهر می‌شود', style: TextStyle(fontSize: 11)),
+                          ),
+                        const Divider(height: 1),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: Text('DNS و مسیریابی', style: TextStyle(color: kMuted, fontSize: 11)),
+                          ),
+                        ),
+
+                      _switch(
+                        icon: Icons.public,
+                        title: 'Bypass China',
+                        subtitle: 'سایت‌ها و IPهای چین مستقیم باز می‌شوند',
+                        value: p.bypassCn,
+                        onChanged: (v) => _patt(() => p.bypassCn = v),
+                      ),
+                      _switch(
+                        icon: Icons.public,
+                        title: 'Bypass Russia',
+                        subtitle: 'سایت‌ها و IPهای روسیه مستقیم باز می‌شوند',
+                        value: p.bypassRu,
+                        onChanged: (v) => _patt(() => p.bypassRu = v),
+                      ),
+                      _switch(
+                        icon: Icons.shield_moon_outlined,
+                        title: 'مسدودساز تبلیغات و ردیاب‌ها',
+                        subtitle: 'دامنه‌های تبلیغاتی مسدود می‌شوند؛ شروع اتصال کمی کندتر می‌شود',
+                        value: p.blockAds,
+                        onChanged: (v) => _patt(() => p.blockAds = v),
+                      ),
+                      _switch(
+                        icon: Icons.block,
+                        title: 'مسدود کردن QUIC (UDP 443)',
+                        subtitle: 'برنامه‌ها به TCP برمی‌گردند و از تونل راحت‌تر عبور می‌کنند',
+                        value: p.blockQuic,
+                        onChanged: (v) => _patt(() => p.blockQuic = v),
+                      ),
+                      _switch(
+                        icon: Icons.swap_vert,
+                        title: 'BitTorrent مستقیم',
+                        subtitle: 'ترافیک تورنت از تونل عبور نمی‌کند',
+                        value: p.bypassTorrent,
+                        onChanged: (v) => _patt(() => p.bypassTorrent = v),
+                      ),
+                      _switch(
+                        icon: Icons.text_fields,
+                        title: 'SNI با حروف ترکیبی',
+                        subtitle: 'حروف بزرگ/کوچک SNI تصادفی می‌شود (ترفند TLS؛ فقط با امنیت TLS)',
+                        value: p.mixedSni,
+                        onChanged: (v) => _patt(() => p.mixedSni = v),
+                      ),
+                      _dropdown<String>(
+                        icon: Icons.alt_route,
+                        title: 'استراتژی دامنهٔ مسیریابی',
+                        value: ['AsIs', 'IPIfNonMatch', 'IPOnDemand'].contains(p.domainStrategy) ? p.domainStrategy : 'IPIfNonMatch',
+                        items: const ['AsIs', 'IPIfNonMatch', 'IPOnDemand'],
+                        onChanged: (v) => _patt(() => p.domainStrategy = v),
+                      ),
+                      ListTile(
+                        leading: Icon(Icons.link, color: c.settings.chainUri.isEmpty ? kMuted : kGreen),
+                        title: const Text('سرور واسطه'),
+                        subtitle: Text(_chainLabel(), style: const TextStyle(fontSize: 11)),
+                        trailing: Icon(Icons.chevron_left, color: kMuted),
+                        onTap: _pickChain,
+                      ),
+                                              const Divider(height: 1),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: Text('برنامه', style: TextStyle(color: kMuted, fontSize: 11)),
+                          ),
+                        ),
+
+                      _dropdown<int>(
+                        icon: Icons.network_check,
+                        title: 'روش پینگ',
+                        value: s.delayMode == 1 ? 1 : 0,
+                        items: const [0, 1],
+                        label: (v) => v == 0 ? 'واقعی (از طریق هسته) — دقیق‌تر' : 'TCP — سریع‌تر',
+                        onChanged: (v) => _app(() => s.delayMode = v),
+                      ),
+                      _switch(
+                        icon: Icons.receipt_long_outlined,
+                        title: 'ذخیرهٔ لاگ',
+                        subtitle: 'لاگ‌های اطلاعاتی در صفحهٔ لاگ نگه داشته شوند',
+                        value: s.saveLogs,
+                        onChanged: (v) => _app(() => s.saveLogs = v),
+                      ),
+                      _dropdown<String>(
+                        icon: Icons.bug_report_outlined,
+                        title: 'سطح لاگ هسته',
+                        value: _logLevels.contains(p.logLevel) ? p.logLevel : 'warning',
+                        items: _logLevels,
+                        onChanged: (v) => _patt(() => p.logLevel = v),
+                      ),
+                      const Divider(height: 1),
+                      _dropdown<int>(
+                        icon: Icons.speed,
+                        title: 'کیفیت افکت‌ها',
+                        value: zeusFx.value,
+                        items: const [0, 1, 2],
+                        label: (v) => const {0: 'خاموش (سبک‌ترین)', 1: 'متعادل', 2: 'کامل'}[v]!,
+                        onChanged: (v) {
+                          setFxLevel(v);
+                          setState(() {});
+                        },
+                      ),
+                      const Divider(height: 1),
+                      
+                      _switch(
+                        icon: Icons.speed,
+                        title: 'پینگ خودکار بعد از به‌روزرسانی اشتراک',
+                        subtitle: 'بعد از هر دریافت اشتراک، همهٔ سرورها سنجیده می‌شوند',
+                        value: s.autoTestAfterSync,
+                        onChanged: (v) => _app(() => s.autoTestAfterSync = v),
+                      ),
+                      _switch(
+                        icon: Icons.cleaning_services_outlined,
+                        title: 'حذف خودکار سرورهای بی‌پاسخ',
+                        subtitle: 'بعد از پینگ خودکار، سرورهای timeout از لیست پاک می‌شوند',
+                        value: s.autoRemoveDead,
+                        onChanged: (v) => _app(() => s.autoRemoveDead = v),
+                      ),
+                      _dropdown<int>(
+                        icon: Icons.tune,
+                        title: 'تعداد پینگ همزمان',
+                        value: const [2, 4, 6, 8, 12].contains(s.pingConcurrency) ? s.pingConcurrency : 6,
+                        items: const [2, 4, 6, 8, 12],
+                        onChanged: (v) => _app(() => s.pingConcurrency = v),
+                      ),
+                      ListTile(
+                        leading: Icon(Icons.network_ping, color: kGreen),
+                        title: const Text('آدرس تست پینگ'),
+                        subtitle: Text(c.pingUrl, style: TextStyle(fontSize: 11, fontFamily: kMono), textDirection: TextDirection.ltr),
+                        trailing: Icon(Icons.chevron_left, color: kMuted),
+                        onTap: _editPingUrl,
+                      ),
+                                              const Divider(height: 1),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: Text('PattNG — Fragment و Noise', style: TextStyle(color: kMuted, fontSize: 11)),
+                          ),
+                        ),
                       _dropdown<String>(
                         icon: Icons.call_split,
                         title: 'قطعه‌بندی بسته',
@@ -766,15 +794,14 @@ GlassCard(
                         onChanged: (v) => _patt(() => p.mux = v),
                       ),
                       if (p.mux) _text('Mux concurrency', p.muxConc, (v) => _patt(() => p.muxConc = v), hint: '8', number: true),
-                    ],
-                  ),
-                ),
-
-                // ───────── TLS / REALITY ─────────
-                const SectionLabel('پیشرفته · TLS و REALITY'),
-                GlassCard(
-                  child: Column(
-                    children: [
+                        const Divider(height: 1),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: Text('TLS و REALITY', style: TextStyle(color: kMuted, fontSize: 11)),
+                          ),
+                        ),
                       _dropdown<String>(
                         icon: Icons.fingerprint,
                         title: 'uTLS Fingerprint',
@@ -817,15 +844,14 @@ GlassCard(
                           _text('Verify peer cert names (با کاما)', p.vcn, (v) => _patt(() => p.vcn = v)),
                         ],
                       ),
-                    ],
-                  ),
-                ),
-
-                // ───────── Transport ─────────
-                const SectionLabel('پیشرفته · Transport'),
-                GlassCard(
-                  child: Column(
-                    children: [
+                        const Divider(height: 1),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: Text('Transport', style: TextStyle(color: kMuted, fontSize: 11)),
+                          ),
+                        ),
                       _switch(
                         icon: Icons.swap_horiz,
                         title: 'بازنویسی Transport لینک',
@@ -852,11 +878,10 @@ GlassCard(
                             onChanged: (v) => _patt(() => p.headerType = v),
                           ),
                       ],
+                      ],
                     ],
                   ),
                 ),
-
-                ], // end advanced core settings
 
                 
               ],
