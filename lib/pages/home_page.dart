@@ -270,72 +270,85 @@ Widget _idleView() {
     final col = _stateColor;
     return ListView(
       key: const ValueKey('idle'),
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
       children: [
-        // logo removed — header already shows brand
         _updateBanner(),
         _announce(),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
+        Center(child: _ring(child: const SizedBox.shrink())),
+        const SizedBox(height: 18),
+        // وضعیت — کپسول نرم مثل موکاپ
         Center(
-          child: _ring(child: const SizedBox.shrink()),
-        ),
-        const SizedBox(height: 14),
-        Center(
-          child: Column(
-            children: [
-              Text(
-                _transition ? _stateText : 'اتصال قطع است',
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 16,
-                  color: col,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+            decoration: BoxDecoration(
+              color: kSurface,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: kBorder),
+              boxShadow: [
+                BoxShadow(color: const Color(0xFF30251D).withValues(alpha: .06), blurRadius: 10, offset: const Offset(0, 4)),
+              ],
+            ),
+            child: Column(
+              children: [
+                Text(
+                  _transition ? _stateText : 'اتصال قطع است',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: col),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                _transition
-                    ? (sel?.displayName ?? 'WARP')
-                    : (c.ready
-                        ? (c.nodes.isEmpty
-                            ? 'اشتراک یا سرور اضافه کنید'
-                            : 'برای اتصال دکمه را بزنید')
-                        : 'هستهٔ اتصال آماده نیست'),
-                textAlign: TextAlign.center,
-                style: TextStyle(color: c.ready ? kMuted : kRed, fontSize: 12),
-              ),
-              if (_transition || c.pinging) ...[
-                const SizedBox(height: 8),
-                StatusBadge(
-                  _transition ? _stateText : 'سنجش…',
-                  color: col,
-                  pulse: true,
+                const SizedBox(height: 2),
+                Text(
+                  _transition
+                      ? (sel?.displayName ?? 'WARP')
+                      : (c.ready
+                          ? (c.nodes.isEmpty ? 'اشتراک یا سرور اضافه کنید' : 'برای اتصال دکمه را بزنید')
+                          : 'هستهٔ اتصال آماده نیست'),
+                  style: TextStyle(color: c.ready ? kMuted : kRed, fontSize: 11.5),
                 ),
               ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Center(child: _engineChip()),
+        const SizedBox(height: 12),
+        // کارت انتخاب سرور — مثل ردیف سرور موکاپ
+        GlassCard(
+          onTap: widget.onGoServers,
+          child: Row(
+            children: [
+              Text(sel?.flag ?? '🌐', style: const TextStyle(fontSize: 26)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      sel == null ? 'انتخاب سرور' : sel.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                    ),
+                    Text(
+                      sel == null ? 'از لیست سرورها یکی را برگزینید' : sel.subtitle,
+                      style: TextStyle(color: kMuted, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_left, color: kMuted),
             ],
           ),
         ),
-        const SizedBox(height: 16),
-        Center(child: _engineChip()),
-        const SizedBox(height: 12),
-        Center(
-          child: NeonButton(
-            outlined: true,
-            icon: Icons.public,
-            label: sel == null ? 'انتخاب سرور' : '${sel.flag} ${sel.displayName}',
-            onTap: widget.onGoServers,
-          ),
-        ),
-        if (c.warpOn)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Center(
-              child: StatusBadge(
-                c.warpReady ? '☁ WARP فعال' : '☁ WARP فعال است ولی ثبت نشده',
-                color: c.warpReady ? kGreen : kAmber,
-              ),
+        if (c.warpOn) ...[
+          const SizedBox(height: 10),
+          Center(
+            child: StatusBadge(
+              c.warpReady ? 'WARP فعال' : 'WARP فعال است ولی ثبت نشده',
+              color: c.warpReady ? kGreen : kAmber,
             ),
           ),
-        const SizedBox(height: 20),
+        ],
+        const SizedBox(height: 16),
         _apexMetricGrid(),
         _credit(),
       ],

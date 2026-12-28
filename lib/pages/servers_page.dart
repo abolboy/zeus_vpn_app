@@ -21,7 +21,7 @@ class ServersPage extends StatefulWidget {
 class _ServersPageState extends State<ServersPage> {
   final c = ZeusController.I;
   final _search = TextEditingController();
-  int _tab = 0; // همیشه همه (نوار تب حذف شد)
+  int _tab = 0; // 0 همه | 2 سریع‌ترین | 3 علاقه‌مندی
   String _proto = 'همه';
   String _group = ''; // برچسب اشتراک (S1، S2… یا *other)؛ خالی = همه (وقتی اشتراکی نیست)
   bool _searchOpen = false;
@@ -289,6 +289,32 @@ class _ServersPageState extends State<ServersPage> {
                     selected: _group,
                     onSelect: (k) => setState(() => _group = k),
                   ),
+                // فیلتر سریع — مثل موکاپ: همه / سریع‌ترین / علاقه‌مندی
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  child: Row(
+                    children: [
+                      for (final e in [
+                        (0, 'همه'),
+                        (2, 'سریع‌ترین'),
+                        (3, 'علاقه‌مندی'),
+                      ])
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 8),
+                          child: ChoiceChip(
+                            label: Text(e.$2, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                            selected: _tab == e.$1,
+                            onSelected: (_) => setState(() => _tab = e.$1),
+                            selectedColor: kGreen.withValues(alpha: .18),
+                            backgroundColor: kSurface2,
+                            side: BorderSide(color: _tab == e.$1 ? kGreen : kBorder),
+                            labelStyle: TextStyle(color: _tab == e.$1 ? kText : kMuted),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Row(
