@@ -461,8 +461,18 @@ class _ServersPageState extends State<ServersPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.dns_outlined, size: 56, color: kCyan.withValues(alpha: .85)),
-              const SizedBox(height: 14),
+              Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  color: kSurface2,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: kBorder),
+                  boxShadow: softInflated(elev: 8),
+                ),
+                child: Icon(Icons.dns_rounded, size: 36, color: const Color(0xFFD6A344).withValues(alpha: .9)),
+              ),
+              const SizedBox(height: 16),
               Text('هنوز سروری ندارید',
                   style: TextStyle(color: kText, fontWeight: FontWeight.w800, fontSize: 16)),
               const SizedBox(height: 8),

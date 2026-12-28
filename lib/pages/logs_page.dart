@@ -1,4 +1,6 @@
 // lib/pages/logs_page.dart — نمایش لاگ‌های اتصال / هسته / سیستم
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -202,6 +204,39 @@ class _LogsPageState extends State<LogsPage> {
                                   ),
                                 ),
                               ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      // نمودار زنده ترافیک (شبیه موکاپ فعالیت)
+                      GlassCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                Text('ترافیک زنده', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                                const Spacer(),
+                                Container(width: 8, height: 8, decoration: BoxDecoration(color: kGreen, shape: BoxShape.circle)),
+                                const SizedBox(width: 4),
+                                Text('دانلود', style: TextStyle(color: kMuted, fontSize: 10)),
+                                const SizedBox(width: 10),
+                                Container(width: 8, height: 8, decoration: BoxDecoration(color: kBlue, shape: BoxShape.circle)),
+                                const SizedBox(width: 4),
+                                Text('آپلود', style: TextStyle(color: kMuted, fontSize: 10)),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            SizedBox(
+                              height: 88,
+                              width: double.infinity,
+                              child: CustomPaint(
+                                painter: _TrafficSparkPainter(
+                                  down: List<int>.from(c.downHistory),
+                                  up: List<int>.from(c.upHistory),
+                                ),
+                              ),
                             ),
                           ],
                         ),
