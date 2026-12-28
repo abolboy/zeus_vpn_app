@@ -262,7 +262,7 @@ class _SettingsPageState extends State<SettingsPage> {
         tile(
           value: VpnEngine.xray,
           title: 'Xray',
-          sub: 'سرورهای اشتراکی و تکی',
+          sub: 'سرورهای پروفایلی و تکی',
           icon: Icons.bolt,
           color: kCyan,
         ),
@@ -720,8 +720,8 @@ class _SettingsPageState extends State<SettingsPage> {
                       
                       _switch(
                         icon: Icons.speed,
-                        title: 'پینگ خودکار بعد از به‌روزرسانی اشتراک',
-                        subtitle: 'بعد از هر دریافت اشتراک، همهٔ سرورها سنجیده می‌شوند',
+                        title: 'پینگ خودکار بعد از به‌روزرسانی پروفایل',
+                        subtitle: 'بعد از هر به‌روزرسانی پروفایل، همهٔ سرورها سنجیده می‌شوند',
                         value: s.autoTestAfterSync,
                         onChanged: (v) => _app(() => s.autoTestAfterSync = v),
                       ),

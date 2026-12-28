@@ -47,7 +47,7 @@ class _ServersPageState extends State<ServersPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('حذف سرورهای بی‌پاسخ'),
-        content: Text('$n سرور که پینگ نداشتند از لیست حذف می‌شوند.\nعلاقه‌مندی‌ها و سرور انتخابی حفظ می‌شوند و با به‌روزرسانی اشتراک دوباره می‌آیند.'),
+        content: Text('$n سرور که پینگ نداشتند از لیست حذف می‌شوند.\nعلاقه‌مندی‌ها و سرور انتخابی حفظ می‌شوند و با به‌روزرسانی پروفایل‌ها دوباره می‌آیند.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حذف')),
@@ -82,7 +82,7 @@ class _ServersPageState extends State<ServersPage> {
         final s = c.subs[i];
         if (s.name.isNotEmpty) return s.name;
         final host = Uri.tryParse(s.url)?.host ?? '';
-        return host.isNotEmpty ? host : 'اشتراک ${i + 1}';
+        return host.isNotEmpty ? host : 'پروفایل ${i + 1}';
       }
     }
     return tag;
@@ -270,7 +270,7 @@ class _ServersPageState extends State<ServersPage> {
                       autofocus: _searchOpen && _search.text.isEmpty,
                       onChanged: (_) => setState(() {}),
                       decoration: InputDecoration(
-                        hintText: 'جستجوی سرور، کشور یا نام (در همهٔ اشتراک‌ها)',
+                        hintText: 'جستجوی سرور، کشور یا نام (در همهٔ پروفایل‌ها)',
                         prefixIcon: Icon(Icons.search, color: kMuted, size: 20),
                         suffixIcon: IconButton(
                           icon: Icon(Icons.close, color: kMuted, size: 18),
