@@ -219,6 +219,24 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zeus.vpn/sbox")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "start" -> {
+                        val config = call.argument<String>("config") ?: ""
+                        Thread {
+                            val r = SingboxGate.start(applicationContext, config)
+                            runOnUiThread { result.success(r) }
+                        }.start()
+                    }
+                    "stop" -> {
+                        SingboxGate.stop(applicationContext)
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zeus.vpn/power")
             .setMethodCallHandler { call, result ->
                 val pm = getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager
@@ -316,6 +334,52 @@ class MainActivity : FlutterActivity() {
             .setOnlyAlertOnce(true)
             .build()
         nm.notify(notifId, notif)
+    }
+}
+
+object SingboxGate {
+    private var proc: Process? = null
+    private val tail = StringBuffer()
+
+    @Synchronized
+    fun start(ctx: android.content.Context, config: String): String {
+        stop(ctx)
+        return try {
+            val bin = File(ctx.applicationInfo.nativeLibraryDir, "libsingbox.so")
+            if (!bin.exists()) return "sing-box binary missing"
+            val cfg = File(ctx.filesDir, "singbox.json")
+            cfg.writeText(config)
+            tail.setLength(0)
+            val p = ProcessBuilder(bin.absolutePath, "run", "-c", cfg.absolutePath, "-D", ctx.filesDir.absolutePath)
+                .redirectErrorStream(true)
+                .start()
+            proc = p
+            Thread {
+                try {
+                    p.inputStream.bufferedReader().forEachLine {
+                        if (tail.length > 2000) tail.setLength(0)
+                        tail.append(it).append(' ')
+                    }
+                } catch (_: Throwable) {
+                }
+            }.start()
+            Thread.sleep(700)
+            try {
+                p.exitValue()
+                "sing-box exited: " + tail.toString()
+            } catch (_: IllegalThreadStateException) {
+                ""
+            }
+        } catch (e: Throwable) {
+            "sing-box: " + e.message
+        }
+    }
+
+    @Synchronized
+    fun stop(ctx: android.content.Context) {
+        proc?.destroy()
+        proc = null
+        File(ctx.filesDir, "singbox.json").delete()
     }
 }
 

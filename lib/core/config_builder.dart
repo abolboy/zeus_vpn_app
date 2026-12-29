@@ -126,6 +126,22 @@ class ConfigBuilder {
 
   /// فقط WARP (بدون سرور)
   
+  /// خروجی به هستهٔ محلی (Sing-box) با همان DNS و مسیریابی معمول
+  Map<String, dynamic> buildLocalSocks(int port) => _wrap(<String, dynamic>{}, [
+        <String, dynamic>{
+          'tag': 'proxy',
+          'protocol': 'socks',
+          'settings': <String, dynamic>{
+            'servers': <Map<String, dynamic>>[
+              <String, dynamic>{'address': '127.0.0.1', 'port': port},
+            ],
+          },
+        },
+        _dnsOut(),
+        _directOut(),
+        _blockOut(),
+      ]);
+
   Map<String, dynamic> buildAetherSocks({int port = 1819}) {
     final socks = <String, dynamic>{
       "tag": "proxy",

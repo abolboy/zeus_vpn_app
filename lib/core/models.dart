@@ -208,6 +208,9 @@
         u.startsWith('ss://') ||
         u.startsWith('socks://') ||
         u.startsWith('socks5://') ||
+        u.startsWith('hysteria2://') ||
+        u.startsWith('hy2://') ||
+        u.startsWith('tuic://') ||
         u.startsWith('wireguard://') ||
         u.startsWith('wg://');
   }

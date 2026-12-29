@@ -101,6 +101,34 @@ jobs:
           ls -la assets/aether/
 
 
+      - name: Bundle sing-box core
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VER=1.14.11
+          fetch() {
+            f="sing-box-$VER-$1.tar.gz"
+            curl -fsSL -o "/tmp/$f" "https://github.com/SagerNet/sing-box/releases/download/v$VER/$f"
+            want=$(gh api "repos/SagerNet/sing-box/releases/tags/v$VER" --jq ".assets[] | select(.name==\"$f\") | .digest")
+            got="sha256:$(sha256sum "/tmp/$f" | cut -d' ' -f1)"
+            echo "$f $got"
+            test "$want" = "$got"
+            mkdir -p "/tmp/sb-$1" && tar -xzf "/tmp/$f" -C "/tmp/sb-$1"
+            BIN=$(find "/tmp/sb-$1" -type f -name sing-box | head -1)
+            test -n "$BIN"
+          }
+          for pair in android-arm64:arm64-v8a android-arm:armeabi-v7a android-amd64:x86_64; do
+            fetch "${pair%%:*}"
+            mkdir -p "android/app/src/main/jniLibs/${pair##*:}"
+            cp "$BIN" "android/app/src/main/jniLibs/${pair##*:}/libsingbox.so"
+          done
+          fetch linux-amd64
+          for c in sbox-samples/*.json; do
+            echo "check $c"
+            "$BIN" check -c "$c"
+          done
+
       - name: Build APK
         run: |
           for attempt in 1 2 3; do

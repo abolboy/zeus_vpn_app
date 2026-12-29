@@ -21,6 +21,7 @@ import 'free_servers.dart';
 import 'iran_apps.dart';
 import 'models.dart';
 import 'singbox_bridge.dart';
+import 'singbox_core.dart';
 import 'aether_bridge.dart';
 import 'updater.dart';
 
@@ -74,6 +75,7 @@ class ZeusController extends ChangeNotifier {
   bool singboxNative = false;
   bool _nativeSboxActive = false;
   bool _aetherActive = false;
+  bool _sboxActive = false;
   bool _forceWarpWg = false;
   bool _aetherFallbackTried = false;
   bool busy = false;
@@ -625,7 +627,7 @@ class ZeusController extends ChangeNotifier {
     if (settings.autoBypassIranApps) set.addAll(kIranAppPackages);
     // Aether یک پردازهٔ فرزند با همان UID اپ است؛ اگر خود اپ از VPN مستثنی نشود،
     // ترافیک WARP دوباره وارد TUN می‌شود و حلقه می‌سازد.
-    if (_aetherActive) set.add('ir.zeus.zeus_vpn');
+    if (_aetherActive || _sboxActive) set.add('ir.zeus.zeus_vpn');
     if (set.isEmpty) return null;
     return set.toList();
   }
@@ -806,11 +808,30 @@ Future<String?> connect() async {
         _aetherActive = false;
         return null;
       }
+      // Sing-box: پروسهٔ جدا روی SOCKS محلی؛ Xray فقط TUN و مسیریابی را انجام می‌دهد
+      _sboxActive = false;
+      if (!warpOnly && selUri != null && (engine == VpnEngine.singbox || isSingboxOnly(selUri!))) {
+        final sbox = buildSingboxConfig(selUri!);
+        if (sbox != null) {
+          final err = await SingboxCore.start(sbox);
+          if (mine != _attempt) {
+            await SingboxCore.stop();
+            return null;
+          }
+          if (err != null) throw Exception('Sing-box: $err');
+          _sboxActive = true;
+          log(LogKind.core, 'Sing-box core started');
+        } else if (isSingboxOnly(selUri!)) {
+          throw Exception('این لینک Hysteria2/TUIC کامل نیست');
+        } else {
+          log(LogKind.core, 'Sing-box does not support this link — using Xray', LogLevel.warn);
+        }
+      }
       final cfg = warpOnly
           ? (_aetherActive
               ? _builder.buildAetherSocks(port: AetherBridge.socksPort)
               : _builder.buildWarpOnly())
-          : _builder.build(selUri!);
+          : (_sboxActive ? _builder.buildLocalSocks(kSingboxPort) : _builder.build(selUri!));
       final remark = warpOnly
           ? ('ZEUS · WARP · ' + engine.short)
           : ('ZEUS · ' + engine.short + ' · ' + (selected?.displayName ?? 'Connected'));
@@ -831,29 +852,6 @@ Future<String?> connect() async {
         if (patt.mux) 'mux',
       ].join(' ');
       log(LogKind.core, 'Loading config${feats.isEmpty ? '' : ' ($feats)'}');
-      if (engine == VpnEngine.singbox && !warpOnly && selUri != null && !isWireGuardLink(selUri!)) {
-        final native = await SingBoxBridge.start(
-          selUri!,
-          remark: remark,
-        );
-        if (native) {
-          log(LogKind.core, 'Sing-box native core started');
-          singboxNative = true;
-          _nativeSboxActive = true;
-          _stopping = false;
-          conn = ConnState.connected;
-          connectedAt = DateTime.now();
-          tunnel = TunnelState.checking;
-          _connectTimeout?.cancel();
-          log(LogKind.connection, 'Sing-box VPN up — verifying tunnel');
-          _verifyTunnel(++_connGen);
-          busy = false;
-          notifyListeners();
-          return null;
-        }
-        _nativeSboxActive = false;
-        log(LogKind.core, 'Sing-box native unavailable — embedded core fallback');
-      }
       await _v2ray.startV2Ray(
         remark: remark,
         config: jsonEncode(cfg),
@@ -900,7 +898,8 @@ Future<String?> connect() async {
     publicIp = '--';
     notifyListeners();
     try {
-      try { await SingBoxBridge.stop(); } catch (_) {}
+      await SingboxCore.stop();
+      _sboxActive = false;
       try { await AetherBridge.stop(); } catch (_) {} // حتی وسط جستجوی gateway
       _aetherActive = false;
       _nativeSboxActive = false;
@@ -978,8 +977,8 @@ Future<String?> connect() async {
       }
     }
 
-    if (RegExp(r'^(ssr|hysteria2?|hy2|tuic)://', caseSensitive: false).hasMatch(u)) {
-      return 'پروتکل Hysteria / TUIC / SSR با هستهٔ فعلی اپ پشتیبانی نمی‌شود';
+    if (RegExp(r'^(ssr|hysteria)://', caseSensitive: false).hasMatch(u)) {
+      return 'پروتکل Hysteria نسخهٔ ۱ و SSR پشتیبانی نمی‌شود';
     }
 
     // ۱) یک یا چند لینک تکی (vless/vmess/trojan/ss/…)
@@ -1418,6 +1417,8 @@ Future<String?> connect() async {
         n.pingMs = ms < 0 ? -1 : ms;
         n.jitterMs = 0;
         n.lossPct = 0;
+      } else if (isSingboxOnly(n.rawUri)) {
+        n.pingMs = -2; // روی UDP است و با تست TCP سنجیده نمی‌شود
       } else if (connected || connecting || settings.delayMode == 1) {
         await _tcpProbe(n);
       } else {
