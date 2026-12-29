@@ -117,6 +117,10 @@
           case 'ss':
             proto = 'Shadowsocks';
             break;
+          case 'wireguard':
+          case 'wg':
+            proto = 'WireGuard';
+            break;
           case 'socks':
             proto = 'SOCKS';
             break;
@@ -163,6 +167,7 @@
   /// به فرمت استاندارد هسته («ss://BASE64(method:pass)@host:port#name») تبدیل می‌شود.
   /// هستهٔ اتصال فقط فرمت دوم را می‌فهمد؛ فرمت اول همواره شکست می‌خورد.
   String normalizeLink(String uri) {
+    if (uri.toLowerCase().startsWith('wg://')) return 'wireguard://${uri.substring(5)}';
     if (!uri.toLowerCase().startsWith('ss://')) return uri;
     try {
       var body = uri.substring(5);

@@ -7,6 +7,7 @@ import 'package:flutter_v2ray_client/flutter_v2ray.dart';
 
 import '../warp.dart';
 import 'models.dart';
+import 'wireguard.dart';
 
 const int kSocksPort = 10808;
 const int kHttpPort = 10809;
@@ -25,6 +26,23 @@ class ConfigBuilder {
 
   /// کانفیگ کامل برای یک لینک سرور
   Map<String, dynamic> build(String uri) {
+    // WireGuard لینک‌پارسر پلاگین ندارد و مستقیم ساخته می‌شود (بدون fragment/WARP/زنجیره)
+    if (isWireGuardLink(uri)) {
+      final wg = WgConfig.fromLink(uri);
+      // اگر «سرور واسطه» (مثلاً VLESS REALITY) تنظیم شده، WireGuard از داخل آن می‌رود؛ وگرنه noise
+      final chain = chainUri != null && chainUri!.isNotEmpty && !isWireGuardLink(chainUri!)
+          ? _chainOutbound(chainUri!, null)
+          : null;
+      final noise = chain == null ? wg.noiseOutbound() : null;
+      return _wrap(<String, dynamic>{}, [
+        wg.toXrayOutbound(dialer: chain != null ? 'chain-entry' : (noise != null ? 'wg-noise' : null)),
+        if (chain != null) chain,
+        if (noise != null) noise,
+        _dnsOut(),
+        _directOut(),
+        _blockOut(),
+      ]);
+    }
     final parsed = V2ray.parseFromURL(uri);
     final cfg = _deepCopy(jsonDecode(parsed.getFullConfiguration()) as Map);
 

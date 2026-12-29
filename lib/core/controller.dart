@@ -1,5 +1,6 @@
 import '../core/prefs.dart';
 import '../core/vpn_engine.dart';
+import 'wireguard.dart';
 // lib/core/controller.dart — منطق مرکزی ZEUS (اتصال، اشتراک، پینگ حرفه‌ای، تست سرعت، WARP، لاگ)
 import 'dart:async';
 import 'dart:convert';
@@ -792,7 +793,7 @@ final cfg = warpOnly
         if (patt.mux) 'mux',
       ].join(' ');
       log(LogKind.core, 'Loading config${feats.isEmpty ? '' : ' ($feats)'}');
-      if (engine == VpnEngine.singbox && !warpOnly && selUri != null) {
+      if (engine == VpnEngine.singbox && !warpOnly && selUri != null && !isWireGuardLink(selUri!)) {
         final native = await SingBoxBridge.start(
           selUri!,
           remark: remark,
@@ -919,6 +920,17 @@ final cfg = warpOnly
     final u = url.trim();
     if (u.isEmpty) return 'متن خالی است';
 
+    // فایل یا متن .conf وایرگارد
+    if (looksLikeWireGuardConf(u)) {
+      try {
+        // چند کانفیگ پشت سر هم هم پذیرفته می‌شود
+        final blocks = u.split(RegExp(r'(?=\[interface\])', caseSensitive: false)).where(looksLikeWireGuardConf);
+        return await importShareLinks([for (final b in blocks) WgConfig.fromConf(b).toLink()]);
+      } on FormatException catch (e) {
+        return e.message;
+      }
+    }
+
     // ۱) یک یا چند لینک تکی (vless/vmess/trojan/ss/…)
     final shareLinks = parseSubscriptionBody(u);
     if (shareLinks.isNotEmpty) {
@@ -948,6 +960,7 @@ final cfg = warpOnly
       if (!isSupportedLink(uri)) continue;
       if (nodes.any((n) => n.rawUri == uri)) continue;
       try {
+        if (isWireGuardLink(uri)) WgConfig.fromLink(uri); // اعتبارسنجی
         // 'M' = Manual / لینک تکی — در syncAll حفظ می‌شود
         nodes.add(ServerNode.fromUri(uri, 'M'));
         added++;
@@ -1286,6 +1299,13 @@ final cfg = warpOnly
   /// سه نمونهٔ TCP → میانه (پینگ پایدارتر از تک‌نمونه) + جیتر (میانگین فاصله از میانه)
   /// + درصد نمونه‌های ناموفق (شبیه packet-loss).
   Future<void> _tcpProbe(ServerNode n) async {
+    // WireGuard روی UDP است؛ تست TCP آن را به‌اشتباه «بی‌پاسخ» نشان می‌دهد
+    if (isWireGuardLink(n.rawUri)) {
+      n.pingMs = -2;
+      n.jitterMs = 0;
+      n.lossPct = 0;
+      return;
+    }
     final samples = <int>[];
     var fails = 0;
     for (var i = 0; i < 3; i++) {
