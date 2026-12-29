@@ -299,8 +299,21 @@ class ZeusController extends ChangeNotifier {
   }
 
   /// برای صفحاتی که فیلدهای patt/settings را مستقیم تغییر می‌دهند
+  bool batterySaver = false;
+  int _statTick = 0;
+
+  /// تأخیر تونل فعال؛ منفی = خراب. برای Sing-box بومی قابل سنجش نیست
+  Future<int> probeTunnel() async {
+    if (_nativeSboxActive) return 0;
+    return _v2ray
+        .getConnectedServerDelay(url: pingUrl)
+        .timeout(const Duration(seconds: 8), onTimeout: () => -1);
+  }
+
   void setUiPaused(bool v) {
+    final resumed = _uiPaused && !v;
     _uiPaused = v;
+    if (resumed) notifyListeners();
     if (v) {
       upSpeed = 0;
       downSpeed = 0;
@@ -430,8 +443,10 @@ class ZeusController extends ChangeNotifier {
       upHistory
         ..add(upSpeed)
         ..removeAt(0);
-      _pushStatsNotification();
-      notifyListeners();
+      // پس‌زمینه: بدون بازسازی UI؛ در حالت کم‌مصرف اعلان هر چند تیک یک‌بار
+      _statTick++;
+      if (!batterySaver || !_uiPaused || _statTick % 5 == 0) _pushStatsNotification();
+      if (!_uiPaused) notifyListeners();
     } else if (!_uiPaused) {
       // قطع: فقط وقتی مقدار عوض شده UI را بیدار کن (باتری)
       upSpeed = 0;

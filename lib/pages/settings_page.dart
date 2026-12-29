@@ -7,6 +7,7 @@ import '../core/controller.dart';
 import '../core/version.dart';
 import '../ui/mock.dart';
 import '../ui/theme.dart';
+import 'power_page.dart';
 import '../ui/transitions.dart';
 import 'subs_page.dart';
 import '../warp.dart';
@@ -436,6 +437,17 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
 
                 // ───────── App ─────────
+                GlassCard(
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PowerPage())),
+                  child: Row(children: [
+                    const Icon(Icons.battery_saver_rounded, color: Color(0xFF19B96B)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                        child: Text('باتری و هوشمندسازی',
+                            style: TextStyle(color: kText, fontWeight: FontWeight.w800))),
+                    Icon(Icons.chevron_left, color: kMuted),
+                  ]),
+                ),
                 const SectionLabel('رفتار اتصال'),
                 GlassCard(
                   child: Column(

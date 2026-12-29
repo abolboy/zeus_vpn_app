@@ -29,6 +29,7 @@ PERMS = [
     "android.permission.FOREGROUND_SERVICE",
     "android.permission.FOREGROUND_SERVICE_SPECIAL_USE",
     "android.permission.QUERY_ALL_PACKAGES",
+    "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
 ]
 
 
@@ -206,6 +207,31 @@ class MainActivity : FlutterActivity() {
                         val body = call.argument<String>("body") ?: ""
                         updateStatsNotification(title, body)
                         result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "zeus.vpn/power")
+            .setMethodCallHandler { call, result ->
+                val pm = getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager
+                val ignoring = Build.VERSION.SDK_INT < 23 || pm.isIgnoringBatteryOptimizations(packageName)
+                when (call.method) {
+                    "isIgnoring" -> result.success(ignoring)
+                    "request" -> {
+                        try {
+                            if (!ignoring) {
+                                startActivity(
+                                    android.content.Intent(
+                                        android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                        android.net.Uri.parse("package:$packageName")
+                                    )
+                                )
+                            }
+                            result.success(true)
+                        } catch (_: Throwable) {
+                            result.success(false)
+                        }
                     }
                     else -> result.notImplemented()
                 }

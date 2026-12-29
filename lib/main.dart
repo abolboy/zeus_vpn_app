@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'core/controller.dart';
+import 'core/smart.dart';
 import 'core/version.dart';
 import 'pages/apps_page.dart';
 import 'pages/home_page.dart';
@@ -30,6 +31,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await loadFxLevel();
   await loadThemeIdx();
+  await SmartGuard.I.load();
   _applyChrome();
   runApp(const ZeusApp());
 }
