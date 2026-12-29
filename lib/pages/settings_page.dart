@@ -5,7 +5,10 @@ import 'package:flutter/services.dart';
 
 import '../core/controller.dart';
 import '../core/version.dart';
+import '../ui/mock.dart';
 import '../ui/theme.dart';
+import '../ui/transitions.dart';
+import 'subs_page.dart';
 import '../warp.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -300,16 +303,28 @@ class _SettingsPageState extends State<SettingsPage> {
         return ZeusBackground(
           child: Scaffold(
             backgroundColor: Colors.transparent,
-            appBar: ZeusHeader(
-              title: 'تنظیمات',
-              leading: widget.embed ? null : IconButton(icon: const Icon(Icons.arrow_forward), onPressed: widget.onBack),
-            ),
+            appBar: mockAppBar('تنظیمات', 'پیکربندی برنامه', onBack: widget.onBack),
             body: ListView(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
               children: [
                 if (_dirty && c.connected) _reconnectBanner(),
 
                 // هدر کاربر — مثل موکاپ
+                GlassCard(
+                  onTap: () => Navigator.of(context)
+                      .pushZeus(SubsPage(onBack: () => Navigator.of(context).maybePop())),
+                  child: Row(children: [
+                    const MockIcon(Icons.person_rounded, Color(0xFF1E5AA8)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('ZEUS User', style: TextStyle(color: kText, fontSize: 16, fontWeight: FontWeight.w900)),
+                        Text('پروفایل‌ها و کانفیگ‌ها', style: TextStyle(color: kMuted, fontSize: 12)),
+                      ]),
+                    ),
+                    Icon(Icons.chevron_left, color: kText),
+                  ]),
+                ),
                 
                 const SectionLabel('موتور اتصال'),
                 GlassCard(

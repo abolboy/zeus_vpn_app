@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../core/controller.dart';
 import '../core/models.dart';
+import '../ui/mock.dart';
 import '../ui/theme.dart';
 
 class SubsPage extends StatefulWidget {
@@ -119,67 +120,30 @@ class _SubsPageState extends State<SubsPage> {
     return ListenableBuilder(
       listenable: c,
       builder: (_, __) {
-        final active = c.subs.isNotEmpty;
-        final okCount = c.subs.where((s) => s.lastOk).length;
-        DateTime? last;
-        for (final s in c.subs) {
-          if (s.lastSync != null && (last == null || s.lastSync!.isAfter(last))) last = s.lastSync;
-        }
         return ZeusBackground(
           child: Scaffold(
             backgroundColor: Colors.transparent,
-            appBar: ZeusHeader(
-              title: 'پروفایل‌ها',
-              leading: widget.embed ? null : IconButton(icon: const Icon(Icons.arrow_forward), onPressed: widget.onBack),
-            ),
+            appBar: mockAppBar('پروفایل‌ها', 'مدیریت پروفایل‌ها و کانفیگ‌ها', onBack: widget.onBack, actions: [
+              IconButton(icon: const Icon(Icons.add_circle_rounded, size: 30), onPressed: _manualDialog),
+            ]),
             body: ListView(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
               children: [
-                // ───── کارت وضعیت ─────
-                GlassCard(
-                  borderColor: active ? kGreen.withValues(alpha: 0.35) : null,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Expanded(
-                            child: Text('وضعیت پروفایل‌ها', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                          ),
-                          StatusBadge(active ? 'فعال' : 'خالی', color: active ? kGreen : kMuted),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        active ? '${c.subs.length} پروفایل • $okCount سالم' : 'هنوز پروفایلی اضافه نشده',
-                        style: TextStyle(color: kMuted, fontSize: 12),
-                      ),
-                      const Divider(height: 22),
-                      Row(
-                        children: [
-                          Expanded(child: _kv('سرورها', '${c.nodes.length}')),
-                          Expanded(child: _kv('آخرین همگام‌سازی', _ago(last))),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-
                 const SectionLabel('مدیریت پروفایل‌ها'),
                 ZeusTile(
-                  icon: Icons.link_rounded,
+                  leading: const MockIcon(Icons.link_rounded, Color(0xFF1E88E5)),
                   title: 'افزودن لینک',
                   subtitle: 'وارد کردن لینک کانفیگ',
                   onTap: c.loadingSubs ? null : _pasteFromClipboard,
                 ),
                 ZeusTile(
-                  icon: Icons.file_upload_outlined,
+                  leading: const MockIcon(Icons.tune_rounded, Color(0xFF1E88E5)),
                   title: 'وارد کردن کانفیگ',
                   subtitle: 'از فایل یا متن',
                   onTap: c.loadingSubs ? null : _manualDialog,
                 ),
                 ZeusTile(
-                  icon: Icons.sync_rounded,
+                  leading: const MockIcon(Icons.sync_rounded, Color(0xFF19B96B)),
                   title: 'به‌روزرسانی پروفایل‌ها',
                   subtitle: 'دریافت آخرین نسخه‌ها',
                   trailing: c.loadingSubs

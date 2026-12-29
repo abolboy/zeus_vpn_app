@@ -9,6 +9,7 @@ import 'package:installed_apps/installed_apps.dart';
 
 import '../core/controller.dart';
 import '../core/iran_apps.dart';
+import '../ui/mock.dart';
 import '../ui/theme.dart';
 
 class _AppRow {
@@ -202,14 +203,20 @@ class _AppsPageState extends State<AppsPage> {
     return ZeusBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: ZeusHeader(
-          title: 'برنامه‌ها',
-          leading: widget.embed
-              ? null
-              : IconButton(
-                  icon: const Icon(Icons.arrow_forward),
-                  onPressed: widget.onBack,
-                ),
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          automaticallyImplyLeading: false,
+          titleSpacing: 4,
+          leading: IconButton(icon: const Icon(Icons.arrow_back_ios_new_rounded), onPressed: widget.onBack),
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('برنامه‌ها', style: TextStyle(color: kText, fontSize: 18, fontWeight: FontWeight.w900)),
+              Text('مسیریابی برنامه‌ها', style: TextStyle(color: kMuted, fontSize: 11)),
+            ],
+          ),
           actions: [
             IconButton(
               tooltip: _system ? 'پنهان کردن سیستمی' : 'نمایش سیستمی',
@@ -277,31 +284,12 @@ class _AppsPageState extends State<AppsPage> {
                 ),
               ),
             ),
-            // تب‌های موکاپ: مسدود(مستقیم) / مجاز(VPN) / همه
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Row(
-                children: [
-                  for (final e in [
-                    (2, 'مسدود'),
-                    (1, 'مجاز'),
-                    (0, 'همه'),
-                  ])
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(end: 8),
-                      child: ChoiceChip(
-                        label: Text(e.$2, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-                        selected: _appFilter == e.$1,
-                        onSelected: (_) => setState(() => _appFilter = e.$1),
-                        selectedColor: const Color(0xFFD6A344).withValues(alpha: .22),
-                        backgroundColor: kSurface2,
-                        side: BorderSide(
-                          color: _appFilter == e.$1 ? const Color(0xFFD6A344) : kBorder,
-                        ),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                    ),
-                ],
+              padding: const EdgeInsets.fromLTRB(12, 2, 12, 10),
+              child: MockSegment(
+                items: const [(0, 'همه'), (1, 'مجاز'), (2, 'مسدود')],
+                value: _appFilter,
+                onChanged: (v) => setState(() => _appFilter = v),
               ),
             ),
             Expanded(child: _body(list, sel)),

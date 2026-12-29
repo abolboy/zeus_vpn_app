@@ -6,7 +6,7 @@ import 'core/controller.dart';
 import 'core/version.dart';
 import 'pages/apps_page.dart';
 import 'pages/home_page.dart';
-import 'pages/logs_page.dart';
+import 'pages/security_page.dart';
 import 'pages/servers_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/subs_page.dart';
@@ -270,7 +270,7 @@ class _ZeusShellState extends State<ZeusShell> with WidgetsBindingObserver {
                   onGoLogs: _goLogs,
                 ),
                 ServersPage(onBack: _popToHome, onGoSubs: _goSubs, embed: true),
-                LogsPage(onBack: _popToHome, embed: true),
+                SecurityPage(onBack: _popToHome),
                 AppsPage(onBack: _popToHome, embed: true),
                 SettingsPage(onBack: _popToHome, onGoLogs: _goLogs, onGoApps: _goApps, embed: true),
               ],
