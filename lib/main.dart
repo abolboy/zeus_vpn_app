@@ -263,7 +263,15 @@ class _ZeusShellState extends State<ZeusShell> with WidgetsBindingObserver {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(
+        canPop: _tab == 0,
+        onPopInvokedWithResult: (didPop, result) {
+          if (!didPop) _popToHome();
+        },
+        child: _shell(context),
+      );
+
+  Widget _shell(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Column(

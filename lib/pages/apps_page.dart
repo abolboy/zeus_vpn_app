@@ -123,7 +123,7 @@ class _AppsPageState extends State<AppsPage> {
   Future<void> _fillIcons() async {
     // حداکثر ۴۰ آیکون — UI را مسدود نمی‌کند
     final n = _apps.length < 40 ? _apps.length : 40;
-    for (var i = 0; i < n; i++) {
+    for (var i = 0; i < n && i < _apps.length; i++) {
       if (!mounted) return;
       final pkg = _apps[i].packageName;
       if (_apps[i].icon != null) continue;
@@ -150,7 +150,10 @@ class _AppsPageState extends State<AppsPage> {
     }
   }
 
-    Set<String> get _selected => c.settings.bypassApps.toSet();
+    Set<String> get _selected => {
+        ...c.settings.bypassApps,
+        if (c.settings.autoBypassIranApps) ...kIranAppPackages,
+      };
 
   void _applyIranList() {
     final cur = c.settings.bypassApps;
@@ -170,6 +173,13 @@ class _AppsPageState extends State<AppsPage> {
 
   void _toggle(String pkg) {
     final cur = c.settings.bypassApps;
+    // برداشتن یک اپ ایرانی از حالت خودکار: بقیه دستی مستثنی می‌مانند
+    if (c.settings.autoBypassIranApps && kIranAppPackages.contains(pkg)) {
+      c.settings.autoBypassIranApps = false;
+      for (final p in kIranAppPackages) {
+        if (!cur.contains(p)) cur.add(p);
+      }
+    }
     if (cur.contains(pkg)) {
       cur.remove(pkg);
     } else {

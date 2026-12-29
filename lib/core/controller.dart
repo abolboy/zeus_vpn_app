@@ -901,7 +901,8 @@ Future<String?> connect() async {
     notifyListeners();
     try {
       try { await SingBoxBridge.stop(); } catch (_) {}
-      if (_aetherActive) { try { await AetherBridge.stop(); } catch (_) {} ; _aetherActive = false; }
+      try { await AetherBridge.stop(); } catch (_) {} // حتی وسط جستجوی gateway
+      _aetherActive = false;
       _nativeSboxActive = false;
       await _v2ray.stopV2Ray();
     } catch (e) {
