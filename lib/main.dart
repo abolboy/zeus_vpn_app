@@ -310,6 +310,7 @@ class _ZeusShellState extends State<ZeusShell> with WidgetsBindingObserver {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
                 child: Row(
+                  textDirection: TextDirection.ltr,
                   children: [
                     for (var i = 0; i < items.length; i++)
                       Expanded(
