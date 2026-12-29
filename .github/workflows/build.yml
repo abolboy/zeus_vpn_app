@@ -78,15 +78,18 @@ jobs:
           BASE="https://github.com/patterniha/Aether/releases/download/${VER}"
           mkdir -p android/app/src/main/jniLibs/arm64-v8a android/app/src/main/jniLibs/armeabi-v7a android/app/src/main/jniLibs/x86_64
           curl -fsSL -o /tmp/aether-arm64.tar.gz "$BASE/aether-android-arm64.tar.gz"
+          echo "6e39bf29d07fe5da5424a0a3ce804a830989cc69badacb49c49b346dd1a7ee0a  /tmp/aether-arm64.tar.gz" | sha256sum -c -
           mkdir -p /tmp/aether-arm64 && tar -xzf /tmp/aether-arm64.tar.gz -C /tmp/aether-arm64
           BIN=$(find /tmp/aether-arm64 -type f -name aether | head -1)
           test -n "$BIN"
           cp "$BIN" android/app/src/main/jniLibs/arm64-v8a/libaether.so
           curl -fsSL -o /tmp/aether-armv7.tar.gz "$BASE/aether-android-armv7.tar.gz"
+          echo "d274b1e680fbbfbb7a6b1d56cd4ceb1cceae034bf0f8df43c822d6aac4de31aa  /tmp/aether-armv7.tar.gz" | sha256sum -c -
           mkdir -p /tmp/aether-armv7 && tar -xzf /tmp/aether-armv7.tar.gz -C /tmp/aether-armv7
           BIN7=$(find /tmp/aether-armv7 -type f -name aether | head -1)
           cp "$BIN7" android/app/src/main/jniLibs/armeabi-v7a/libaether.so
           curl -fsSL -o /tmp/aether-x64.tar.gz "$BASE/aether-android-x86_64.tar.gz"
+          echo "4b1c2434d4acf1263ebf48728bd4bd638209d3a9b6b7448780f92d2d49928377  /tmp/aether-x64.tar.gz" | sha256sum -c -
           mkdir -p /tmp/aether-x64 && tar -xzf /tmp/aether-x64.tar.gz -C /tmp/aether-x64
           BINX=$(find /tmp/aether-x64 -type f -name aether | head -1)
           cp "$BINX" android/app/src/main/jniLibs/x86_64/libaether.so
