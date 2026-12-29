@@ -7,6 +7,7 @@ import '../core/controller.dart';
 import '../core/version.dart';
 import '../ui/mock.dart';
 import '../ui/theme.dart';
+import 'diagnose_page.dart';
 import 'power_page.dart';
 import '../ui/transitions.dart';
 import 'subs_page.dart';
@@ -444,6 +445,17 @@ class _SettingsPageState extends State<SettingsPage> {
                     const SizedBox(width: 12),
                     Expanded(
                         child: Text('باتری و هوشمندسازی',
+                            style: TextStyle(color: kText, fontWeight: FontWeight.w800))),
+                    Icon(Icons.chevron_left, color: kMuted),
+                  ]),
+                ),
+                GlassCard(
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DiagnosePage())),
+                  child: Row(children: [
+                    Icon(Icons.troubleshoot_rounded, color: kGreen),
+                    const SizedBox(width: 12),
+                    Expanded(
+                        child: Text('عیب‌یاب اتصال و پیشنهاد سرور',
                             style: TextStyle(color: kText, fontWeight: FontWeight.w800))),
                     Icon(Icons.chevron_left, color: kMuted),
                   ]),
