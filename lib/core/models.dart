@@ -475,7 +475,7 @@
     void loadJson(Map m) {
       notifications = m['notif'] is bool ? m['notif'] : notifications;
       saveLogs = m['logs'] is bool ? m['logs'] : saveLogs;
-      delayMode = m['delay'] is int ? m['delay'] : delayMode;
+      delayMode = 0; // فقط پینگ واقعی
       autoConnect = m['auto'] is bool ? m['auto'] : autoConnect;
       autoFailover = m['fail'] is bool ? m['fail'] : autoFailover;
       if (m['apps'] is List) bypassApps = [for (final e in m['apps'] as List) e.toString()];

@@ -37,27 +37,6 @@ class _ServersPageState extends State<ServersPage> {
     super.dispose();
   }
 
-  Future<void> _removeDead() async {
-    final n = c.deadCount;
-    if (n == 0) {
-      _snack('سرور بی‌پاسخی پیدا نشد (اول «پینگ همه» را بزنید)');
-      return;
-    }
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('حذف سرورهای بی‌پاسخ'),
-        content: Text('$n سرور که پینگ نداشتند از لیست حذف می‌شوند.\nعلاقه‌مندی‌ها و سرور انتخابی حفظ می‌شوند و با به‌روزرسانی پروفایل‌ها دوباره می‌آیند.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حذف')),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    final r = await c.removeDeadNodes();
-    _snack('$r سرور حذف شد');
-  }
 
   void _snack(String m, {bool err = false}) {
     if (!mounted) return;
@@ -94,7 +73,7 @@ class _ServersPageState extends State<ServersPage> {
     return i >= 0 && i < c.subs.length;
   }
 
-  bool _inGroup(ServerNode n, String g) => g == '*other' ? !_isSubTag(n.subTag) : n.subTag == g;
+  bool _inGroup(ServerNode n, String g) => g == '*all' ? true : g == '*other' ? !_isSubTag(n.subTag) : n.subTag == g;
 
   /// تب‌های اشتراک: هر اشتراک + («سایر» برای لینک‌های دستی)
   List<_TabItem> get _subTabs {
@@ -106,7 +85,14 @@ class _ServersPageState extends State<ServersPage> {
     }
     final other = c.nodes.where((e) => !_isSubTag(e.subTag)).length;
     if (other > 0) out.add(_TabItem('*other', 'سایر', other));
+    if (out.length > 1) out.add(_TabItem('*all', 'همه', c.nodes.length));
     return out;
+  }
+
+  void _pingGroup() {
+    if (c.pinging || c.nodes.isEmpty) return;
+    if (c.connected) _snack('برای پینگ واقعی اول قطع کنید؛ الان فقط TCP سنجیده می‌شود');
+    c.pingAll(only: _group.isEmpty ? null : c.nodes.where((n) => _inGroup(n, _group)).toList());
   }
 
   void _onMenu(String v) {
@@ -114,9 +100,7 @@ class _ServersPageState extends State<ServersPage> {
       case 'refresh':
         if (!c.loadingSubs) _refresh();
       case 'ping':
-        if (!c.pinging && c.nodes.isNotEmpty) c.pingAll();
-      case 'clean':
-        if (c.nodes.isNotEmpty) _removeDead();
+        _pingGroup();
       case 'view':
         c.settings.gridView = !c.settings.gridView;
         c.saveSettings();
@@ -243,6 +227,11 @@ class _ServersPageState extends State<ServersPage> {
               ),
               actions: [
                 IconButton(
+                  tooltip: 'پینگ این تب',
+                  icon: const Icon(Icons.speed_rounded),
+                  onPressed: _pingGroup,
+                ),
+                IconButton(
                   tooltip: 'افزودن پروفایل',
                   icon: const Icon(Icons.add),
                   onPressed: widget.onGoSubs,
@@ -254,8 +243,7 @@ class _ServersPageState extends State<ServersPage> {
                   onSelected: _onMenu,
                   itemBuilder: (_) => [
                     const PopupMenuItem(value: 'refresh', child: Text('به‌روزرسانی پروفایل‌ها')),
-                    const PopupMenuItem(value: 'ping', child: Text('پینگ همه')),
-                    const PopupMenuItem(value: 'clean', child: Text('حذف سرورهای بدون پینگ')),
+                    const PopupMenuItem(value: 'ping', child: Text('پینگ این تب')),
                     PopupMenuItem(value: 'view', child: Text(c.settings.gridView ? 'نمایش لیستی' : 'نمایش شبکه‌ای (دو ستونه)')),
                   ],
                 ),
@@ -768,7 +756,7 @@ class _ServersPageState extends State<ServersPage> {
     final pend = !sel && n.rawUri == _pendingUri;
     final probing = c.pingingUris.contains(n.rawUri);
     final pc = n.pingMs == -2 ? kMuted : pingColor(n.pingMs);
-    final ms = probing ? 'سنجش…' : (n.pingMs >= 0 ? '${n.pingMs} ms' : (n.pingMs == -1 ? 'timeout' : '— ms'));
+    final ms = probing ? 'سنجش…' : (n.pingMs >= 0 ? '${n.pingMs} ms${n.viaTcp ? ' tcp' : ''}' : (n.pingMs == -1 ? 'timeout' : '— ms'));
     final name = n.displayName.isEmpty ? (n.host.isEmpty ? 'سرور بی‌نام' : n.host) : n.displayName;
     final Color? edge = sel ? const Color(0xFFD6A344) : (pend ? kAmber : null);
 

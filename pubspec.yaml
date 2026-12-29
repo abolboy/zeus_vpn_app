@@ -1,7 +1,7 @@
 name: zeus_vpn
 description: ZEUS VPN — Hacker Matrix HUD with ZEUS
 publish_to: 'none'
-version: 2.96.0+133
+version: 2.97.0+134
 
 environment:
   sdk: '>=3.6.0 <4.0.0'

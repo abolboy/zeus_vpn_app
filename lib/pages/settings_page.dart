@@ -724,14 +724,6 @@ class _SettingsPageState extends State<SettingsPage> {
                           ),
                         ),
 
-                      _dropdown<int>(
-                        icon: Icons.network_check,
-                        title: 'روش پینگ',
-                        value: s.delayMode == 1 ? 1 : 0,
-                        items: const [0, 1],
-                        label: (v) => v == 0 ? 'واقعی (از طریق هسته) — دقیق‌تر' : 'TCP — سریع‌تر',
-                        onChanged: (v) => _app(() => s.delayMode = v),
-                      ),
                       _switch(
                         icon: Icons.receipt_long_outlined,
                         title: 'ذخیرهٔ لاگ',
@@ -766,13 +758,6 @@ class _SettingsPageState extends State<SettingsPage> {
                         subtitle: 'بعد از هر به‌روزرسانی پروفایل، همهٔ سرورها سنجیده می‌شوند',
                         value: s.autoTestAfterSync,
                         onChanged: (v) => _app(() => s.autoTestAfterSync = v),
-                      ),
-                      _switch(
-                        icon: Icons.cleaning_services_outlined,
-                        title: 'حذف خودکار سرورهای بی‌پاسخ',
-                        subtitle: 'بعد از پینگ خودکار، سرورهای timeout از لیست پاک می‌شوند',
-                        value: s.autoRemoveDead,
-                        onChanged: (v) => _app(() => s.autoRemoveDead = v),
                       ),
                       _dropdown<int>(
                         icon: Icons.tune,

@@ -122,6 +122,8 @@ Map<String, dynamic>? _outbound(String uri) {
     u = Uri.parse('ss://${_b64(uri.substring(5).split('#').first.split('?').first)}');
   }
   final q = u.queryParameters;
+  // VLESS Encryption مخصوص Xray است
+  if (!const ['', 'none'].contains(q['encryption'] ?? '') && scheme == 'vless') return null;
   var user = Uri.decodeComponent(u.userInfo);
   if (u.host.isEmpty || !u.hasPort) return null;
   final o = <String, dynamic>{'tag': 'proxy', 'server': u.host, 'server_port': u.port};

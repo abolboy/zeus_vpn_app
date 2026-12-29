@@ -205,6 +205,38 @@ class _SubsPageState extends State<SubsPage> {
     _snack(err ?? 'پشتیبان بازیابی شد', err: err != null);
   }
 
+  String _usage(SubRecord s) {
+    final parts = <String>[
+      if (s.total > 0) '${fmtSize(s.used)} از ${fmtSize(s.total)}',
+    ];
+    if (s.expire > 0) {
+      final d = DateTime.fromMillisecondsSinceEpoch(s.expire * 1000);
+      parts.add('انقضا ${d.year}/${d.month}/${d.day}');
+    }
+    return parts.isEmpty ? '' : '\n${parts.join(' • ')}';
+  }
+
+  Future<void> _updateOne(SubRecord s) async {
+    final err = await c.syncAll(only: s);
+    _snack(err ?? 'به‌روز شد', err: err != null);
+  }
+
+  Future<void> _rename(SubRecord s) async {
+    final ctl = TextEditingController(text: s.name);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('نام اشتراک'),
+        content: TextField(controller: ctl, autofocus: true),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('انصراف')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, ctl.text), child: const Text('ذخیره')),
+        ],
+      ),
+    );
+    if (name != null) await c.renameSub(s, name);
+  }
+
   Widget _subTile(int i, SubRecord s) {
     final title = s.name.isEmpty ? (Uri.tryParse(s.url)?.host ?? s.url) : s.name;
     return GlassCard(
@@ -230,7 +262,9 @@ class _SubsPageState extends State<SubsPage> {
                 Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                 const SizedBox(height: 2),
                 Text(
-                  s.lastOk ? '${s.nodeCount} سرور • ${_ago(s.lastSync)}' : 'دریافت ناموفق • ${_ago(s.lastSync)}',
+                  s.lastOk
+                      ? '${s.nodeCount} سرور • ${_ago(s.lastSync)}${_usage(s)}'
+                      : '${c.subErrors[s.url] ?? 'دریافت ناموفق'} • سرورهای قبلی حفظ شدند',
                   style: TextStyle(color: s.lastOk ? kMuted : kRed, fontSize: 11),
                 ),
               ],
@@ -238,18 +272,25 @@ class _SubsPageState extends State<SubsPage> {
           ),
           IconButton(
             visualDensity: VisualDensity.compact,
-            tooltip: 'کپی لینک',
-            onPressed: () {
-              Clipboard.setData(ClipboardData(text: s.url));
-              _snack('لینک کپی شد');
-            },
-            icon: Icon(Icons.copy, color: kMuted, size: 18),
+            tooltip: 'به‌روزرسانی',
+            onPressed: c.loadingSubs ? null : () => _updateOne(s),
+            icon: Icon(Icons.sync_rounded, color: kGreen, size: 20),
           ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: 'حذف',
-            onPressed: () => _confirmRemove(s),
-            icon: const Icon(Icons.delete_outline, color: kRed, size: 20),
+          PopupMenuButton<String>(
+            icon: Icon(Icons.more_vert, color: kMuted, size: 20),
+            onSelected: (v) {
+              if (v == 'rename') _rename(s);
+              if (v == 'copy') {
+                Clipboard.setData(ClipboardData(text: s.url));
+                _snack('لینک کپی شد');
+              }
+              if (v == 'delete') _confirmRemove(s);
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'rename', child: Text('تغییر نام')),
+              PopupMenuItem(value: 'copy', child: Text('کپی لینک')),
+              PopupMenuItem(value: 'delete', child: Text('حذف')),
+            ],
           ),
         ],
       ),

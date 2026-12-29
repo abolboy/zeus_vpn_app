@@ -90,6 +90,8 @@ class _DiagnosePageState extends State<DiagnosePage> {
       final sbox = await _port('127.0.0.1', kSingboxPort);
       _add(null, 'هستهٔ در حال اجرا', sbox ? 'Sing-box (پشت Xray TUN)' : 'Xray');
 
+      if (c.engineNote != null) _add(null, 'توجه', c.engineNote!);
+
       final ms = await c.probeTunnel();
       _add(ms >= 0, 'تأخیر تونل', ms >= 0 ? '$ms ms' : 'بدون پاسخ');
 

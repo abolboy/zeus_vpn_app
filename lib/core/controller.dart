@@ -20,7 +20,6 @@ import 'clash_import.dart';
 import 'free_servers.dart';
 import 'iran_apps.dart';
 import 'models.dart';
-import 'singbox_bridge.dart';
 import 'singbox_core.dart';
 import 'aether_bridge.dart';
 import 'updater.dart';
@@ -76,6 +75,7 @@ class ZeusController extends ChangeNotifier {
   bool _nativeSboxActive = false;
   bool _aetherActive = false;
   bool _sboxActive = false;
+  String? engineNote; // وقتی Sing-box نتوانست و Xray وصل کرد
   bool _forceWarpWg = false;
   bool _aetherFallbackTried = false;
   bool busy = false;
@@ -178,7 +178,7 @@ class ZeusController extends ChangeNotifier {
     if (booted) return;
     booted = true;
     try { engine = await ZeusPrefs.getEngine();
-      try { singboxNative = await SingBoxBridge.isNativeAvailable(); } catch (_) { singboxNative = false; } } catch (_) {}
+      } catch (_) {}
     final p = await SharedPreferences.getInstance();
     _loadPrefs(p);
     await _seedFreeSubs(p);
@@ -415,6 +415,12 @@ class ZeusController extends ChangeNotifier {
       _connGen++;
       _resetTraffic();
       _clearStatsNotification();
+      if (prev == ConnState.connected && !_stopping) {
+        unawaited(SingboxCore.stop());
+        unawaited(AetherBridge.stop().catchError((_) {}));
+        _sboxActive = false;
+        _aetherActive = false;
+      }
       log(LogKind.connection, 'Disconnected');
     }
 
@@ -810,6 +816,7 @@ Future<String?> connect() async {
       }
       // Sing-box: پروسهٔ جدا روی SOCKS محلی؛ Xray فقط TUN و مسیریابی را انجام می‌دهد
       _sboxActive = false;
+      engineNote = null;
       if (!warpOnly && selUri != null && (engine == VpnEngine.singbox || isSingboxOnly(selUri!))) {
         final sbox = buildSingboxConfig(selUri!);
         if (sbox != null) {
@@ -824,6 +831,7 @@ Future<String?> connect() async {
         } else if (isSingboxOnly(selUri!)) {
           throw Exception('این لینک Hysteria2/TUIC کامل نیست');
         } else {
+          engineNote = 'Sing-box این لینک (مثلاً XHTTP) را پشتیبانی نمی‌کند؛ با Xray وصل شد';
           log(LogKind.core, 'Sing-box does not support this link — using Xray', LogLevel.warn);
         }
       }
@@ -834,7 +842,7 @@ Future<String?> connect() async {
           : (_sboxActive ? _builder.buildLocalSocks(kSingboxPort) : _builder.build(selUri!));
       final remark = warpOnly
           ? ('ZEUS · WARP · ' + engine.short)
-          : ('ZEUS · ' + engine.short + ' · ' + (selected?.displayName ?? 'Connected'));
+          : ('ZEUS · ' + (engineNote != null ? 'XRAY' : engine.short) + ' · ' + (selected?.displayName ?? 'Connected'));
       conn = ConnState.connecting;
       tunnel = TunnelState.idle;
       notifyListeners();
@@ -1035,10 +1043,6 @@ Future<String?> connect() async {
   /// بعد از به‌روزرسانی: پینگ همه، و در صورت فعال بودن، حذف سرورهای بی‌پاسخ
   Future<void> _postSyncPipeline() async {
     await pingAll();
-    // قطع اینترنت یا پینگ از داخل VPN نباید کل لیست را پاک کند
-    if (settings.autoRemoveDead && !connected && !connecting && nodes.any((n) => n.pingMs >= 0)) {
-      await removeDeadNodes();
-    }
   }
 
   Future<String?> addFreeSub(String url, String name) async {
@@ -1103,7 +1107,16 @@ Future<String?> connect() async {
 
   bool _resync = false;
 
-  Future<String?> syncAll() async {
+  /// آخرین خطای هر اشتراک (کلید = آدرس)
+  final Map<String, String> subErrors = {};
+
+  Future<void> renameSub(SubRecord s, String name) async {
+    s.name = name.trim();
+    await _saveSubs();
+    notifyListeners();
+  }
+
+  Future<String?> syncAll({SubRecord? only}) async {
     if (subs.isEmpty) return null;
     if (loadingSubs) {
       _resync = true; // اشتراک تازه‌اضافه‌شده بعد از دور فعلی دریافت می‌شود
@@ -1111,7 +1124,7 @@ Future<String?> connect() async {
     }
     final gen = ++_syncGen;
     // اگر هنگام دریافت، اشتراکی اضافه/حذف شد، ایندکس‌ها به‌هم نریزد
-    final snapshot = List<SubRecord>.of(subs);
+    final snapshot = only != null ? <SubRecord>[only] : List<SubRecord>.of(subs);
     loadingSubs = true;
     notifyListeners();
     log(LogKind.system, 'Syncing ${snapshot.length} subscription(s)');
@@ -1122,6 +1135,11 @@ Future<String?> connect() async {
           final f = await _fetchSub(s.url);
           final list = f.links;
           s.lastOk = list.isNotEmpty;
+          if (list.isEmpty) {
+            subErrors[s.url] = 'در پاسخ هیچ سرور قابل‌استفاده‌ای نبود';
+          } else {
+            subErrors.remove(s.url);
+          }
           s.lastSync = DateTime.now();
           s.nodeCount = list.length;
           s.used = f.meta.used;
@@ -1132,6 +1150,9 @@ Future<String?> connect() async {
           return list;
         } catch (e) {
           s.lastOk = false;
+          subErrors[s.url] = e is DioException
+              ? 'خطای شبکه (${e.response?.statusCode ?? e.type.name})'
+              : 'پاسخ قابل خواندن نبود';
           log(LogKind.system, 'Sub failed (${s.name}): $e', LogLevel.warn);
           return <String>[];
         }
@@ -1139,10 +1160,10 @@ Future<String?> connect() async {
       if (gen != _syncGen) return null;
 
       final fresh = <ServerNode>[];
-      for (var i = 0; i < snapshot.length; i++) {
-        final idx = subs.indexOf(snapshot[i]);
-        if (idx < 0) continue; // وسط دریافت حذف شده
-        if (results[i].isEmpty) {
+      for (var idx = 0; idx < subs.length; idx++) {
+        final i = snapshot.indexOf(subs[idx]);
+        // اشتراکی که به‌روز نشد یا ناموفق بود، سرورهای قبلی‌اش می‌ماند
+        if (i < 0 || results[i].isEmpty) {
           fresh.addAll(nodes.where((n) => n.subTag == 'S${idx + 1}'));
           continue;
         }
@@ -1191,7 +1212,7 @@ Future<String?> connect() async {
       await _saveNodes();
       log(LogKind.system, 'Loaded \( {nodes.length} servers ( \){manuals.length} manual)');
       notifyListeners();
-      final failed = subs.where((s) => !s.lastOk).length;
+      final failed = snapshot.where((s) => !s.lastOk).length;
       if (settings.autoTestAfterSync) unawaited(_postSyncPipeline());
       return failed > 0 ? '$failed اشتراک دریافت نشد' : null;
     } finally {
@@ -1234,15 +1255,6 @@ Future<String?> connect() async {
   int _failoverTries = 0;
   final Set<String> _failoverTried = <String>{};
 
-  ServerNode? _nextFailoverNode() {
-    if (selUri != null) _failoverTried.add(selUri!);
-    final cands = nodes.where((n) => !_failoverTried.contains(n.rawUri)).toList();
-    if (cands.isEmpty) return null;
-    final good = cands.where((n) => n.pingMs >= 0).toList()..sort((a, b) => a.pingMs.compareTo(b.pingMs));
-    if (good.isNotEmpty) return good.first;
-    final untested = cands.where((n) => n.pingMs == -2).toList();
-    return untested.isEmpty ? null : untested.first;
-  }
 
   /// اگر برنامه بعد از راه‌اندازی دوباره می‌بیند که تونلِ خودش هنوز زنده است (مثلاً بعد از بستن برنامه
   /// از لیست اخیر)، وضعیت را هماهنگ می‌کند تا دکمهٔ قطع/پینگ درست کار کند.
@@ -1286,19 +1298,6 @@ Future<String?> connect() async {
   // ───────── اتصال هوشمند ─────────
   /// اگر پینگی نیست «پینگ همه» می‌زند، سریع‌ترین سرور را انتخاب می‌کند و وصل می‌شود.
   /// پیام اطلاع/خطا برمی‌گرداند؛ null یعنی موفق.
-  Future<String?> quickConnect() async {
-    if (busy || pinging) return null;
-    _failoverTries = 0;
-    _failoverTried.clear();
-    if (nodes.isEmpty) return 'هنوز سروری ندارید؛ از منو «اشتراک» را اضافه کنید';
-    if (nodes.every((n) => n.pingMs < 0)) await pingAll();
-    final best = bestNode();
-    if (best == null) return 'هیچ سروری پاسخ نداد؛ اینترنت را بررسی کنید';
-    if (connected && selUri == best.rawUri) return 'همین حالا به سریع‌ترین سرور وصل هستید';
-    if (connected || connecting) return selectNode(best); // سرور را عوض و دوباره وصل می‌کند
-    await selectNode(best, reconnect: false);
-    return connect();
-  }
 
   // ───────── پشتیبان‌گیری / بازیابی ─────────
   /// اشتراک‌ها و تنظیمات ZEUS در یک متن (برای کپی و انتقال به گوشی دیگر)
@@ -1421,18 +1420,14 @@ Future<String?> connect() async {
         n.pingMs = -2; // روی UDP است و با تست TCP سنجیده نمی‌شود
       } else if (connected || connecting || settings.delayMode == 1) {
         await _tcpProbe(n);
+        n.viaTcp = n.pingMs >= 0; // هنگام اتصال فقط TCP ممکن است
       } else {
         final ms = await _realDelay(n);
-        if (ms >= 0) {
-          n.pingMs = ms;
-          n.jitterMs = 0;
-          n.lossPct = 0;
-          n.viaTcp = false;
-        } else {
-          // پینگ هسته جواب نداد: حداقل دسترسی‌پذیری TCP را بسنج تا «timeout» کاذب نشان داده نشود
-          await _tcpProbe(n);
-          n.viaTcp = n.pingMs >= 0;
-        }
+        // مثل v2rayNG: یا تأخیر واقعی، یا بی‌پاسخ
+        n.pingMs = ms >= 0 ? ms : -1;
+        n.jitterMs = 0;
+        n.lossPct = ms >= 0 ? 0 : 100;
+        n.viaTcp = false;
       }
     } catch (e) {
       if (_realFailLogged < 8) {
@@ -1448,17 +1443,20 @@ Future<String?> connect() async {
     }
   }
 
-  Future<void> pingAll() async {
+  /// only = فقط سرورهای تبِ انتخاب‌شده؛ null = همه
+  Future<void> pingAll({List<ServerNode>? only}) async {
     if (pinging || nodes.isEmpty) return;
+    final targets = List<ServerNode>.of(only ?? nodes);
+    if (targets.isEmpty) return;
     pinging = true;
     pingDone = 0;
-    pingTotal = nodes.length;
+    pingTotal = targets.length;
     _realFailLogged = 0;
     pingHint = null;
     await _detectVpnInterface();
     notifyListeners();
     try {
-      final queue = List<ServerNode>.from(nodes);
+      final queue = List<ServerNode>.of(targets);
       // حالت «واقعی» سنگین‌تر است (هر سرور یک نمونهٔ Xray می‌سازد)؛ همزمانی کمتر
       final base = settings.pingConcurrency.clamp(2, 16).toInt();
       final workers = (!connected && !connecting && settings.delayMode == 0) ? min(base, 4) : base;
@@ -1469,8 +1467,11 @@ Future<String?> connect() async {
         }
       }
       await Future.wait(List.generate(workers, (_) => worker()));
+      // مرتب‌سازی بر اساس نتیجه: سریع‌ترین‌ها بالا، بعد تست‌نشده، بعد بی‌پاسخ
+      int rank(ServerNode n) => n.pingMs >= 0 ? n.pingMs : (n.pingMs == -2 ? 900000 : 999999);
+      nodes = List<ServerNode>.of(nodes)..sort((a, b) => rank(a).compareTo(rank(b)));
       await _saveNodes();
-      if (nodes.isNotEmpty && nodes.every((n) => n.pingMs < 0)) {
+      if (targets.every((n) => n.pingMs == -1)) {
         pingHint = (vpnInterfaceActive && !connected)
             ? 'یک VPN روی گوشی فعال است (شاید اتصال قبلی ZEUS یا برنامهٔ دیگر)؛ آن را قطع کنید و دوباره پینگ بگیرید'
             : 'هیچ سروری پاسخ نداد؛ اینترنت/فیلترینگ را بررسی کنید و اگر لازم شد روش پینگ را روی TCP بگذارید';
@@ -1899,16 +1900,6 @@ Future<String?> connect() async {
   /// تعداد سرورهای بی‌پاسخ (پینگ‌شده و timeout) که حذف‌شدنی‌اند؛ علاقه‌مندی‌ها و سرور انتخابی حفظ می‌شوند
   int get deadCount => nodes.where((n) => n.pingMs == -1 && !n.favorite && n.rawUri != selUri).length;
 
-  Future<int> removeDeadNodes() async {
-    final before = nodes.length;
-    nodes.removeWhere((n) => n.pingMs == -1 && !n.favorite && n.rawUri != selUri);
-    final removed = before - nodes.length;
-    if (removed > 0) {
-      await _saveNodes();
-      notifyListeners();
-    }
-    return removed;
-  }
 
   Future<void> setWarpOn(bool v) async {
     warpOn = v;
