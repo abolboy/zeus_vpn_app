@@ -228,18 +228,20 @@ class _ServersPageState extends State<ServersPage> {
         return ZeusBackground(
           child: Scaffold(
             backgroundColor: Colors.transparent,
-            appBar: ZeusHeader(
-              title: 'سرورها',
-              leading: widget.embed ? null : IconButton(icon: const Icon(Icons.arrow_forward), onPressed: widget.onBack),
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              centerTitle: true,
+              automaticallyImplyLeading: false,
+              leading: IconButton(icon: const Icon(Icons.arrow_back_ios_new_rounded), onPressed: widget.onBack),
+              title: Column(
+                children: [
+                  Text('سرورها', style: TextStyle(color: kText, fontSize: 19, fontWeight: FontWeight.w900)),
+                  Text('انتخاب سرور مناسب', style: TextStyle(color: kMuted, fontSize: 12)),
+                ],
+              ),
               actions: [
-                IconButton(
-                  tooltip: 'جستجو',
-                  icon: Icon(_searchOpen ? Icons.search_off : Icons.search),
-                  onPressed: () => setState(() {
-                    _searchOpen = !_searchOpen;
-                    if (!_searchOpen) _search.clear();
-                  }),
-                ),
                 IconButton(
                   tooltip: 'افزودن پروفایل',
                   icon: const Icon(Icons.add),
@@ -262,26 +264,32 @@ class _ServersPageState extends State<ServersPage> {
             body: Column(
               children: [
                 if (c.loadingSubs) LinearProgressIndicator(minHeight: 2, color: kGreen, backgroundColor: kBorder),
-                if (_searchOpen || _search.text.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(18),
+                      boxShadow: softInflated(),
+                    ),
                     child: TextField(
                       controller: _search,
-                      autofocus: _searchOpen && _search.text.isEmpty,
                       onChanged: (_) => setState(() {}),
                       decoration: InputDecoration(
-                        hintText: 'جستجوی سرور، کشور یا نام (در همهٔ پروفایل‌ها)',
-                        prefixIcon: Icon(Icons.search, color: kMuted, size: 20),
-                        suffixIcon: IconButton(
-                          icon: Icon(Icons.close, color: kMuted, size: 18),
-                          onPressed: () => setState(() {
-                            _search.clear();
-                            _searchOpen = false;
-                          }),
-                        ),
+                        hintText: 'جستجو در سرورها...',
+                        prefixIcon: Icon(Icons.search_rounded, color: kText, size: 24),
+                        suffixIcon: _search.text.isEmpty
+                            ? null
+                            : IconButton(
+                                icon: Icon(Icons.close, color: kMuted, size: 18),
+                                onPressed: () => setState(() {
+                                  _search.clear();
+                                  _searchOpen = false;
+                                }),
+                              ),
                       ),
                     ),
                   ),
+                ),
                 // تب‌های اشتراک (مثل PattNG): هر اشتراک یک تب با تعداد سرورهایش
                 if (_subTabs.isNotEmpty)
                   _SubTabBar(
@@ -289,49 +297,17 @@ class _ServersPageState extends State<ServersPage> {
                     selected: _group,
                     onSelect: (k) => setState(() => _group = k),
                   ),
-                // فیلتر سریع — مثل موکاپ: همه / سریع‌ترین / علاقه‌مندی
+                // zeus-ui-v2
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
                   child: Row(
                     children: [
-                      for (final e in [
-                        (0, 'همه'),
-                        (2, 'سریع‌ترین'),
-                        (3, 'علاقه‌مندی'),
-                      ])
-                        Padding(
-                          padding: const EdgeInsetsDirectional.only(end: 8),
-                          child: ChoiceChip(
-                            label: Text(e.$2, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-                            selected: _tab == e.$1,
-                            onSelected: (_) => setState(() => _tab = e.$1),
-                            selectedColor: kGreen.withValues(alpha: .18),
-                            backgroundColor: kSurface2,
-                            side: BorderSide(color: _tab == e.$1 ? kGreen : kBorder),
-                            labelStyle: TextStyle(color: _tab == e.$1 ? kText : kMuted),
-                            visualDensity: VisualDensity.compact,
-                          ),
-                        ),
+                      _filterChip(0, 'همه', Icons.apps_rounded),
+                      _filterChip(3, 'علاقه‌مندی‌ها', Icons.star_rounded),
+                      _filterChip(2, 'سریع‌ترین‌ها', Icons.bolt_rounded),
                     ],
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
-                    children: [
-                      StatBox(
-                        value: avg < 0 ? '--' : '${avg}ms',
-                        label: 'میانگین پینگ',
-                        color: avg < 0 ? kMuted : pingColor(avg),
-                      ),
-                      const SizedBox(width: 8),
-                      StatBox(value: '${c.countryCount}', label: 'کشورها', color: kBlue),
-                      const SizedBox(width: 8),
-                      StatBox(value: '${c.nodes.length}', label: 'کل سرورها'),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
                 // نوار پیشرفت «پینگ همه» + شمارنده
                 AnimatedSize(
                   duration: const Duration(milliseconds: 220),
@@ -362,18 +338,6 @@ class _ServersPageState extends State<ServersPage> {
                         )
                       : const SizedBox(width: double.infinity),
                 ),
-                // نشان بهترین سرور (با کوت‌ترین پینگ)
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
-                  child: (!c.pinging && _best != null)
-                      ? Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-                          child: _bestChip(_best!),
-                        )
-                      : const SizedBox(width: double.infinity),
-                ),
-                const SizedBox(height: 8),
                 if (c.pingHint != null && !c.pinging)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -761,99 +725,115 @@ class _ServersPageState extends State<ServersPage> {
         ),
       );
 
+  Widget _filterChip(int value, String label, IconData icon) {
+    final on = _tab == value;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _tab = value),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          margin: const EdgeInsets.symmetric(horizontal: 4),
+          height: 46,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: on
+                  ? const [Color(0xFFF6D488), Color(0xFFD6A344)]
+                  : const [Color(0xFFFFF4E8), Color(0xFFEFD9C3)],
+            ),
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: softInflated(elev: 6),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 16, color: kText),
+              const SizedBox(width: 5),
+              Flexible(
+                child: Text(label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: kText, fontSize: 12, fontWeight: FontWeight.w800)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _tileCard(ServerNode n) {
-    final sel = n.rawUri == c.selUri; // سرور ذخیره‌شده/متصل
-    final pend = !sel && n.rawUri == _pendingUri; // در انتظار اتصال مجدد
+    final sel = n.rawUri == c.selUri;
+    final pend = !sel && n.rawUri == _pendingUri;
     final probing = c.pingingUris.contains(n.rawUri);
     final pc = n.pingMs == -2 ? kMuted : pingColor(n.pingMs);
+    final ms = probing ? 'سنجش…' : (n.pingMs >= 0 ? '${n.pingMs} ms' : (n.pingMs == -1 ? 'timeout' : '— ms'));
+    final name = n.displayName.isEmpty ? (n.host.isEmpty ? 'سرور بی‌نام' : n.host) : n.displayName;
+    final Color? edge = sel ? const Color(0xFFD6A344) : (pend ? kAmber : null);
 
-    // وضعیت واقعی فقط برای سرور فعال
-    Widget? status;
-    if (sel && c.connected) {
-      if (c.tunnel == TunnelState.ok) {
-        status = Icon(Icons.check_circle, color: kGreen, size: 16);
-      } else if (c.tunnel == TunnelState.failed) {
-        status = const Icon(Icons.warning_amber_rounded, color: kRed, size: 16);
-      } else {
-        status = const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: kAmber));
-      }
-    }
-
-    final nameColor = sel ? kGreen : (pend ? kAmber : kText);
-    return GlassCard(
+    return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      borderColor: sel ? kGreen.withValues(alpha: 0.7) : (pend ? kAmber.withValues(alpha: .7) : null),
-      glow: sel || pend,
-      onTap: () => _select(n),
-      child: Row(
-        children: [
-          _flag(n),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(n.displayName.isEmpty ? (n.host.isEmpty ? 'سرور بی‌نام' : n.host) : n.displayName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: nameColor)),
-                    ),
-                    if (status != null) Padding(padding: const EdgeInsets.only(left: 6), child: status),
-                  ],
-                ),
-                const SizedBox(height: 3),
-                Row(
-                  children: [
-                    Text(n.subtitle.isEmpty ? '--' : n.subtitle, style: TextStyle(color: kMuted, fontSize: 11)),
-                    const SizedBox(width: 10),
-                    InkWell(
-                      onTap: probing ? null : () => c.pingOne(n),
-                      borderRadius: BorderRadius.circular(6),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                        child: probing
-                            ? const Text('سنجش…',
-                                style: TextStyle(color: kAmber, fontSize: 11, fontWeight: FontWeight.w600))
-                            : Text.rich(
-                                TextSpan(children: [
-                                  TextSpan(
-                                    text: 'Ping: ${n.pingText}${n.viaTcp && n.pingMs >= 0 ? ' (TCP)' : ''}',
-                                    style: TextStyle(color: pc, fontSize: 11, fontWeight: FontWeight.w600),
-                                  ),
-                                  // جیتر و درصد نمونه‌های ناموفق از تست چندنمونه‌ای
-                                  if (n.pingMs >= 0 && n.jitterMs > 0)
-                                    TextSpan(
-                                      text: ' ±${n.jitterMs}',
-                                      style: TextStyle(color: kMuted, fontSize: 10, fontFamily: kMono),
-                                    ),
-                                  if (n.pingMs >= 0 && n.lossPct > 0)
-                                    TextSpan(
-                                      text: ' · ${n.lossPct}%',
-                                      style: const TextStyle(color: kAmber, fontSize: 10, fontFamily: kMono),
-                                    ),
-                                ]),
-                              ),
-                      ),
-                    ),
-                    const Spacer(),
-                    Text(n.subTag, style: TextStyle(color: kMuted, fontSize: 10)),
-                  ],
-                ),
-              ],
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        border: edge == null ? null : Border.all(color: edge, width: 2.5),
+      ),
+      child: GlassCard(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        glow: sel || pend,
+        onTap: () => _select(n),
+        child: Row(
+          textDirection: TextDirection.ltr,
+          children: [
+            _flag(n, size: 48),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                textDirection: TextDirection.ltr,
+                children: [
+                  Text(name,
+                      textDirection: TextDirection.ltr,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: kText, fontSize: 14.5, fontWeight: FontWeight.w800)),
+                  Text(n.subtitle.isEmpty ? n.protocol : n.subtitle,
+                      textDirection: TextDirection.ltr,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: kMuted, fontSize: 12)),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 6),
-          _signal(n.pingMs),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            onPressed: () => c.toggleFavorite(n),
-            icon: Icon(n.favorite ? Icons.star : Icons.star_border, color: n.favorite ? kAmber : kMuted, size: 20),
-          ),
-        ],
+            InkWell(
+              onTap: probing ? null : () => c.pingOne(n),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Directionality(textDirection: TextDirection.ltr, child: _signal(n.pingMs)),
+                    const SizedBox(height: 3),
+                    Text(ms,
+                        textDirection: TextDirection.ltr,
+                        style: TextStyle(color: probing ? kAmber : pc, fontSize: 11.5, fontWeight: FontWeight.w800)),
+                  ],
+                ),
+              ),
+            ),
+            if (sel)
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 4),
+                child: Icon(Icons.check_circle_rounded, color: Color(0xFF30251D), size: 26),
+              ),
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              onPressed: () => c.toggleFavorite(n),
+              icon: Icon(n.favorite ? Icons.star_rounded : Icons.star_border_rounded,
+                  color: n.favorite ? kAmber : kText, size: 24),
+            ),
+          ],
+        ),
       ),
     );
   }
