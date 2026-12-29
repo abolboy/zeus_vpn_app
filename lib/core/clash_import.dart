@@ -182,6 +182,8 @@ String? _ss(Map p, String host, int port, String frag) {
   final cipher = _s(p['cipher']);
   final pwd = _s(p['password']);
   if (cipher.isEmpty || pwd.isEmpty) return null;
-  final ui = base64Url.encode(utf8.encode('$cipher:$pwd')).replaceAll('=', '');
+  // پلاگین‌های obfs و v2ray-plugin پشتیبانی نمی‌شوند
+  if (_s(p['plugin']).isNotEmpty) return null;
+  final ui = _enc(base64.encode(utf8.encode('$cipher:$pwd')).replaceAll('=', ''));
   return 'ss://$ui@$host:$port$frag';
 }
