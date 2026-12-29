@@ -195,7 +195,7 @@ class WgConfig {
           ],
           if (reserved.isNotEmpty) 'reserved': reserved,
           // داخل تونل دیگر سربار بیشتر است
-          'mtu': dialer == 'chain-entry' && mtu > 1280 ? 1280 : mtu,
+          'mtu': dialer == 'warp' && mtu > 1200 ? 1200 : (dialer == 'chain-entry' && mtu > 1280 ? 1280 : mtu),
           'domainStrategy': 'ForceIPv4',
         },
       };

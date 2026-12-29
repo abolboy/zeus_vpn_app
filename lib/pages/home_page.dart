@@ -32,7 +32,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _toggle() async {
-    if (!c.connected && !c.connecting && c.selUri == null && !c.warpReady) {
+    if (!c.connected && !c.connecting && c.selUri == null && !c.warpReady && c.engine != VpnEngine.wireguard) {
       widget.onGoServers();
       return;
     }

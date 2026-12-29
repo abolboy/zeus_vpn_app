@@ -136,6 +136,7 @@ class ZeusController extends ChangeNotifier {
   bool _stopping = false; // بعد از «قطع» دستی، رویدادهای دیرهنگام هسته نادیده گرفته می‌شوند
   Timer? _stopGrace;
   CancelToken? _speedToken;
+  int _attempt = 0; // هر قطع/اتصال تازه، تلاش قبلی را باطل می‌کند
   bool _warpAutoTried = false; // چرخش خودکار endpoint فقط یک‌بار در هر اتصال
 
   // ───────── derived ─────────
@@ -467,6 +468,7 @@ class ZeusController extends ChangeNotifier {
     notifyListeners();
     final base = upTotal + downTotal;
     final warpPath = _aetherActive ||
+        engine == VpnEngine.hybrid ||
         (warpReady && (settings.warpMode == 'only' || engine == VpnEngine.wireguard));
     final tries = warpPath ? 14 : 6;
     final gapMs = warpPath ? 800 : 600;
@@ -558,8 +560,10 @@ class ZeusController extends ChangeNotifier {
       } catch (_) {}
       _aetherActive = false;
       try {
+        final asked = userToggles;
         await disconnect();
         await Future.delayed(const Duration(milliseconds: 500));
+        if (asked != userToggles) return;
         _forceWarpWg = true;
         await connect();
       } catch (e) {
@@ -570,9 +574,10 @@ class ZeusController extends ChangeNotifier {
     }
 
     final warpOnlyNow = warpReady &&
-        (selUri == null || settings.warpMode == 'only' || engine == VpnEngine.wireguard);
+        (selUri == null || settings.warpMode == 'only' || engine == VpnEngine.wireguard || engine == VpnEngine.hybrid);
     if (warpOnlyNow && settings.warpAutoFix && !_warpAutoTried && warp != null && connected) {
       _warpAutoTried = true;
+      final asked = userToggles;
       final next = nextWarpEndpoint(warp!.endpoint);
       log(LogKind.core, 'WARP autofix: rotate endpoint ' + warp!.endpoint + ' → ' + next);
       warp = warp!.copyWith(endpoint: next);
@@ -580,7 +585,7 @@ class ZeusController extends ChangeNotifier {
       try {
         await disconnect();
         await Future.delayed(const Duration(milliseconds: 400));
-        await connect();
+        if (asked == userToggles) await connect();
       } catch (e) {
         log(LogKind.core, 'WARP autofix reconnect error: $e', LogLevel.warn);
       }
@@ -626,13 +631,14 @@ class ZeusController extends ChangeNotifier {
   }
 
   Future<String?> toggle() async {
-    if (busy) return 'لطفاً صبر کنید…';
+    if (busy && !connecting) return 'لطفاً صبر کنید…';
     if (!ready) {
       await _initCore();
       if (!ready) return 'هستهٔ اتصال آماده نیست — اپ را یک‌بار ببند و باز کن';
     }
     userToggles++;
     alert = null;
+    _warpAutoTried = false;
     // باز یا بست: هر وضعیت فعال → قطع فوری
     if (connected || connecting || conn == ConnState.disconnecting) {
       await disconnect();
@@ -657,9 +663,9 @@ Future<String?> connect() async {
     var warpOnly = warpReady && (selUri == null || settings.warpMode == 'only');
     if (selUri == null && !warpReady) return 'اول یک سرور انتخاب کنید';
     busy = true;
+    final mine = ++_attempt;
     _stopping = false;
     _stopGrace?.cancel();
-    _warpAutoTried = false;
     // UI فوری: دکمه و رینگ بلافاصله «در حال اتصال» شوند
     conn = ConnState.connecting;
     tunnel = TunnelState.idle;
@@ -675,7 +681,9 @@ Future<String?> connect() async {
         if (engine == VpnEngine.wireguard) {
           if (!warpReady) {
             log(LogKind.system, 'WARP not registered — auto register…');
-            final regErr = await warpRegister();
+            final regErr = await warpRegister(duringConnect: true);
+            busy = true;
+            if (mine != _attempt) return null;
             if (regErr != null || !warpReady) {
               busy = false;
               conn = ConnState.disconnected;
@@ -732,9 +740,10 @@ Future<String?> connect() async {
       } catch (_) {}
       final ok = await _v2ray.requestPermission();
       if (!ok) throw Exception('مجوز VPN داده نشد');
+      if (mine != _attempt) return null;
 
       // WARP: endpoint را همیشه به host:port و ترجیحاً IP نرمال کن
-      if (warpOnly && warp != null) {
+      if ((warpOnly || engine == VpnEngine.hybrid) && warp != null) {
         var ep = normalizeWarpEndpoint(warp!.endpoint);
         if (ep.startsWith('engage.') || ep.contains('cloudflareclient.com') || !ep.contains(':')) {
           ep = nextWarpEndpoint(ep);
@@ -767,6 +776,7 @@ Future<String?> connect() async {
             final last = (prefs.getInt('aether_mode') ?? 0).clamp(0, 2).toInt();
             final order = <int>{last, 0, 1, 2};
             for (final attempt in order) {
+              if (mine != _attempt) break;
               final sw = Stopwatch()..start();
               final aok = await AetherBridge.start(mode: 'h2', attempt: attempt);
               if (aok) {
@@ -791,7 +801,12 @@ Future<String?> connect() async {
         }
       }
 
-final cfg = warpOnly
+      if (mine != _attempt) {
+        if (_aetherActive) await AetherBridge.stop();
+        _aetherActive = false;
+        return null;
+      }
+      final cfg = warpOnly
           ? (_aetherActive
               ? _builder.buildAetherSocks(port: AetherBridge.socksPort)
               : _builder.buildWarpOnly())
@@ -847,6 +862,10 @@ final cfg = warpOnly
         blockedApps: _blockedAppsForVpn(),
         notificationDisconnectButtonName: 'قطع اتصال',
       );
+      if (mine != _attempt) {
+        await _v2ray.stopV2Ray();
+        return null;
+      }
       _connectTimeout?.cancel();
       _connectTimeout = Timer(Duration(seconds: warpOnly ? 55 : 20), () async {
         if (conn == ConnState.connecting) {
@@ -856,6 +875,7 @@ final cfg = warpOnly
       });
       return null;
     } catch (e) {
+      if (mine != _attempt) return null;
       conn = ConnState.disconnected;
       log(LogKind.connection, 'Connect failed: $e', LogLevel.error);
       return 'اتصال ناموفق: $e';
@@ -873,6 +893,7 @@ final cfg = warpOnly
     _stopGrace?.cancel();
     _speedToken?.cancel();
     _connGen++; // باطل کردن verify/failover در جریان
+    _attempt++;
     busy = true;
     conn = ConnState.disconnecting;
     tunnel = TunnelState.idle;
@@ -1010,7 +1031,10 @@ final cfg = warpOnly
   /// بعد از به‌روزرسانی: پینگ همه، و در صورت فعال بودن، حذف سرورهای بی‌پاسخ
   Future<void> _postSyncPipeline() async {
     await pingAll();
-    if (settings.autoRemoveDead) await removeDeadNodes();
+    // قطع اینترنت یا پینگ از داخل VPN نباید کل لیست را پاک کند
+    if (settings.autoRemoveDead && !connected && !connecting && nodes.any((n) => n.pingMs >= 0)) {
+      await removeDeadNodes();
+    }
   }
 
   Future<String?> addFreeSub(String url, String name) async {
@@ -1073,8 +1097,14 @@ final cfg = warpOnly
   /// همهٔ لینک‌های فعلی در یک متن (هر خط یک سرور) برای اشتراک‌گذاری
   String exportLinks() => nodes.map((n) => n.rawUri).join('\n');
 
+  bool _resync = false;
+
   Future<String?> syncAll() async {
-    if (subs.isEmpty || loadingSubs) return null;
+    if (subs.isEmpty) return null;
+    if (loadingSubs) {
+      _resync = true; // اشتراک تازه‌اضافه‌شده بعد از دور فعلی دریافت می‌شود
+      return null;
+    }
     final gen = ++_syncGen;
     // اگر هنگام دریافت، اشتراکی اضافه/حذف شد، ایندکس‌ها به‌هم نریزد
     final snapshot = List<SubRecord>.of(subs);
@@ -1108,6 +1138,10 @@ final cfg = warpOnly
       for (var i = 0; i < snapshot.length; i++) {
         final idx = subs.indexOf(snapshot[i]);
         if (idx < 0) continue; // وسط دریافت حذف شده
+        if (results[i].isEmpty) {
+          fresh.addAll(nodes.where((n) => n.subTag == 'S${idx + 1}'));
+          continue;
+        }
         for (final uri in results[i]) {
           fresh.add(ServerNode.fromUri(uri, 'S${idx + 1}'));
         }
@@ -1157,6 +1191,11 @@ final cfg = warpOnly
       if (settings.autoTestAfterSync) unawaited(_postSyncPipeline());
       return failed > 0 ? '$failed اشتراک دریافت نشد' : null;
     } finally {
+      if (_resync) {
+        _resync = false;
+        loadingSubs = false;
+        unawaited(Future<void>.delayed(Duration.zero, syncAll));
+      }
       // هر خطای پیش‌بینی‌نشده‌ای نباید loadingSubs را برای همیشه true نگه دارد
       if (loadingSubs) {
         loadingSubs = false;
@@ -1788,8 +1827,8 @@ final cfg = warpOnly
   }
 
   // ───────── WARP ─────────
-  Future<String?> warpRegister() async {
-    if (busy) return null;
+  Future<String?> warpRegister({bool duringConnect = false}) async {
+    if (busy && !duringConnect) return null;
     busy = true;
     notifyListeners();
     try {

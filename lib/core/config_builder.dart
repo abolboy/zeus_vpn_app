@@ -31,11 +31,14 @@ class ConfigBuilder {
       final wg = WgConfig.fromLink(uri);
       // اگر «سرور واسطه» (مثلاً VLESS REALITY) تنظیم شده، WireGuard از داخل آن می‌رود؛ وگرنه noise
       final chain = chainUri != null && chainUri!.isNotEmpty && !isWireGuardLink(chainUri!)
-          ? _chainOutbound(chainUri!, null)
+          ? _chainOutbound(chainUri!, _warpReady ? 'warp' : null)
           : null;
-      final noise = chain == null ? wg.noiseOutbound() : null;
+      final viaWarp = chain == null && _warpReady;
+      final noise = chain == null && !viaWarp ? wg.noiseOutbound() : null;
       return _wrap(<String, dynamic>{}, [
-        wg.toXrayOutbound(dialer: chain != null ? 'chain-entry' : (noise != null ? 'wg-noise' : null)),
+        wg.toXrayOutbound(
+            dialer: chain != null ? 'chain-entry' : (viaWarp ? 'warp' : (noise != null ? 'wg-noise' : null))),
+        if (_warpReady) warp!.toXrayOutbound(tag: 'warp', mtu: warpMtu, includeV6: false),
         if (chain != null) chain,
         if (noise != null) noise,
         _dnsOut(),
@@ -186,7 +189,7 @@ Map<String, dynamic> buildWarpOnly() {
 
   /// کانفیگ سبک برای تست پینگ (بدون WARP و بدون stats)
   Map<String, dynamic> buildForPing(String uri) {
-    final cfg = ConfigBuilder(patt: patt).build(uri);
+    final cfg = ConfigBuilder(patt: patt, warp: warp, warpOn: warpOn, warpMtu: warpMtu).build(uri);
     cfg.remove('stats');
     cfg.remove('policy');
     return cfg;
