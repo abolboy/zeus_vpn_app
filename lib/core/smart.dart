@@ -54,7 +54,7 @@ class SmartGuard extends ChangeNotifier {
     }
   }
 
-  /// دو شکست پشت‌سرهم = اتصال مجدد؛ اگر باز هم خراب بود، سریع‌ترین سرور
+  /// فقط به همان سرور انتخابی دوباره وصل می‌شود؛ هرگز سرور را عوض نمی‌کند
   Future<void> _check() async {
     final c = ZeusController.I;
     if (_working || !c.connected || c.busy || c.tunnel == TunnelState.checking) return;
@@ -65,20 +65,28 @@ class SmartGuard extends ChangeNotifier {
       if (ms >= 0) {
         _fails = 0;
         _retries = 0;
+        c.alert = null;
         return;
       }
-      if (++_fails < 2 || _retries >= 3) return; // حلقهٔ بی‌پایان نه
+      if (++_fails < 3) return; // قطعی‌های کوتاه نادیده گرفته می‌شوند
       _fails = 0;
+      if (_retries >= 2) {
+        c.alert = 'سرور انتخابی پاسخ نمی‌دهد';
+        c.refresh();
+        return;
+      }
       _retries++;
       recoveries++;
       notifyListeners();
-      c.log(LogKind.connection, 'Smart guard: tunnel dead, reconnecting', LogLevel.warn);
+      c.log(LogKind.connection, 'Smart guard: reconnecting to the same server', LogLevel.warn);
+      final mine = c.userToggles;
       await c.disconnect();
       await Future<void>.delayed(const Duration(seconds: 1));
-      if (_retries >= 2 && c.settings.autoFailover) {
-        await c.quickConnect();
-      } else {
-        await c.connect();
+      if (mine != c.userToggles || c.connected || c.connecting) return;
+      final err = await c.connect();
+      await Future<void>.delayed(const Duration(seconds: 25));
+      if (mine == c.userToggles && (err != null || !c.connected)) {
+        await c.notifyUser('اتصال به سرور انتخابی برقرار نشد. سرور تغییر نکرده؛ از اپ دوباره وصل شوید.');
       }
     } catch (e) {
       c.log(LogKind.system, 'Smart guard: $e', LogLevel.warn);

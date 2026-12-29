@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:flutter/foundation.dart';
 import 'core/controller.dart';
 import 'core/smart.dart';
 import 'core/version.dart';
@@ -30,6 +31,12 @@ void _applyChrome() {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await loadFxLevel();
+  LicenseRegistry.addLicense(() async* {
+    yield const LicenseEntryWithLineBreaks(
+        ['Xray-core'], 'Mozilla Public License 2.0\nSource: https://github.com/XTLS/Xray-core');
+    yield const LicenseEntryWithLineBreaks(
+        ['sing-box'], 'GNU GPL v3.0 or later\nSource: https://github.com/SagerNet/sing-box');
+  });
   await loadThemeIdx();
   await SmartGuard.I.load();
   _applyChrome();

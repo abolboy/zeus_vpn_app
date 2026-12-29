@@ -75,7 +75,7 @@ class _PowerPageState extends State<PowerPage> with WidgetsBindingObserver {
               )),
               _card(SwitchListTile(
                 title: const Text('نگهبان هوشمند اتصال'),
-                subtitle: Text('اگر تونل از کار افتاد دوباره وصل می‌شود · بازیابی‌ها: ${g.recoveries}'),
+                subtitle: Text('اگر تونل از کار افتاد به همان سرور دوباره وصل می‌شود · بازیابی‌ها: ${g.recoveries}'),
                 value: g.guard,
                 onChanged: g.setGuard,
               )),

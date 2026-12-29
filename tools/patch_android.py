@@ -14,6 +14,7 @@
 The script is idempotent: running it twice changes nothing the second time.
 """
 import os
+import re
 import shutil
 import sys
 
@@ -62,6 +63,8 @@ def patch_manifest() -> None:
 """
         if "</manifest>" in text:
             text = text.replace("</manifest>", q + "</manifest>", 1)
+
+    text = re.sub(r'android:label="[^"]*"', 'android:label="ZEUS VPN"', text, count=1)
 
     if text != original:
         with open(MANIFEST, "w", encoding="utf-8") as f:
@@ -208,6 +211,10 @@ class MainActivity : FlutterActivity() {
                         updateStatsNotification(title, body)
                         result.success(null)
                     }
+                    "clear" -> {
+                        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(notifId)
+                        result.success(null)
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -277,6 +284,25 @@ class MainActivity : FlutterActivity() {
 
     private fun updateStatsNotification(title: String, body: String) {
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        // فقط یک اعلان: متن روی همان اعلان سرویس VPN نوشته می‌شود تا دکمهٔ «قطع اتصال» بماند
+        if (Build.VERSION.SDK_INT >= 24) {
+            val others = nm.activeNotifications.filter { it.id != notifId }
+            val host = others.firstOrNull { it.notification.actions?.isNotEmpty() == true }
+                ?: others.firstOrNull {
+                    (it.notification.flags and android.app.Notification.FLAG_FOREGROUND_SERVICE) != 0
+                }
+            if (host != null) {
+                nm.cancel(notifId)
+                val merged = android.app.Notification.Builder.recoverBuilder(this, host.notification)
+                    .setContentTitle(title)
+                    .setContentText(body)
+                    .setStyle(android.app.Notification.BigTextStyle().bigText(body))
+                    .setOnlyAlertOnce(true)
+                    .build()
+                nm.notify(host.tag, host.id, merged)
+                return
+            }
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val ch = NotificationChannel(channelId, "ZEUS VPN", NotificationManager.IMPORTANCE_LOW)
             nm.createNotificationChannel(ch)
@@ -284,6 +310,7 @@ class MainActivity : FlutterActivity() {
         val notif = NotificationCompat.Builder(this, channelId)
             .setContentTitle(title)
             .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setSmallIcon(android.R.drawable.ic_lock_lock)
             .setOngoing(true)
             .setOnlyAlertOnce(true)

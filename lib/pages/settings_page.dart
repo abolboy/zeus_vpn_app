@@ -1,5 +1,5 @@
 import '../core/vpn_engine.dart';
-// lib/pages/settings_page.dart — تنظیمات اپ + PattNG + WARP
+// lib/pages/settings_page.dart — تنظیمات اپ + ZEUS + WARP
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -454,17 +454,10 @@ class _SettingsPageState extends State<SettingsPage> {
                     children: [
                                             _switch(
                         icon: Icons.bolt,
-                        title: 'اتصال خودکار به سریع‌ترین سرور',
-                        subtitle: 'هنگام باز شدن اپ، بهترین سرور پیدا و وصل می‌شود',
+                        title: 'اتصال خودکار هنگام باز شدن اپ',
+                        subtitle: 'به آخرین سرور انتخابی خودتان وصل می‌شود',
                         value: s.autoConnect,
                         onChanged: (v) => _app(() => s.autoConnect = v),
-                      ),
-                      _switch(
-                        icon: Icons.swap_horiz,
-                        title: 'تعویض خودکار سرور هنگام شکست',
-                        subtitle: 'اگر تونل تأیید نشد، تا ۲ بار سرور بعدیِ بهتر امتحان می‌شود',
-                        value: s.autoFailover,
-                        onChanged: (v) => _app(() => s.autoFailover = v),
                       ),
                                             _switch(
                         icon: Icons.flag_outlined,
@@ -499,7 +492,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       ListTile(
                         leading: const Icon(Icons.restart_alt, color: kAmber),
                         title: const Text('بازنشانی هسته'),
-                        subtitle: const Text('همهٔ موارد PattNG به پیش‌فرض برمی‌گردند', style: TextStyle(fontSize: 11)),
+                        subtitle: const Text('همهٔ تنظیمات هسته به پیش‌فرض برمی‌گردند', style: TextStyle(fontSize: 11)),
                         onTap: _confirmReset,
                       ),
                     ],
@@ -524,6 +517,14 @@ class _SettingsPageState extends State<SettingsPage> {
                           if (!mounted) return;
                           if (msg != null) _snack(msg);
                         },
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: Icon(Icons.gavel_rounded, color: kGreen),
+                        title: const Text('مجوزها'),
+                        trailing: Icon(Icons.chevron_left, color: kMuted),
+                        onTap: () => showLicensePage(
+                            context: context, applicationName: 'ZEUS VPN', applicationVersion: kAppVersion),
                       ),
                       const Divider(height: 1),
                       ListTile(
@@ -780,7 +781,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                           child: Align(
                             alignment: Alignment.centerRight,
-                            child: Text('PattNG — Fragment و Noise', style: TextStyle(color: kMuted, fontSize: 11)),
+                            child: Text('Fragment و Noise', style: TextStyle(color: kMuted, fontSize: 11)),
                           ),
                         ),
                       _dropdown<String>(

@@ -1,4 +1,4 @@
-// lib/core/config_builder.dart — ساخت کانفیگ Xray از لینک + PattNG + WARP
+// lib/core/config_builder.dart — ساخت کانفیگ Xray از لینک + ZEUS + WARP
 import 'dart:convert';
 import 'dart:math';
 

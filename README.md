@@ -2,7 +2,7 @@
 
 <div align="center">
 
-**Cyberpunk Neon VPN Client for Android — Xray core • PattNG • Cloudflare WARP**
+**Cyberpunk Neon VPN Client for Android — Xray core • ZEUS • Cloudflare WARP**
 
 </div>
 
@@ -11,7 +11,7 @@
 ## ✨ امکانات
 
 - **هستهٔ Xray** از طریق پلاگین `flutter_v2ray_client` — VLESS / VMess / Trojan / Shadowsocks / SOCKS
-- **PattNG**: Fragment (tlshello)، Noise (UDP)، Mux، کنترل Fingerprint/uTLS، SNI/ALPN، REALITY و cipher suites
+- **ZEUS**: Fragment (tlshello)، Noise (UDP)، Mux، کنترل Fingerprint/uTLS، SNI/ALPN، REALITY و cipher suites
 - **Cloudflare WARP** با ثبت‌نام مستقیم از اپ (X25519 خالص Dart بدون پکیج خارجی) و زنجیرهٔ WARP↔Node
 - **تأیید واقعی تونل**: بعد از CONNECTED، عبور ترافیک سنجیده می‌شود (نه فقط وضعیت سرویس)
 - **پینگ هوشمند**: واقعی از طریق هسته یا TCP سریع + تست سرعت از داخل تونل (پروکسی HTTP محلی)
@@ -26,7 +26,7 @@ lib/
 ├── main.dart              # ورود اپ، تم، ZeusShell و منوی کشویی
 ├── core/
 │   ├── controller.dart    # ZeusController (ChangeNotifier): اتصال، اشتراک، پینگ، سرعت، WARP، لاگ
-│   ├── config_builder.dart# ساخت کانفیگ Xray از لینک + PattNG + WARP
+│   ├── config_builder.dart# ساخت کانفیگ Xray از لینک + ZEUS + WARP
 │   └── models.dart        # مدل‌ها، پارسر لینک/اشتراک، پرچم کشورها
 ├── pages/                 # HomePage / ServersPage / SubsPage / SettingsPage / LogsPage
 ├── ui/                    # theme.dart (پالت و ویجت‌های نئونی) + transitions.dart

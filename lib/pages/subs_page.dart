@@ -154,7 +154,7 @@ class _SubsPageState extends State<SubsPage> {
                 ZeusTile(
                   icon: Icons.backup_outlined,
                   title: 'پشتیبان‌گیری (کپی)',
-                  subtitle: 'پروفایل‌ها و تنظیمات PattNG در یک متن',
+                  subtitle: 'پروفایل‌ها و تنظیمات اتصال در یک متن',
                   onTap: () {
                     Clipboard.setData(ClipboardData(text: c.exportBackup()));
                     _snack('پشتیبان کپی شد؛ آن را جایی امن نگه دارید');

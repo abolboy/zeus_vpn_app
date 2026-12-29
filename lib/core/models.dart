@@ -361,7 +361,7 @@
   return '🌐';
 }
 
-// ───────────── PattNG settings ─────────────
+// ───────────── ZEUS settings ─────────────
   class Patt {
     String fp = 'chrome';
     String cs = '';

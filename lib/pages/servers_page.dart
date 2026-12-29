@@ -290,7 +290,7 @@ class _ServersPageState extends State<ServersPage> {
                     ),
                   ),
                 ),
-                // تب‌های اشتراک (مثل PattNG): هر اشتراک یک تب با تعداد سرورهایش
+                // تب‌های اشتراک (مثل ZEUS): هر اشتراک یک تب با تعداد سرورهایش
                 if (_subTabs.isNotEmpty)
                   _SubTabBar(
                     items: _subTabs,
@@ -559,7 +559,7 @@ class _ServersPageState extends State<ServersPage> {
   Widget _tile(ServerNode n) => GestureDetector(onLongPress: () => _share(n), child: _tileCard(n));
 
   // ───────── نمایش شبکه‌ای (دو ستونه) ─────────
-  /// IPv4 را مثل PattNG نیمه‌پنهان نشان می‌دهد (آخرین بخش ***)؛ دامنه کامل می‌ماند.
+  /// IPv4 را مثل ZEUS نیمه‌پنهان نشان می‌دهد (آخرین بخش ***)؛ دامنه کامل می‌ماند.
   /// اگر نام از قبل پرچم دارد (🇩🇪 …) دوباره اضافه نشود
   bool _startsWithFlag(String s) => RegExp(r'^[\u{1F1E6}-\u{1F1FF}]{2}', unicode: true).hasMatch(s);
 
@@ -931,7 +931,7 @@ class _TabItem {
   const _TabItem(this.key, this.label, this.count);
 }
 
-/// نوار تب‌های اشتراک؛ قرص گرد با تب‌های قابل‌پیمایش و نشان تعداد (مثل PattNG)
+/// نوار تب‌های اشتراک؛ قرص گرد با تب‌های قابل‌پیمایش و نشان تعداد (مثل ZEUS)
 class _SubTabBar extends StatelessWidget {
   final List<_TabItem> items;
   final String selected;

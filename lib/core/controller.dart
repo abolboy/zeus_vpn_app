@@ -181,14 +181,11 @@ class ZeusController extends ChangeNotifier {
     await _seedFreeSubs(p);
     log(LogKind.system, 'ZEUS starting…');
     await _initCore();
-    unawaited(_detectRunningTunnel());
-    if (subs.isNotEmpty) {
-      syncAll().then((_) {
-        if (settings.autoConnect && !connected && !connecting) quickConnect();
-      });
-    } else if (settings.autoConnect && nodes.isNotEmpty) {
-      quickConnect();
+    await _detectRunningTunnel();
+    if (settings.autoConnect && !connected && !connecting && (selUri != null || warpReady)) {
+      unawaited(connect());
     }
+    if (subs.isNotEmpty) unawaited(syncAll());
     // بررسی بی‌صدای نسخهٔ جدید (چند ثانیه بعد، تا شروع اپ کند نشود)
     Future.delayed(const Duration(seconds: 6), () => checkUpdate());
   }
@@ -300,6 +297,14 @@ class ZeusController extends ChangeNotifier {
 
   /// برای صفحاتی که فیلدهای patt/settings را مستقیم تغییر می‌دهند
   bool batterySaver = false;
+  String? alert; // هشدار داخل اعلان
+  int userToggles = 0; // شمارندهٔ کارهای دستی کاربر
+
+  Future<void> notifyUser(String text) async {
+    try {
+      await _statsNotif.invokeMethod('update', {'title': 'ZEUS VPN', 'body': text});
+    } catch (_) {}
+  }
   int _statTick = 0;
 
   /// تأخیر تونل فعال؛ منفی = خراب. برای Sing-box بومی قابل سنجش نیست
@@ -369,7 +374,8 @@ class ZeusController extends ChangeNotifier {
     final body =
         '↓ ' + _fmtNotifBps(downSpeed) + '   ↑ ' + _fmtNotifBps(upSpeed) + '\n'
         'Σ ↓ ' + _fmtNotifBytes(downTotal) + '  ↑ ' + _fmtNotifBytes(upTotal)
-        + '  •  ' + duration + '  ' + tunnelTag;
+        + '  •  ' + duration + '  ' + tunnelTag
+        + (alert == null ? '' : '\n⚠ ' + alert!);
     final title = 'ZEUS · ' + eng + ' · ' + name;
     _statsNotif.invokeMethod('update', {
       'title': title,
@@ -625,6 +631,8 @@ class ZeusController extends ChangeNotifier {
       await _initCore();
       if (!ready) return 'هستهٔ اتصال آماده نیست — اپ را یک‌بار ببند و باز کن';
     }
+    userToggles++;
+    alert = null;
     // باز یا بست: هر وضعیت فعال → قطع فوری
     if (connected || connecting || conn == ConnState.disconnecting) {
       await disconnect();
@@ -896,6 +904,8 @@ final cfg = warpOnly
       _failoverTries = 0;
       _failoverTried.clear();
     }
+    userToggles++;
+    alert = null;
     selUri = n.rawUri;
     await _saveSel();
     notifyListeners();
@@ -1132,6 +1142,9 @@ final cfg = warpOnly
         fresh.addAll(manuals);
         log(LogKind.system, 'Preserved ${manuals.length} manual link(s) after sync');
       }
+      if (selUri != null && !fresh.any((n) => n.rawUri == selUri)) {
+        fresh.insertAll(0, nodes.where((n) => n.rawUri == selUri).take(1).toList());
+      }
       nodes = fresh;
       if (selUri != null && !nodes.any((n) => n.rawUri == selUri) && !connected && !connecting) {
         selUri = null;
@@ -1245,7 +1258,7 @@ final cfg = warpOnly
   }
 
   // ───────── پشتیبان‌گیری / بازیابی ─────────
-  /// اشتراک‌ها و تنظیمات PattNG در یک متن (برای کپی و انتقال به گوشی دیگر)
+  /// اشتراک‌ها و تنظیمات ZEUS در یک متن (برای کپی و انتقال به گوشی دیگر)
   String exportBackup() {
     final m = {
       'v': 1,
