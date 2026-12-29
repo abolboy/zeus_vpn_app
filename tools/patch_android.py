@@ -374,9 +374,9 @@ object AetherGate {
         // ترکیب‌ها به‌ترتیب امتحان می‌شوند؛ حلقهٔ تلاش در Dart است
         val base = listOf(bin.absolutePath, "--bind", bind, "--masque")
         val attempts = listOf(
-            base + listOf("--h2", "-4", "--scan", "balanced", "--quick-reconnect"),
-            base + listOf("-4", "--scan", "balanced", "--quick-reconnect"),
-            base + listOf("--dual", "--scan", "turbo", "--quick-reconnect")
+            base + listOf("--h2", "-4", "--scan", "turbo", "--quick-reconnect"),
+            base + listOf("-4", "--scan", "turbo", "--quick-reconnect"),
+            base + listOf("--h2", "-4", "--scan", "balanced", "--quick-reconnect")
         )
 
         synchronized(logBuf) { logBuf.clear() }

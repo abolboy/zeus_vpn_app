@@ -188,7 +188,153 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: c,
+        builder: (context, _) {
+          const ink = Color(0xFF30251D), gold = Color(0xFFD6A344), ok = Color(0xFF19B96B);
+          BoxDecoration card([double r = 18]) => BoxDecoration(
+              color: const Color(0xFFF8EBDD),
+              borderRadius: BorderRadius.circular(r),
+              boxShadow: softInflated());
+          Text txt(String s, double z, [Color col = ink, FontWeight w = FontWeight.w700]) =>
+              Text(s,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: z, color: col, fontWeight: w));
+          Widget tile(IconData i, Color col, String v, String unit) => Expanded(
+                child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  decoration: card(),
+                  child: Column(children: [
+                    Icon(i, color: col, size: 24),
+                    txt(v, 17, ink, FontWeight.w800),
+                    txt(unit, 11, kMuted),
+                  ]),
+                ),
+              );
+          Widget dot(String name, bool on) => Row(children: [
+                Icon(Icons.circle, size: 11, color: on ? ok : kMuted),
+                const SizedBox(width: 8),
+                txt(name, 13),
+              ]);
+          final up = c.connected && c.tunnel == TunnelState.ok;
+          final bytes = c.downTotal + c.upTotal;
+          final ping = c.selected?.pingMs ?? -2;
+          final warp = c.engine == VpnEngine.wireguard;
+          final state = up
+              ? 'اتصال برقرار است'
+              : c.connecting || (c.connected && c.tunnel == TunnelState.checking)
+                  ? 'در حال اتصال…'
+                  : c.connected
+                      ? 'تونل مشکل دارد'
+                      : 'برای اتصال لمس کنید';
+          return SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+              children: [
+                Row(textDirection: TextDirection.ltr, children: [
+                  txt('Z', 40, gold, FontWeight.w900),
+                  const SizedBox(width: 10),
+                  txt('ZEUS VPN', 22, ink, FontWeight.w900),
+                  const Spacer(),
+                  _engineChip(),
+                ]),
+                _updateBanner(),
+                _announce(),
+                const SizedBox(height: 18),
+                Center(
+                  child: GestureDetector(
+                    onTap: _toggle,
+                    child: Container(
+                      width: 170,
+                      height: 170,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: const RadialGradient(
+                            colors: [Color(0xFF2B2118), Color(0xFF14100C)]),
+                        border: Border.all(color: gold, width: 9),
+                        boxShadow: [
+                          BoxShadow(
+                              color: gold.withValues(alpha: up ? .65 : .3),
+                              blurRadius: up ? 34 : 18),
+                        ],
+                      ),
+                      child: c.connecting
+                          ? const Padding(
+                              padding: EdgeInsets.all(48),
+                              child: CircularProgressIndicator(color: gold))
+                          : const Icon(Icons.power_settings_new,
+                              size: 76, color: Color(0xFFFFD36A)),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 34, vertical: 10),
+                    decoration: card(),
+                    child: Column(children: [
+                      txt(state, 17, ink, FontWeight.w800),
+                      Row(mainAxisSize: MainAxisSize.min, textDirection: TextDirection.ltr, children: [
+                        Icon(Icons.circle, size: 12, color: up ? ok : kMuted),
+                        const SizedBox(width: 8),
+                        txt(c.duration, 20, ink, FontWeight.w900),
+                      ]),
+                    ]),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                GestureDetector(
+                  onTap: warp ? widget.onGoSettings : widget.onGoServers,
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: card(),
+                    child: Row(textDirection: TextDirection.ltr, children: [
+                      const Icon(Icons.public, size: 38, color: gold),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          txt(warp ? 'Cloudflare WARP' : (c.selected?.displayName ?? 'انتخاب سرور'), 15),
+                          txt(warp ? 'MASQUE' : c.engine.short, 12, kMuted),
+                        ]),
+                      ),
+                      const Icon(Icons.chevron_right, color: ink),
+                    ]),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(textDirection: TextDirection.ltr, children: [
+                  tile(Icons.arrow_downward, Colors.blue, (c.downSpeed * 8 / 1e6).toStringAsFixed(1), 'Mbps'),
+                  tile(Icons.arrow_upward, Colors.red, (c.upSpeed * 8 / 1e6).toStringAsFixed(1), 'Mbps'),
+                  tile(Icons.speed, Colors.blue, ping >= 0 ? '$ping' : '—', 'ms'),
+                  tile(Icons.storage, Colors.blue, (bytes / 1073741824).toStringAsFixed(2), 'GB'),
+                ]),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: card(),
+                  child: Column(children: [
+                    txt('وضعیت سیستم', 14, ink, FontWeight.w800),
+                    const SizedBox(height: 8),
+                    Row(textDirection: TextDirection.ltr, children: [
+                      Icon(Icons.verified_user, size: 54, color: up ? ok : kMuted),
+                      const Spacer(),
+                      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        dot('VPN Engine', c.connected),
+                        dot('Security', up),
+                        dot('Network', up),
+                      ]),
+                    ]),
+                  ]),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+
+  Widget _oldBuild(BuildContext context) {
     // ✅ D1: ورود/خروج ترتیبی (نیمهٔ اول خروج، نیمهٔ دوم ورود) → هیچ overlap بین دو حالت
     const seq = Interval(0.5, 1.0, curve: Curves.easeOutCubic);
     return ListenableBuilder(

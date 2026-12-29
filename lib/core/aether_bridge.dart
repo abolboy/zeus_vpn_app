@@ -63,7 +63,7 @@ class AetherBridge {
   }
 
   /// تعداد ترکیب‌های آرگومان در AetherGate (patch_android.py)
-  static const int attempts = 2;
+  static const int attempts = 3;
 
   static Future<bool> portBusy() async {
     try {

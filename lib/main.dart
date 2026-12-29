@@ -285,10 +285,10 @@ class _ZeusShellState extends State<ZeusShell> with WidgetsBindingObserver {
   /// داک پایین SPA — ناوبری تک‌صفحه‌ای حرفه‌ای
   Widget _spaDock() {
     final items = <(IconData, String)>[
-      (Icons.home_outlined, 'خانه'),
+      (Icons.home_rounded, 'خانه'),
       (Icons.public, 'سرورها'),
       (Icons.shield_outlined, 'امنیت'),
-      (Icons.apps_outlined, 'برنامه‌ها'),
+      (Icons.grid_view_rounded, 'برنامه‌ها'),
       (Icons.settings_outlined, 'تنظیمات'),
     ];
     return ListenableBuilder(
@@ -317,14 +317,6 @@ class _ZeusShellState extends State<ZeusShell> with WidgetsBindingObserver {
                           icon: items[i].$1,
                           label: items[i].$2,
                           selected: _tab == i,
-                          badge: switch (i) {
-                            0 => c.connected
-                                ? (c.tunnel.name == 'ok' ? 'ON' : '…')
-                                : null,
-                            1 => c.nodes.isEmpty ? null : '${c.nodes.length}',
-                            2 => c.logs.isEmpty ? null : '${c.logs.length}',
-                            _ => null,
-                          },
                           onTap: () => _setTab(i),
                         ),
                       ),
@@ -347,7 +339,7 @@ class _ZeusShellState extends State<ZeusShell> with WidgetsBindingObserver {
   }) {
     // تب فعال: قهوه‌ای شکلاتی/طلایی مثل mockup کرم
     const activeBg = Color(0xFF3D2E22);
-    const activeFg = Color(0xFFF5E6D5);
+    const activeFg = Color(0xFFFFC94D);
     final color = selected ? activeFg : kMuted;
     return InkWell(
       onTap: onTap,

@@ -738,13 +738,20 @@ Future<String?> connect() async {
                 'Port 1819 is already in use (old Aether or another app). Force-stop it and retry.',
                 LogLevel.warn);
           } else {
-            for (var attempt = 0; attempt < AetherBridge.attempts; attempt++) {
+            final prefs = await SharedPreferences.getInstance();
+            // حالتی که دفعهٔ قبل وصل شد، اول امتحان می‌شود
+            final last = (prefs.getInt('aether_mode') ?? 0).clamp(0, 2).toInt();
+            final order = <int>{last, 0, 1, 2};
+            for (final attempt in order) {
+              final sw = Stopwatch()..start();
               final aok = await AetherBridge.start(mode: 'h2', attempt: attempt);
               if (aok) {
                 log(LogKind.core, 'Aether attempt ${attempt + 1}; searching for gateway (up to 2-3 min)');
-                if (await AetherBridge.waitTunnelReady()) {
+                if (await AetherBridge.waitTunnelReady(timeoutSec: attempt == 2 ? 140 : 45)) {
                   _aetherActive = true;
-                  log(LogKind.core, 'Aether tunnel ready (warp=on)');
+                  await prefs.setInt('aether_mode', attempt);
+                  log(LogKind.core,
+                      'Aether ready (warp=on) mode=$attempt in ${sw.elapsed.inSeconds}s');
                   break;
                 }
               }
