@@ -978,6 +978,10 @@ Future<String?> connect() async {
       }
     }
 
+    if (RegExp(r'^(ssr|hysteria2?|hy2|tuic)://', caseSensitive: false).hasMatch(u)) {
+      return 'پروتکل Hysteria / TUIC / SSR با هستهٔ فعلی اپ پشتیبانی نمی‌شود';
+    }
+
     // ۱) یک یا چند لینک تکی (vless/vmess/trojan/ss/…)
     final shareLinks = parseSubscriptionBody(u);
     if (shareLinks.isNotEmpty) {

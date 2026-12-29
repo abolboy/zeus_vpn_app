@@ -167,6 +167,7 @@
   /// به فرمت استاندارد هسته («ss://BASE64(method:pass)@host:port#name») تبدیل می‌شود.
   /// هستهٔ اتصال فقط فرمت دوم را می‌فهمد؛ فرمت اول همواره شکست می‌خورد.
   String normalizeLink(String uri) {
+    if (uri.toLowerCase().startsWith('socks5://')) return 'socks://${uri.substring(9)}';
     if (uri.toLowerCase().startsWith('wg://')) return 'wireguard://${uri.substring(5)}';
     if (!uri.toLowerCase().startsWith('ss://')) return uri;
     try {
@@ -205,13 +206,8 @@
         u.startsWith('vmess://') ||
         u.startsWith('trojan://') ||
         u.startsWith('ss://') ||
-        u.startsWith('ssr://') ||
         u.startsWith('socks://') ||
         u.startsWith('socks5://') ||
-        u.startsWith('hysteria://') ||
-        u.startsWith('hysteria2://') ||
-        u.startsWith('hy2://') ||
-        u.startsWith('tuic://') ||
         u.startsWith('wireguard://') ||
         u.startsWith('wg://');
   }
