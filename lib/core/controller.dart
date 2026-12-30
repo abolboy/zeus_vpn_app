@@ -22,6 +22,7 @@ import 'iran_apps.dart';
 import 'models.dart';
 import 'singbox_core.dart';
 import 'ping_engine.dart';
+import 'singbox_import.dart';
 import 'aether_bridge.dart';
 import 'updater.dart';
 
@@ -265,6 +266,13 @@ class ZeusController extends ChangeNotifier {
       final pj = p.getString('patt_json');
       if (pj != null) patt.loadJson(jsonDecode(pj) as Map);
       patt.dropHiddenOverrides();
+      if (!(p.getBool('smooth_v1') ?? false)) {
+        patt.mux = false;
+        patt.blockQuic = true;
+        patt.logLevel = 'warning';
+        await p.setString('patt_json', jsonEncode(patt.toJson()));
+        await p.setBool('smooth_v1', true);
+      }
       final sj = p.getString('settings_json');
       if (sj != null) settings.loadJson(jsonDecode(sj) as Map);
       final nc = p.getString('nodes_cache');
@@ -976,6 +984,13 @@ Future<String?> connect() async {
     final u = url.trim();
     if (u.isEmpty) return 'متن خالی است';
 
+    // کانفیگ کامل JSON سینگ‌باکس
+    if (looksLikeSingbox(u)) {
+      final links = parseSingboxJson(u);
+      if (links.isEmpty) return 'در این کانفیگ سرور قابل‌استفاده‌ای پیدا نشد';
+      return await importShareLinks(links);
+    }
+
     // فایل یا متن .conf وایرگارد
     if (looksLikeWireGuardConf(u)) {
       try {
@@ -1516,6 +1531,15 @@ Future<String?> connect() async {
           [for (final n in targets) n.rawUri],
           pingUrl,
           onError: (e) => log(LogKind.core, 'Sing-box ping: $e', LogLevel.warn),
+          onResult: (uri, ms) {
+            if (ms <= 0) return;
+            for (final n in targets.where((n) => n.rawUri == uri)) {
+              n.pingMs = ms;
+              n.viaTcp = false;
+              pingDone++;
+            }
+            notifyListeners();
+          },
         );
         final ok = got.values.where((v) => v > 0).length;
         log(LogKind.core, 'Ping via sing-box: $ok/${got.length} ok');
@@ -1528,7 +1552,7 @@ Future<String?> connect() async {
             n.jitterMs = 0;
             n.lossPct = ms > 0 ? 0 : 100;
             n.viaTcp = false;
-            pingDone++;
+            if (ms <= 0) pingDone++;
             return true;
           });
           notifyListeners();

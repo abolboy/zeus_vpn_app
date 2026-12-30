@@ -1,5 +1,6 @@
   // lib/core/models.dart — مدل‌ها و helperهای مستقل از UI
-  import 'dart:convert';
+  import 'singbox_import.dart';
+import 'dart:convert';
 
   // ───────────── Server node ─────────────
   class ServerNode {
@@ -231,6 +232,7 @@
   List<String> parseSubscriptionBody(String body) {
     var text = body.trim();
     if (text.isEmpty) return const [];
+    if (looksLikeSingbox(text)) return parseSingboxJson(text);
     if (!text.contains('://')) {
       final d = tryB64Decode(text);
       if (d != null && d.contains('://')) text = d;

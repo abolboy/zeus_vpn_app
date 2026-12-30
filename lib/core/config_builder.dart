@@ -224,7 +224,7 @@ Map<String, dynamic> buildWarpOnly() {
     // پلاگین برای آمار حجم به stats + policy نیاز دارد
     cfg['stats'] = <String, dynamic>{};
     cfg['policy'] = {
-      'levels': {'0': {'handshake': 4, 'connIdle': 300, 'uplinkOnly': 1, 'downlinkOnly': 1}},
+      'levels': {'0': {'handshake': 8, 'connIdle': 300, 'uplinkOnly': 2, 'downlinkOnly': 5}},
       'system': {'statsOutboundUplink': true, 'statsOutboundDownlink': true},
     };
     return cfg;
@@ -278,7 +278,7 @@ Map<String, dynamic> buildWarpOnly() {
         'skipFallback': true,
       });
     }
-    return {'servers': servers, 'queryStrategy': 'UseIP', 'disableFallbackIfMatch': true};
+    return {'servers': servers, 'queryStrategy': 'UseIPv4', 'disableFallbackIfMatch': true};
   }
 
   Map<String, dynamic> _routing() {

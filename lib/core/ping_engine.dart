@@ -62,6 +62,7 @@ Future<Map<String, int>> singboxDelays(
   List<String> uris,
   String url, {
   void Function(String error)? onError,
+  void Function(String uri, int ms)? onResult,
 }) async {
   final list = uris.where((u) => buildSingboxConfig(u) != null).toList();
   final out = <String, int>{};
@@ -85,7 +86,13 @@ Future<Map<String, int>> singboxDelays(
       await run(batch.sublist(half));
       return;
     }
-    final results = await Future.wait([for (var i = 0; i < batch.length; i++) _measure(_basePort + i, url)]);
+    final results = await Future.wait([
+      for (var i = 0; i < batch.length; i++)
+        _measure(_basePort + i, url).then((ms) {
+          onResult?.call(batch[i], ms);
+          return ms;
+        })
+    ]);
     for (var i = 0; i < batch.length; i++) {
       out[batch[i]] = results[i];
     }
