@@ -208,6 +208,9 @@ Map<String, dynamic> buildWarpOnly() {
     final cfg = ConfigBuilder(patt: patt, warp: warp, warpOn: viaWarp && warpOn, warpMtu: warpMtu).build(uri);
     cfg.remove('stats');
     cfg.remove('policy');
+    // geosite/geoip در پردازهٔ سنجش لود نمی‌شود و کل کانفیگ رد می‌شود
+    cfg.remove('dns');
+    cfg['routing'] = <String, dynamic>{'domainStrategy': 'AsIs', 'rules': <dynamic>[]};
     return cfg;
   }
 

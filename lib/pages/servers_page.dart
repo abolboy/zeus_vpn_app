@@ -21,7 +21,7 @@ class ServersPage extends StatefulWidget {
 class _ServersPageState extends State<ServersPage> {
   final c = ZeusController.I;
   final _search = TextEditingController();
-  int _tab = 0; // 0 همه | 2 سریع‌ترین | 3 علاقه‌مندی
+  final int _tab = 0; // 0 همه | 2 سریع‌ترین | 3 علاقه‌مندی
   String _proto = 'همه';
   String _group = ''; // برچسب اشتراک (S1، S2… یا *other)؛ خالی = همه (وقتی اشتراکی نیست)
   bool _searchOpen = false;
@@ -73,7 +73,7 @@ class _ServersPageState extends State<ServersPage> {
     return i >= 0 && i < c.subs.length;
   }
 
-  bool _inGroup(ServerNode n, String g) => g == '*all' ? true : g == '*other' ? !_isSubTag(n.subTag) : n.subTag == g;
+  bool _inGroup(ServerNode n, String g) => g == '*other' ? !_isSubTag(n.subTag) : n.subTag == g;
 
   /// تب‌های اشتراک: هر اشتراک + («سایر» برای لینک‌های دستی)
   List<_TabItem> get _subTabs {
@@ -85,8 +85,14 @@ class _ServersPageState extends State<ServersPage> {
     }
     final other = c.nodes.where((e) => !_isSubTag(e.subTag)).length;
     if (other > 0) out.add(_TabItem('*other', 'سایر', other));
-    if (out.length > 1) out.add(_TabItem('*all', 'همه', c.nodes.length));
     return out;
+  }
+
+  Future<void> _updateGroup() async {
+    if (!_isSubTag(_group)) return;
+    final i = int.parse(_group.substring(1)) - 1;
+    final err = await c.syncAll(only: c.subs[i]);
+    _snack(err ?? 'اشتراک به‌روز شد');
   }
 
   void _pingGroup() {
@@ -99,6 +105,9 @@ class _ServersPageState extends State<ServersPage> {
     switch (v) {
       case 'refresh':
         if (!c.loadingSubs) _refresh();
+      case 'subone':
+        _updateGroup();
+        break;
       case 'ping':
         _pingGroup();
       case 'view':
@@ -242,7 +251,9 @@ class _ServersPageState extends State<ServersPage> {
                   icon: const Icon(Icons.more_vert),
                   onSelected: _onMenu,
                   itemBuilder: (_) => [
-                    const PopupMenuItem(value: 'refresh', child: Text('به‌روزرسانی پروفایل‌ها')),
+                    if (_isSubTag(_group))
+                      const PopupMenuItem(value: 'subone', child: Text('به‌روزرسانی این اشتراک')),
+                    const PopupMenuItem(value: 'refresh', child: Text('به‌روزرسانی همهٔ اشتراک‌ها')),
                     const PopupMenuItem(value: 'ping', child: Text('پینگ این تب')),
                     PopupMenuItem(value: 'view', child: Text(c.settings.gridView ? 'نمایش لیستی' : 'نمایش شبکه‌ای (دو ستونه)')),
                   ],
@@ -285,17 +296,6 @@ class _ServersPageState extends State<ServersPage> {
                     selected: _group,
                     onSelect: (k) => setState(() => _group = k),
                   ),
-                // zeus-ui-v2
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-                  child: Row(
-                    children: [
-                      _filterChip(0, 'همه', Icons.apps_rounded),
-                      _filterChip(3, 'علاقه‌مندی‌ها', Icons.star_rounded),
-                      _filterChip(2, 'سریع‌ترین‌ها', Icons.bolt_rounded),
-                    ],
-                  ),
-                ),
                 // نوار پیشرفت «پینگ همه» + شمارنده
                 AnimatedSize(
                   duration: const Duration(milliseconds: 220),
@@ -713,43 +713,6 @@ class _ServersPageState extends State<ServersPage> {
         ),
       );
 
-  Widget _filterChip(int value, String label, IconData icon) {
-    final on = _tab == value;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() => _tab = value),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          margin: const EdgeInsets.symmetric(horizontal: 4),
-          height: 46,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: on
-                  ? const [Color(0xFFF6D488), Color(0xFFD6A344)]
-                  : const [Color(0xFFFFF4E8), Color(0xFFEFD9C3)],
-            ),
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: softInflated(elev: 6),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 16, color: kText),
-              const SizedBox(width: 5),
-              Flexible(
-                child: Text(label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: kText, fontSize: 12, fontWeight: FontWeight.w800)),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 
   Widget _tileCard(ServerNode n) {
     final sel = n.rawUri == c.selUri;

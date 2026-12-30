@@ -1364,6 +1364,13 @@ Future<String?> connect() async {
 
   Future<int> _realDelay(ServerNode n) async {
     var ms = await _nativeDelay(_builder.buildForPing(n.rawUri));
+    // راه دوم: کانفیگ خام خود پلاگین برای همین لینک
+    if (ms < 0 && !isWireGuardLink(n.rawUri)) {
+      try {
+        final raw = V2ray.parseFromURL(n.rawUri).getFullConfiguration();
+        ms = await _nativeDelay(jsonDecode(raw) as Map<String, dynamic>);
+      } catch (_) {}
+    }
     if (ms < 0 && engine == VpnEngine.hybrid && warp?.isValid == true) {
       ms = await _nativeDelay(_builder.buildForPing(n.rawUri, viaWarp: true));
     }
