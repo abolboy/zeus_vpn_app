@@ -229,6 +229,17 @@ class MainActivity : FlutterActivity() {
                             runOnUiThread { result.success(r) }
                         }.start()
                     }
+                    "startPing" -> {
+                        val config = call.argument<String>("config") ?: ""
+                        Thread {
+                            val r = SingboxGate.startPing(applicationContext, config)
+                            runOnUiThread { result.success(r) }
+                        }.start()
+                    }
+                    "stopPing" -> {
+                        SingboxGate.stopPing(applicationContext)
+                        result.success(null)
+                    }
                     "stop" -> {
                         SingboxGate.stop(applicationContext)
                         result.success(null)
@@ -373,6 +384,48 @@ object SingboxGate {
         } catch (e: Throwable) {
             "sing-box: " + e.message
         }
+    }
+
+    private var pingProc: Process? = null
+
+    @Synchronized
+    fun startPing(ctx: android.content.Context, config: String): String {
+        stopPing(ctx)
+        return try {
+            val bin = File(ctx.applicationInfo.nativeLibraryDir, "libsingbox.so")
+            if (!bin.exists()) return "sing-box binary missing"
+            val cfg = File(ctx.filesDir, "singbox-ping.json")
+            cfg.writeText(config)
+            val log = StringBuffer()
+            val p = ProcessBuilder(bin.absolutePath, "run", "-c", cfg.absolutePath, "-D", ctx.filesDir.absolutePath)
+                .redirectErrorStream(true)
+                .start()
+            pingProc = p
+            Thread {
+                try {
+                    p.inputStream.bufferedReader().forEachLine {
+                        if (log.length < 600) log.append(it).append(' ')
+                    }
+                } catch (_: Throwable) {
+                }
+            }.start()
+            Thread.sleep(600)
+            try {
+                p.exitValue()
+                "sing-box exited: " + log.toString()
+            } catch (_: IllegalThreadStateException) {
+                ""
+            }
+        } catch (e: Throwable) {
+            "sing-box: " + e.message
+        }
+    }
+
+    @Synchronized
+    fun stopPing(ctx: android.content.Context) {
+        pingProc?.destroy()
+        pingProc = null
+        File(ctx.filesDir, "singbox-ping.json").delete()
     }
 
     @Synchronized

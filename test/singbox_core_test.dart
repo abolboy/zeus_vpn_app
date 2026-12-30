@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zeus_vpn/core/ping_engine.dart';
 import 'package:zeus_vpn/core/singbox_core.dart';
 
 void main() {
@@ -25,6 +26,11 @@ void main() {
       expect(cfg, isNotNull, reason: e.key);
       File('sbox-samples/${e.key}.json').writeAsStringSync(cfg!);
     }
+  });
+
+  test('batch ping config is saved for sing-box check', () {
+    Directory('sbox-samples').createSync();
+    File('sbox-samples/ping.json').writeAsStringSync(buildPingConfig(links.values.toList()));
   });
 
   test('unsupported transport returns null', () {

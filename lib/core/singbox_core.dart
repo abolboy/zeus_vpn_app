@@ -64,6 +64,7 @@ bool _transport(Map<String, dynamic> o, String net, String path, String host, St
     case 'raw':
       return true;
     case 'ws':
+      (o['tls'] as Map?)?.remove('alpn');
       var p = path.isEmpty ? '/' : path;
       final ed = RegExp(r'\?ed=(\d+)').firstMatch(p);
       if (ed != null) p = p.substring(0, ed.start);

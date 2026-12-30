@@ -21,6 +21,7 @@ import 'free_servers.dart';
 import 'iran_apps.dart';
 import 'models.dart';
 import 'singbox_core.dart';
+import 'ping_engine.dart';
 import 'aether_bridge.dart';
 import 'updater.dart';
 
@@ -1340,6 +1341,14 @@ Future<String?> connect() async {
 
   /// پینگ واقعی از طریق هستهٔ Xray. هستهٔ بومی درخواست‌ها را پشت‌سرهم اجرا می‌کند؛ اگر یک سرور
   /// گیر کند بقیه منتظر می‌مانند، پس برای هر سرور سقف زمانی می‌گذاریم تا لیست به‌خطا/قفل نیفتد.
+  /// فقط برای پینگ تکی؛ در «پینگ همه» قبلاً دسته‌ای انجام شده است
+  Future<int> _sboxOne(ServerNode n) async {
+    if (pinging) return -1;
+    final ms = (await singboxDelays([n.rawUri], pingUrl))[n.rawUri] ?? -1;
+    if (ms > 0) n.pingMs = ms;
+    return ms;
+  }
+
   Future<void> _realLock = Future<void>.value();
   final Map<String, int> _tcpSeen = {};
 
@@ -1453,6 +1462,10 @@ Future<String?> connect() async {
       } else if (connected || connecting || settings.delayMode == 1) {
         await _tcpProbe(n);
         n.viaTcp = n.pingMs >= 0; // هنگام اتصال فقط TCP ممکن است
+      } else if ((await _sboxOne(n)) > 0) {
+        n.jitterMs = 0;
+        n.lossPct = 0;
+        n.viaTcp = false;
       } else {
         // سرور TCPای که پورتش بسته است سریع رد می‌شود (روی UDP و حالت ترکیبی نه)
         final low = n.rawUri.toLowerCase();
@@ -1498,6 +1511,29 @@ Future<String?> connect() async {
     notifyListeners();
     try {
       final queue = List<ServerNode>.of(targets);
+      if (!connected && !connecting) {
+        final got = await singboxDelays(
+          [for (final n in targets) n.rawUri],
+          pingUrl,
+          onError: (e) => log(LogKind.core, 'Sing-box ping: $e', LogLevel.warn),
+        );
+        final ok = got.values.where((v) => v > 0).length;
+        log(LogKind.core, 'Ping via sing-box: $ok/${got.length} ok');
+        // اگر حتی یکی جواب نداد، به نتیجه‌اش اعتماد نمی‌کنیم و روش قبلی امتحان می‌شود
+        if (ok > 0) {
+          queue.removeWhere((n) {
+            final ms = got[n.rawUri];
+            if (ms == null) return false;
+            n.pingMs = ms;
+            n.jitterMs = 0;
+            n.lossPct = ms > 0 ? 0 : 100;
+            n.viaTcp = false;
+            pingDone++;
+            return true;
+          });
+          notifyListeners();
+        }
+      }
       // حالت «واقعی» سنگین‌تر است (هر سرور یک نمونهٔ Xray می‌سازد)؛ همزمانی کمتر
       final base = settings.pingConcurrency.clamp(2, 16).toInt();
       final workers = (!connected && !connecting && settings.delayMode == 0) ? min(base, 4) : base;
