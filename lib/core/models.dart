@@ -403,6 +403,28 @@
     /// بازگشت همهٔ فیلدها به مقادیر پیش‌فرض
     void resetDefaults() => loadJson(Patt().toJson());
 
+  /// گزینه‌هایی که از تنظیمات حذف شده‌اند همیشه پیش‌فرض می‌مانند
+  void dropHiddenOverrides() {
+    final d = Patt();
+    reality = d.reality;
+    pbk = d.pbk;
+    sid = d.sid;
+    spx = d.spx;
+    flow = d.flow;
+    sni = d.sni;
+    alpn = d.alpn;
+    cs = d.cs;
+    pcs = d.pcs;
+    vcn = d.vcn;
+    overrideStream = d.overrideStream;
+    network = d.network;
+    path = d.path;
+    host = d.host;
+    headerType = d.headerType;
+    bypassCn = d.bypassCn;
+    bypassRu = d.bypassRu;
+  }
+
     Map<String, dynamic> toJson() => {
           'fp': fp, 'cs': cs, 'pcs': pcs, 'vcn': vcn,
           'frag': frag, 'fl': fragLen, 'fi': fragInt,

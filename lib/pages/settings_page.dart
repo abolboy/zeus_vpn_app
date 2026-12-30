@@ -328,25 +328,6 @@ class _SettingsPageState extends State<SettingsPage> {
                   ]),
                 ),
                 
-                const SectionLabel('موتور اتصال'),
-                GlassCard(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          'هر موتور مستقل است — یکی را انتخاب کنید',
-                          style: TextStyle(fontSize: 12, color: kMuted),
-                        ),
-                        const SizedBox(height: 12),
-                        _engineGrid(c),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-
                 // ───────── WARP ─────────
                 const SectionLabel('Cloudflare WARP'),
                 GlassCard(
@@ -419,20 +400,6 @@ class _SettingsPageState extends State<SettingsPage> {
                       if (p.dnsMode == 'custom')
                         _text('سرورهای DNS (با کاما)', p.customDns, (v) => _patt(() => p.customDns = v), hint: '1.1.1.1,9.9.9.9'),
                       const Divider(height: 1),
-                      _switch(
-                        icon: Icons.home_outlined,
-                        title: 'Bypass LAN',
-                        subtitle: 'آدرس‌های محلی از تونل رد نمی‌شوند',
-                        value: p.bypassLan,
-                        onChanged: (v) => _patt(() => p.bypassLan = v),
-                      ),
-                      _switch(
-                        icon: Icons.flag_outlined,
-                        title: 'Bypass Iran',
-                        subtitle: 'سایت‌ها و IPهای ایران مستقیم باز می‌شوند',
-                        value: p.bypassIran,
-                        onChanged: (v) => _patt(() => p.bypassIran = v),
-                      ),
                                           ],
                   ),
                 ),
@@ -660,34 +627,6 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
 
                       _switch(
-                        icon: Icons.public,
-                        title: 'Bypass China',
-                        subtitle: 'سایت‌ها و IPهای چین مستقیم باز می‌شوند',
-                        value: p.bypassCn,
-                        onChanged: (v) => _patt(() => p.bypassCn = v),
-                      ),
-                      _switch(
-                        icon: Icons.public,
-                        title: 'Bypass Russia',
-                        subtitle: 'سایت‌ها و IPهای روسیه مستقیم باز می‌شوند',
-                        value: p.bypassRu,
-                        onChanged: (v) => _patt(() => p.bypassRu = v),
-                      ),
-                      _switch(
-                        icon: Icons.shield_moon_outlined,
-                        title: 'مسدودساز تبلیغات و ردیاب‌ها',
-                        subtitle: 'دامنه‌های تبلیغاتی مسدود می‌شوند؛ شروع اتصال کمی کندتر می‌شود',
-                        value: p.blockAds,
-                        onChanged: (v) => _patt(() => p.blockAds = v),
-                      ),
-                      _switch(
-                        icon: Icons.block,
-                        title: 'مسدود کردن QUIC (UDP 443)',
-                        subtitle: 'برنامه‌ها به TCP برمی‌گردند و از تونل راحت‌تر عبور می‌کنند',
-                        value: p.blockQuic,
-                        onChanged: (v) => _patt(() => p.blockQuic = v),
-                      ),
-                      _switch(
                         icon: Icons.swap_vert,
                         title: 'BitTorrent مستقیم',
                         subtitle: 'ترافیک تورنت از تونل عبور نمی‌کند',
@@ -837,74 +776,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         label: (v) => v.isEmpty ? 'پیش‌فرض لینک' : v,
                         onChanged: (v) => _patt(() => p.fp = v),
                       ),
-                      _text('SNI (خالی = از لینک)', p.sni, (v) => _patt(() => p.sni = v), hint: 'example.com'),
-                      _text('ALPN (با کاما)', p.alpn, (v) => _patt(() => p.alpn = v), hint: 'h2,http/1.1'),
                       const Divider(height: 1),
-                      _switch(
-                        icon: Icons.verified_user_outlined,
-                        title: 'اجبار REALITY',
-                        subtitle: 'امنیت لینک به REALITY تغییر می‌کند (برای لینک‌های VLESS)',
-                        value: p.reality,
-                        onChanged: (v) => _patt(() => p.reality = v),
-                      ),
-                      if (p.reality) ...[
-                        _text('Public key (pbk)', p.pbk, (v) => _patt(() => p.pbk = v)),
-                        _text('Short ID (sid)', p.sid, (v) => _patt(() => p.sid = v)),
-                        _text('SpiderX (spx)', p.spx, (v) => _patt(() => p.spx = v), hint: '/'),
-                        _dropdown<String>(
-                          icon: Icons.bolt,
-                          title: 'Flow',
-                          value: _flows.contains(p.flow) ? p.flow : '',
-                          items: _flows,
-                          label: (v) => v.isEmpty ? 'بدون flow' : v,
-                          onChanged: (v) => _patt(() => p.flow = v),
-                        ),
-                      ],
-                      ExpansionTile(
-                        tilePadding: const EdgeInsets.symmetric(horizontal: 16),
-                        title: const Text('پیشرفته', style: TextStyle(fontSize: 14)),
-                        iconColor: kMuted,
-                        collapsedIconColor: kMuted,
-                        children: [
-                          _text('Cipher suites', p.cs, (v) => _patt(() => p.cs = v)),
-                          _text('Pinned cert SHA256 (با کاما)', p.pcs, (v) => _patt(() => p.pcs = v)),
-                          _text('Verify peer cert names (با کاما)', p.vcn, (v) => _patt(() => p.vcn = v)),
-                        ],
-                      ),
-                        const Divider(height: 1),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                          child: Align(
-                            alignment: Alignment.centerRight,
-                            child: Text('Transport', style: TextStyle(color: kMuted, fontSize: 11)),
-                          ),
-                        ),
-                      _switch(
-                        icon: Icons.swap_horiz,
-                        title: 'بازنویسی Transport لینک',
-                        subtitle: 'network / path / host لینک با مقادیر زیر جایگزین می‌شوند',
-                        value: p.overrideStream,
-                        onChanged: (v) => _patt(() => p.overrideStream = v),
-                      ),
-                      if (p.overrideStream) ...[
-                        _dropdown<String>(
-                          icon: Icons.lan_outlined,
-                          title: 'Network',
-                          value: _networks.contains(p.network) ? p.network : 'tcp',
-                          items: _networks,
-                          onChanged: (v) => _patt(() => p.network = v),
-                        ),
-                        _text('Path / serviceName', p.path, (v) => _patt(() => p.path = v), hint: '/'),
-                        _text('Host header', p.host, (v) => _patt(() => p.host = v), hint: 'cdn.example.com'),
-                        if (p.network == 'tcp')
-                          _dropdown<String>(
-                            icon: Icons.http,
-                            title: 'TCP header',
-                            value: p.headerType == 'http' ? 'http' : 'none',
-                            items: const ['none', 'http'],
-                            onChanged: (v) => _patt(() => p.headerType = v),
-                          ),
-                      ],
                       ],
                     ],
                   ),

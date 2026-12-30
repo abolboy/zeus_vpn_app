@@ -263,6 +263,7 @@ class ZeusController extends ChangeNotifier {
     try {
       final pj = p.getString('patt_json');
       if (pj != null) patt.loadJson(jsonDecode(pj) as Map);
+      patt.dropHiddenOverrides();
       final sj = p.getString('settings_json');
       if (sj != null) settings.loadJson(jsonDecode(sj) as Map);
       final nc = p.getString('nodes_cache');
@@ -1324,6 +1325,7 @@ Future<String?> connect() async {
       }
       if (j['patt'] is Map) {
         patt.loadJson(j['patt'] as Map);
+        patt.dropHiddenOverrides();
         await savePatt();
       }
       await _saveSubs();
@@ -1338,11 +1340,33 @@ Future<String?> connect() async {
 
   /// پینگ واقعی از طریق هستهٔ Xray. هستهٔ بومی درخواست‌ها را پشت‌سرهم اجرا می‌کند؛ اگر یک سرور
   /// گیر کند بقیه منتظر می‌مانند، پس برای هر سرور سقف زمانی می‌گذاریم تا لیست به‌خطا/قفل نیفتد.
+  Future<void> _realLock = Future<void>.value();
+  final Map<String, int> _tcpSeen = {};
+
+  /// هسته درخواست‌ها را پشت‌سرهم اجرا می‌کند؛ پس این‌جا هم نوبتی است تا
+  /// زمان انتظار در صف «timeout» حساب نشود
+  Future<int> _nativeDelay(Map<String, dynamic> cfg) async {
+    final before = _realLock;
+    final done = Completer<void>();
+    _realLock = done.future;
+    await before;
+    try {
+      final job = _v2ray.getServerDelay(config: jsonEncode(cfg), url: pingUrl);
+      return await job.timeout(const Duration(seconds: 10), onTimeout: () async {
+        // صبر کوتاه تا هسته کار قبلی را تمام کند و صف تمیز بماند
+        await job.timeout(const Duration(seconds: 6), onTimeout: () => -2);
+        return -2;
+      });
+    } finally {
+      done.complete();
+    }
+  }
+
   Future<int> _realDelay(ServerNode n) async {
-    final cfg = _builder.buildForPing(n.rawUri);
-    final ms = await _v2ray
-        .getServerDelay(config: jsonEncode(cfg), url: pingUrl)
-        .timeout(const Duration(seconds: 12), onTimeout: () => -2);
+    var ms = await _nativeDelay(_builder.buildForPing(n.rawUri));
+    if (ms < 0 && engine == VpnEngine.hybrid && warp?.isValid == true) {
+      ms = await _nativeDelay(_builder.buildForPing(n.rawUri, viaWarp: true));
+    }
     if (ms < 0 && _realFailLogged < 8) {
       _realFailLogged++;
       log(LogKind.core, 'Real delay failed: ${n.displayName} (${n.host}:${n.port}) → ${ms == -2 ? 'timeout' : 'core returned $ms'}',
@@ -1350,6 +1374,7 @@ Future<String?> connect() async {
     }
     return ms;
   }
+
 
   Future<int> _tcpDelay(ServerNode n) async {
     if (n.host.isEmpty || n.port == 0) {
@@ -1422,7 +1447,15 @@ Future<String?> connect() async {
         await _tcpProbe(n);
         n.viaTcp = n.pingMs >= 0; // هنگام اتصال فقط TCP ممکن است
       } else {
-        final ms = await _realDelay(n);
+        // سرور TCPای که پورتش بسته است سریع رد می‌شود (روی UDP و حالت ترکیبی نه)
+        final low = n.rawUri.toLowerCase();
+        final udp = isWireGuardLink(n.rawUri) || low.contains('type=kcp') || low.contains('type=quic');
+        var tcp = -1;
+        if (!udp) {
+          tcp = await _tcpDelay(n);
+          if (tcp >= 0) _tcpSeen[n.rawUri] = tcp;
+        }
+        final ms = !udp && tcp < 0 && engine != VpnEngine.hybrid ? -1 : await _realDelay(n);
         // مثل v2rayNG: یا تأخیر واقعی، یا بی‌پاسخ
         n.pingMs = ms >= 0 ? ms : -1;
         n.jitterMs = 0;
@@ -1452,6 +1485,7 @@ Future<String?> connect() async {
     pingDone = 0;
     pingTotal = targets.length;
     _realFailLogged = 0;
+    _tcpSeen.clear();
     pingHint = null;
     await _detectVpnInterface();
     notifyListeners();
@@ -1467,6 +1501,20 @@ Future<String?> connect() async {
         }
       }
       await Future.wait(List.generate(workers, (_) => worker()));
+      // اگر هسته هیچ تأخیر واقعی نداد ولی پورت‌ها باز بودند، عدد TCP (با برچسب) نشان داده می‌شود
+      final tcpOnly = !connected && _tcpSeen.isNotEmpty && !targets.any((n) => n.pingMs >= 0);
+      if (tcpOnly) {
+        for (final n in targets) {
+          final t = _tcpSeen[n.rawUri];
+          if (t != null) {
+            n.pingMs = t;
+            n.viaTcp = true;
+          }
+        }
+      }
+      if (tcpOnly) {
+        pingHint = 'پینگ واقعی جواب نداد؛ عددها فقط TCP هستند. لاگ «Real delay failed» را بفرستید';
+      }
       // مرتب‌سازی بر اساس نتیجه: سریع‌ترین‌ها بالا، بعد تست‌نشده، بعد بی‌پاسخ
       int rank(ServerNode n) => n.pingMs >= 0 ? n.pingMs : (n.pingMs == -2 ? 900000 : 999999);
       nodes = List<ServerNode>.of(nodes)..sort((a, b) => rank(a).compareTo(rank(b)));
@@ -1474,7 +1522,7 @@ Future<String?> connect() async {
       if (targets.every((n) => n.pingMs == -1)) {
         pingHint = (vpnInterfaceActive && !connected)
             ? 'یک VPN روی گوشی فعال است (شاید اتصال قبلی ZEUS یا برنامهٔ دیگر)؛ آن را قطع کنید و دوباره پینگ بگیرید'
-            : 'هیچ سروری پاسخ نداد؛ اینترنت/فیلترینگ را بررسی کنید و اگر لازم شد روش پینگ را روی TCP بگذارید';
+            : 'هیچ سروری پاسخ نداد؛ اینترنت گوشی و فیلترینگ را بررسی کنید';
         log(LogKind.core, 'All pings failed. vpnInterface=$vpnInterfaceActive connected=$connected', LogLevel.warn);
       }
     } finally {

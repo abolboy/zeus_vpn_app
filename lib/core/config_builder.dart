@@ -204,8 +204,8 @@ Map<String, dynamic> buildWarpOnly() {
   }
 
   /// کانفیگ سبک برای تست پینگ (بدون WARP و بدون stats)
-  Map<String, dynamic> buildForPing(String uri) {
-    final cfg = ConfigBuilder(patt: patt, warp: warp, warpOn: warpOn, warpMtu: warpMtu).build(uri);
+  Map<String, dynamic> buildForPing(String uri, {bool viaWarp = false}) {
+    final cfg = ConfigBuilder(patt: patt, warp: warp, warpOn: viaWarp && warpOn, warpMtu: warpMtu).build(uri);
     cfg.remove('stats');
     cfg.remove('policy');
     return cfg;
