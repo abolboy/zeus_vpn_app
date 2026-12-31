@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/controller.dart';
+import '../core/singbox_core.dart';
 import '../core/version.dart';
 import '../ui/mock.dart';
 import '../ui/theme.dart';
@@ -33,8 +34,6 @@ class _SettingsPageState extends State<SettingsPage> {
   static const _fragPackets = ['none', 'tlshello', '1-1', '1-2', '1-3', '1-5', '5-10', '10-20'];
   static const _noiseTypes = ['rand', 'str', 'base64'];
   static const _fps = ['', 'chrome', 'firefox', 'safari', 'ios', 'android', 'edge', 'random', 'randomized'];
-  static const _networks = ['tcp', 'ws', 'grpc', 'httpupgrade', 'xhttp'];
-  static const _flows = ['', 'xtls-rprx-vision', 'xtls-rprx-vision-udp443'];
   static const _logLevels = ['none', 'error', 'warning', 'info']; // debug عمداً حذف شده (حریم خصوصی)
 
   String _chainLabel() {
@@ -87,7 +86,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       selected: c.settings.chainUri.isEmpty,
                       onTap: () => Navigator.pop(ctx, ''),
                     ),
-                    for (final n in c.nodes)
+                    for (final n in c.nodes.where((n) => canBeChain(n.rawUri)))
                       ListTile(
                         dense: true,
                         title: Text(n.displayName, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -185,117 +184,6 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
-  @override
-
-  Widget _engineGrid(ZeusController c) {
-    final e = c.engine;
-    Widget tile({
-      required VpnEngine value,
-      required String title,
-      required String sub,
-      required IconData icon,
-      required Color color,
-    }) {
-      final sel = e == value;
-      return Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: () async {
-            if (value == VpnEngine.wireguard || value == VpnEngine.hybrid) {
-              if (c.warp?.isValid != true) {
-                _snack(
-                  value == VpnEngine.hybrid
-                      ? 'موتور ترکیبی نیاز به ثبت WARP دارد'
-                      : 'اول WARP را در همین صفحه ثبت کنید',
-                  err: true,
-                );
-                return;
-              }
-            }
-            await c.setEngine(value);
-            if (value == VpnEngine.wireguard) {
-              await c.setWarpOn(true);
-              await c.setWarpMode('only');
-            } else if (value == VpnEngine.hybrid) {
-              await c.setWarpOn(true);
-              await c.setWarpMode('chain');
-            }
-            if (mounted) setState(() {});
-            _snack('موتور: ' + title);
-          },
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: sel ? color : kBorder,
-                width: sel ? 1.6 : 1,
-              ),
-              color: sel ? color.withOpacity(0.12) : kSurface.withOpacity(0.35),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(icon, color: sel ? color : kMuted, size: 22),
-                const SizedBox(height: 8),
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                    color: sel ? color : null,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(sub, style: TextStyle(fontSize: 10, color: kMuted, height: 1.25)),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 10,
-      crossAxisSpacing: 10,
-      childAspectRatio: 1.35,
-      children: [
-        tile(
-          value: VpnEngine.xray,
-          title: 'Xray',
-          sub: 'سرورهای پروفایلی و تکی',
-          icon: Icons.bolt,
-          color: kCyan,
-        ),
-        tile(
-          value: VpnEngine.wireguard,
-          title: 'WARP',
-          sub: 'فقط Cloudflare — بدون سرور',
-          icon: Icons.cloud,
-          color: const Color(0xFFF48120),
-        ),
-        tile(
-          value: VpnEngine.hybrid,
-          title: 'ترکیبی',
-          sub: 'سرور از داخل تونل WARP',
-          icon: Icons.hub_outlined,
-          color: kGreen,
-        ),
-        tile(
-          value: VpnEngine.singbox,
-          title: 'Sing-box',
-          sub: 'هسته جایگزین',
-          icon: Icons.construction_outlined,
-          color: const Color(0xFF9B59B6),
-        ),
-      ],
-    );
-  }
 
   Widget build(BuildContext context) {
     return ListenableBuilder(

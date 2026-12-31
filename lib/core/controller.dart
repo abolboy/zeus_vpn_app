@@ -1338,6 +1338,7 @@ Future<String?> connect() async {
       'v': 1,
       'subs': [for (final s in subs) {'u': s.url, 'n': s.name}],
       'patt': patt.toJson(),
+      'manual': [for (final n in nodes) if (n.subTag == 'M') n.rawUri],
     };
     return 'ZEUS-BACKUP:${base64Url.encode(utf8.encode(jsonEncode(m)))}';
   }
@@ -1360,6 +1361,8 @@ Future<String?> connect() async {
         await savePatt();
       }
       await _saveSubs();
+      final manual = (j['manual'] as List? ?? const []).whereType<String>().toList();
+      if (manual.isNotEmpty) await importShareLinks(manual);
       notifyListeners();
       if (subs.isNotEmpty) await syncAll();
       return null;

@@ -10,6 +10,12 @@ const int kSingboxPort = 2819;
 bool isSingboxOnly(String uri) =>
     RegExp(r'^(hysteria2|hy2|tuic)://', caseSensitive: false).hasMatch(uri.trim());
 
+/// WireGuard و پروتکل‌های مخصوص Sing-box نمی‌توانند سرور واسطه باشند
+bool canBeChain(String uri) {
+  final u = uri.trim().toLowerCase();
+  return !isSingboxOnly(u) && !u.startsWith('wireguard://') && !u.startsWith('wg://');
+}
+
 /// null = این لینک در Sing-box پشتیبانی نمی‌شود (مثلاً XHTTP یا WireGuard)
 String? buildSingboxConfig(String uri, {int port = kSingboxPort}) {
   Map<String, dynamic>? out;

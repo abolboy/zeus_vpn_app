@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../core/controller.dart';
+import '../core/singbox_core.dart';
 import '../core/models.dart';
 import '../ui/theme.dart';
 
@@ -673,8 +674,12 @@ class _ServersPageState extends State<ServersPage> {
               case 'ping':
                 c.pingOne(n);
               case 'chain':
-                c.setChain(n.rawUri);
-                _snack('به‌عنوان سرور واسطه (زنجیره) تنظیم شد');
+                if (canBeChain(n.rawUri)) {
+                  c.setChain(n.rawUri);
+                  _snack('به‌عنوان سرور واسطه (زنجیره) تنظیم شد');
+                } else {
+                  _snack('WireGuard، Hysteria2 و TUIC نمی‌توانند واسطه باشند');
+                }
               case 'delete':
                 () async {
                   final ok = await showDialog<bool>(

@@ -157,7 +157,7 @@ class _SubsPageState extends State<SubsPage> {
                   subtitle: 'پروفایل‌ها و تنظیمات اتصال در یک متن',
                   onTap: () {
                     Clipboard.setData(ClipboardData(text: c.exportBackup()));
-                    _snack('پشتیبان کپی شد؛ آن را جایی امن نگه دارید');
+                    _snack('پشتیبان کپی شد؛ کلید سرورهای دستی داخلش است، برای کسی نفرستید');
                   },
                 ),
                 ZeusTile(
