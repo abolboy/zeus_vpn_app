@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/controller.dart';
-import '../core/singbox_core.dart';
+import '../core/models.dart';
 import '../core/version.dart';
 import '../ui/mock.dart';
 import '../ui/theme.dart';

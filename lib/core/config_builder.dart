@@ -126,7 +126,7 @@ class ConfigBuilder {
 
   /// فقط WARP (بدون سرور)
   
-  /// خروجی به هستهٔ محلی (Sing-box) با همان DNS و مسیریابی معمول
+  /// خروجی به هستهٔ محلی با همان DNS و مسیریابی معمول
   Map<String, dynamic> buildLocalSocks(int port) => _wrap(<String, dynamic>{}, [
         <String, dynamic>{
           'tag': 'proxy',

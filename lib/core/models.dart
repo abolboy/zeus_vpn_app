@@ -1,5 +1,4 @@
   // lib/core/models.dart — مدل‌ها و helperهای مستقل از UI
-  import 'singbox_import.dart';
 import 'dart:convert';
 
   // ───────────── Server node ─────────────
@@ -209,9 +208,6 @@ import 'dart:convert';
         u.startsWith('ss://') ||
         u.startsWith('socks://') ||
         u.startsWith('socks5://') ||
-        u.startsWith('hysteria2://') ||
-        u.startsWith('hy2://') ||
-        u.startsWith('tuic://') ||
         u.startsWith('wireguard://') ||
         u.startsWith('wg://');
   }
@@ -232,7 +228,6 @@ import 'dart:convert';
   List<String> parseSubscriptionBody(String body) {
     var text = body.trim();
     if (text.isEmpty) return const [];
-    if (looksLikeSingbox(text)) return parseSingboxJson(text);
     if (!text.contains('://')) {
       final d = tryB64Decode(text);
       if (d != null && d.contains('://')) text = d;
@@ -595,3 +590,9 @@ import 'dart:convert';
       );
     }
   }
+
+/// WireGuard نمی‌تواند سرور واسطه باشد
+bool canBeChain(String uri) {
+  final u = uri.trim().toLowerCase();
+  return !u.startsWith('wireguard://') && !u.startsWith('wg://');
+}

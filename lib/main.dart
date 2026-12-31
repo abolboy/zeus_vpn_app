@@ -34,8 +34,6 @@ Future<void> main() async {
   LicenseRegistry.addLicense(() async* {
     yield const LicenseEntryWithLineBreaks(
         ['Xray-core'], 'Mozilla Public License 2.0\nSource: https://github.com/XTLS/Xray-core');
-    yield const LicenseEntryWithLineBreaks(
-        ['sing-box'], 'GNU GPL v3.0 or later\nSource: https://github.com/SagerNet/sing-box');
   });
   await loadThemeIdx();
   await SmartGuard.I.load();

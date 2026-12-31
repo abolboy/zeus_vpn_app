@@ -192,7 +192,6 @@ class _HomePageState extends State<HomePage> {
                     setState(() => _updateHidden = true);
                     launchUrl(Uri.parse(u.url), mode: LaunchMode.externalApplication);
                   }),
-                if (c.engineNote != null && c.connected) _banner(Icons.info_outline, c.engineNote!, () {}),
                 const SizedBox(height: 8),
                 _power(up),
                 Center(

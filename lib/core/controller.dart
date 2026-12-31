@@ -20,9 +20,6 @@ import 'clash_import.dart';
 import 'free_servers.dart';
 import 'iran_apps.dart';
 import 'models.dart';
-import 'singbox_core.dart';
-import 'ping_engine.dart';
-import 'singbox_import.dart';
 import 'aether_bridge.dart';
 import 'updater.dart';
 
@@ -73,11 +70,7 @@ class ZeusController extends ChangeNotifier {
   ConnState conn = ConnState.disconnected;
   TunnelState tunnel = TunnelState.idle;
   VpnEngine engine = VpnEngine.xray;
-  bool singboxNative = false;
-  bool _nativeSboxActive = false;
   bool _aetherActive = false;
-  bool _sboxActive = false;
-  String? engineNote; // وقتی Sing-box نتوانست و Xray وصل کرد
   bool _forceWarpWg = false;
   bool _aetherFallbackTried = false;
   bool busy = false;
@@ -168,7 +161,7 @@ class ZeusController extends ChangeNotifier {
         patt: patt,
         warp: warp,
         // فقط Hybrid ترافیک سرور را از داخل WARP می‌فرستد.
-        // Xray/Sing-box خالص نباید با روشن بودن سوییچ WARP بشکند.
+        // Xray خالص نباید با روشن بودن سوییچ WARP بشکند.
         // WARP-only از buildWarpOnly() می‌آید و به این فلگ وابسته نیست.
         warpOn: engine == VpnEngine.hybrid,
         warpMtu: settings.warpMtu,
@@ -280,6 +273,7 @@ class ZeusController extends ChangeNotifier {
       if (nc != null) {
         nodes = (jsonDecode(nc) as List)
             .map((e) => ServerNode.fromJson(e as Map))
+            .where((n) => isSupportedLink(n.rawUri))
             .whereType<ServerNode>()
             .toList();
         // ✅ پینگ جلسهٔ قبل معتبر نیست؛ تا سنجش مجدد «تست‌نشده» نمایش داده شود
@@ -321,9 +315,8 @@ class ZeusController extends ChangeNotifier {
   }
   int _statTick = 0;
 
-  /// تأخیر تونل فعال؛ منفی = خراب. برای Sing-box بومی قابل سنجش نیست
+  /// تأخیر تونل فعال؛ منفی = خراب. یعنی پاسخی نیست
   Future<int> probeTunnel() async {
-    if (_nativeSboxActive) return 0;
     return _v2ray
         .getConnectedServerDelay(url: pingUrl)
         .timeout(const Duration(seconds: 8), onTimeout: () => -1);
@@ -427,9 +420,7 @@ class ZeusController extends ChangeNotifier {
       _resetTraffic();
       _clearStatsNotification();
       if (prev == ConnState.connected && !_stopping) {
-        unawaited(SingboxCore.stop());
         unawaited(AetherBridge.stop().catchError((_) {}));
-        _sboxActive = false;
         _aetherActive = false;
       }
       log(LogKind.connection, 'Disconnected');
@@ -644,7 +635,7 @@ class ZeusController extends ChangeNotifier {
     if (settings.autoBypassIranApps) set.addAll(kIranAppPackages);
     // Aether یک پردازهٔ فرزند با همان UID اپ است؛ اگر خود اپ از VPN مستثنی نشود،
     // ترافیک WARP دوباره وارد TUN می‌شود و حلقه می‌سازد.
-    if (_aetherActive || _sboxActive) set.add('ir.zeus.zeus_vpn');
+    if (_aetherActive) set.add('ir.zeus.zeus_vpn');
     if (set.isEmpty) return null;
     return set.toList();
   }
@@ -734,14 +725,8 @@ Future<String?> connect() async {
             await saveWarp();
           }
         } else {
-          // Xray / Sing-box: فقط سرور — بدون WARP-only و بدون dialerProxy=warp
+          // Xray: فقط سرور — بدون WARP-only و بدون dialerProxy=warp
           warpOnly = false;
-          if (engine == VpnEngine.singbox && selUri == null) {
-            busy = false;
-            conn = ConnState.disconnected;
-            notifyListeners();
-            return 'موتور Sing-box: یک سرور انتخاب کنید';
-          }
           if (engine == VpnEngine.xray && selUri == null) {
             busy = false;
             conn = ConnState.disconnected;
@@ -751,9 +736,6 @@ Future<String?> connect() async {
           // mode فقط برای Hybrid معنا دارد؛ برای Xray پاک نگه می‌داریم
           if (settings.warpMode == 'only') {
             settings.warpMode = 'chain';
-          }
-          if (engine == VpnEngine.singbox) {
-            log(LogKind.core, 'Sing-box profile: using embedded core for URI protocols');
           }
           log(LogKind.core, 'Engine ' + engine.short + ': pure server path (WARP dialer off)');
         }
@@ -831,27 +813,6 @@ Future<String?> connect() async {
         _aetherActive = false;
         return null;
       }
-      // Sing-box: پروسهٔ جدا روی SOCKS محلی؛ Xray فقط TUN و مسیریابی را انجام می‌دهد
-      _sboxActive = false;
-      engineNote = null;
-      if (!warpOnly && selUri != null && (engine == VpnEngine.singbox || isSingboxOnly(selUri!))) {
-        final sbox = buildSingboxConfig(selUri!);
-        if (sbox != null) {
-          final err = await SingboxCore.start(sbox);
-          if (mine != _attempt) {
-            await SingboxCore.stop();
-            return null;
-          }
-          if (err != null) throw Exception('Sing-box: $err');
-          _sboxActive = true;
-          log(LogKind.core, 'Sing-box core started');
-        } else if (isSingboxOnly(selUri!)) {
-          throw Exception('این لینک Hysteria2/TUIC کامل نیست');
-        } else {
-          engineNote = 'Sing-box این لینک (مثلاً XHTTP) را پشتیبانی نمی‌کند؛ با Xray وصل شد';
-          log(LogKind.core, 'Sing-box does not support this link — using Xray', LogLevel.warn);
-        }
-      }
       if (warpOnly && !_aetherActive && !warpReady) {
         throw Exception('Aether وصل نشد و کلید WARP هم ثبت نشده؛ لاگ‌ها را ببینید');
       }
@@ -859,10 +820,10 @@ Future<String?> connect() async {
           ? (_aetherActive
               ? _builder.buildAetherSocks(port: AetherBridge.socksPort)
               : _builder.buildWarpOnly())
-          : (_sboxActive ? _builder.buildLocalSocks(kSingboxPort) : _builder.build(selUri!));
+          : _builder.build(selUri!);
       final remark = warpOnly
           ? ('ZEUS · WARP · ' + engine.short)
-          : ('ZEUS · ' + (engineNote != null ? 'XRAY' : engine.short) + ' · ' + (selected?.displayName ?? 'Connected'));
+          : ('ZEUS · ' + engine.short + ' · ' + (selected?.displayName ?? 'Connected'));
       conn = ConnState.connecting;
       tunnel = TunnelState.idle;
       notifyListeners();
@@ -902,9 +863,7 @@ Future<String?> connect() async {
       return null;
     } catch (e) {
       if (mine != _attempt) return null;
-      await SingboxCore.stop();
       await AetherBridge.stop();
-      _sboxActive = false;
       _aetherActive = false;
       conn = ConnState.disconnected;
       log(LogKind.connection, 'Connect failed: $e', LogLevel.error);
@@ -930,11 +889,8 @@ Future<String?> connect() async {
     publicIp = '--';
     notifyListeners();
     try {
-      await SingboxCore.stop();
-      _sboxActive = false;
       try { await AetherBridge.stop(); } catch (_) {} // حتی وسط جستجوی gateway
       _aetherActive = false;
-      _nativeSboxActive = false;
       await _v2ray.stopV2Ray();
     } catch (e) {
       log(LogKind.core, 'Stop error: $e', LogLevel.warn);
@@ -999,11 +955,6 @@ Future<String?> connect() async {
     if (u.isEmpty) return 'متن خالی است';
 
     // کانفیگ کامل JSON سینگ‌باکس
-    if (looksLikeSingbox(u)) {
-      final links = parseSingboxJson(u);
-      if (links.isEmpty) return 'در این کانفیگ سرور قابل‌استفاده‌ای پیدا نشد';
-      return await importShareLinks(links);
-    }
 
     // فایل یا متن .conf وایرگارد
     if (looksLikeWireGuardConf(u)) {
@@ -1374,13 +1325,6 @@ Future<String?> connect() async {
 
   /// پینگ واقعی از طریق هستهٔ Xray. هستهٔ بومی درخواست‌ها را پشت‌سرهم اجرا می‌کند؛ اگر یک سرور
   /// گیر کند بقیه منتظر می‌مانند، پس برای هر سرور سقف زمانی می‌گذاریم تا لیست به‌خطا/قفل نیفتد.
-  /// فقط برای پینگ تکی؛ در «پینگ همه» قبلاً دسته‌ای انجام شده است
-  Future<int> _sboxOne(ServerNode n) async {
-    if (pinging) return -1;
-    final ms = (await singboxDelays([n.rawUri], pingUrl))[n.rawUri] ?? -1;
-    if (ms > 0) n.pingMs = ms;
-    return ms;
-  }
 
   Future<void> _realLock = Future<void>.value();
   final Map<String, int> _tcpSeen = {};
@@ -1490,15 +1434,9 @@ Future<String?> connect() async {
         n.pingMs = ms < 0 ? -1 : ms;
         n.jitterMs = 0;
         n.lossPct = 0;
-      } else if (isSingboxOnly(n.rawUri)) {
-        n.pingMs = -2; // روی UDP است و با تست TCP سنجیده نمی‌شود
       } else if (connected || connecting || settings.delayMode == 1) {
         await _tcpProbe(n);
         n.viaTcp = n.pingMs >= 0; // هنگام اتصال فقط TCP ممکن است
-      } else if ((await _sboxOne(n)) > 0) {
-        n.jitterMs = 0;
-        n.lossPct = 0;
-        n.viaTcp = false;
       } else {
         // سرور TCPای که پورتش بسته است سریع رد می‌شود (روی UDP و حالت ترکیبی نه)
         final low = n.rawUri.toLowerCase();
@@ -1559,38 +1497,6 @@ Future<String?> connect() async {
     notifyListeners();
     try {
       final queue = List<ServerNode>.of(targets);
-      if (!connected && !connecting) {
-        final got = await singboxDelays(
-          [for (final n in targets) n.rawUri],
-          pingUrl,
-          onError: (e) => log(LogKind.core, 'Sing-box ping: $e', LogLevel.warn),
-          onResult: (uri, ms) {
-            if (ms <= 0) return;
-            for (final n in targets.where((n) => n.rawUri == uri)) {
-              n.pingMs = ms;
-              n.viaTcp = false;
-              pingDone++;
-            }
-            notifyListeners();
-          },
-        );
-        final ok = got.values.where((v) => v > 0).length;
-        log(LogKind.core, 'Ping via sing-box: $ok/${got.length} ok');
-        // اگر حتی یکی جواب نداد، به نتیجه‌اش اعتماد نمی‌کنیم و روش قبلی امتحان می‌شود
-        if (ok > 0) {
-          queue.removeWhere((n) {
-            final ms = got[n.rawUri];
-            if (ms == null) return false;
-            n.pingMs = ms;
-            n.jitterMs = 0;
-            n.lossPct = ms > 0 ? 0 : 100;
-            n.viaTcp = false;
-            if (ms <= 0) pingDone++;
-            return true;
-          });
-          notifyListeners();
-        }
-      }
       // حالت «واقعی» سنگین‌تر است (هر سرور یک نمونهٔ Xray می‌سازد)؛ همزمانی کمتر
       final base = settings.pingConcurrency.clamp(2, 16).toInt();
       final workers = (!connected && !connecting && settings.delayMode == 0) ? min(base, 4) : base;

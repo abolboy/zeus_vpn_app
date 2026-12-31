@@ -5,7 +5,6 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../core/controller.dart';
 import '../core/models.dart';
-import '../core/singbox_core.dart';
 import '../ui/theme.dart';
 
 const _gold = Color(0xFFD6A344);

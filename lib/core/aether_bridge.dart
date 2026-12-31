@@ -10,12 +10,6 @@ class AetherBridge {
   static const MethodChannel _ch = MethodChannel('zeus.vpn/aether');
   static const int socksPort = 1819;
 
-  static const _assetNames = <String>[
-    'assets/aether/aether-arm64',
-    'assets/aether/aether-armv7',
-    'assets/aether/aether-x64',
-  ];
-
   static Future<bool> isAvailable() async {
     try {
       final r = await _ch.invokeMethod<dynamic>('available');
@@ -27,38 +21,9 @@ class AetherBridge {
 
   static Future<bool> ensureBinary() async {
     try {
-      final dir = await _ch.invokeMethod<String>('filesDir');
-      if (dir != null && dir.isNotEmpty) {
-        final destDir = Directory('$dir/aether');
-        if (!destDir.existsSync()) destDir.createSync(recursive: true);
-        final dest = File('$dir/aether/libaether.so');
-        if (dest.existsSync() && dest.lengthSync() > 1000) {
-          await _ch.invokeMethod('chmod755', {'path': dest.path});
-          final ok = await _ch.invokeMethod<dynamic>('ensure');
-          if (ok == true) return true;
-        }
-        for (final name in _assetNames) {
-          try {
-            final data = await rootBundle.load(name);
-            final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
-            if (bytes.length < 1000) continue;
-            await dest.writeAsBytes(bytes, flush: true);
-            await _ch.invokeMethod('chmod755', {'path': dest.path});
-            final ok = await _ch.invokeMethod<dynamic>('ensure');
-            if (ok == true) return true;
-            if (dest.existsSync() && dest.lengthSync() > 1000) return true;
-          } catch (_) {}
-        }
-      }
-      final r = await _ch.invokeMethod<dynamic>('ensure');
-      return r == true;
+      return await _ch.invokeMethod<dynamic>('ensure') == true;
     } catch (_) {
-      try {
-        final r = await _ch.invokeMethod<dynamic>('ensure');
-        return r == true;
-      } catch (_) {
-        return false;
-      }
+      return false;
     }
   }
 

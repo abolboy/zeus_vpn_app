@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import '../core/config_builder.dart';
 import '../core/controller.dart';
 import '../core/models.dart';
-import '../core/singbox_core.dart';
 import '../ui/theme.dart';
 
 class DiagnosePage extends StatefulWidget {
@@ -78,19 +77,13 @@ class _DiagnosePageState extends State<DiagnosePage> {
       _add(null, 'موتور انتخابی', c.engine.short);
 
       if (!c.connected) {
-        if (node != null && !isSingboxOnly(node.rawUri) && !node.rawUri.startsWith('wireguard://')) {
+        if (node != null && !node.rawUri.startsWith('wireguard://')) {
           final ok = await _port(node.host, node.port);
           _add(ok, 'دسترسی به سرور انتخابی', ok ? 'پورت سرور باز است' : 'سرور از این اینترنت در دسترس نیست');
         }
         _verdict = !dns ? 'مشکل از اینترنت گوشی است.' : 'برای بررسی تونل، اول وصل شوید و دوباره اجرا کنید.';
         return;
       }
-
-      // مدرک واقعی اجرای Sing-box: پورت محلی آن
-      final sbox = await _port('127.0.0.1', kSingboxPort);
-      _add(null, 'هستهٔ در حال اجرا', sbox ? 'Sing-box (پشت Xray TUN)' : 'Xray');
-
-      if (c.engineNote != null) _add(null, 'توجه', c.engineNote!);
 
       final ms = await c.probeTunnel();
       _add(ms >= 0, 'تأخیر تونل', ms >= 0 ? '$ms ms' : 'بدون پاسخ');
