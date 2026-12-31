@@ -20,9 +20,9 @@ import 'ui/transitions.dart';
 void _applyChrome() {
   SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.dark,
+    statusBarIconBrightness: zeusDark ? Brightness.light : Brightness.dark,
     systemNavigationBarColor: kSurface,
-    systemNavigationBarIconBrightness: Brightness.dark,
+    systemNavigationBarIconBrightness: zeusDark ? Brightness.light : Brightness.dark,
     systemNavigationBarContrastEnforced: false,
   ));
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
@@ -84,7 +84,7 @@ class ZeusApp extends StatelessWidget {
 
   ThemeData _buildTheme() {
     // Soft cream UI = light brightness (dark scheme + light surfaces crashes tests)
-    final base = ThemeData.light(useMaterial3: true);
+    final base = zeusDark ? ThemeData.dark(useMaterial3: true) : ThemeData.light(useMaterial3: true);
     final scheme = ColorScheme.light(
       primary: kGreen,
       onPrimary: Colors.white,
@@ -92,7 +92,7 @@ class ZeusApp extends StatelessWidget {
       surface: kSurface,
       onSurface: kText,
       error: kRed,
-    );
+    ).copyWith(brightness: zeusDark ? Brightness.dark : Brightness.light);
     return base.copyWith(
       colorScheme: scheme,
       // ✅ شفاف تا پس‌زمینهٔ ریشه در همهٔ صفحات دیده شود
@@ -396,9 +396,9 @@ class _ZeusShellState extends State<ZeusShell> with WidgetsBindingObserver {
                       ),
                       child: Text(
                         badge,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 9,
-                          color: Color(0xFF2A1F16),
+                          color: zc(0xFF2A1F16),
                           fontWeight: FontWeight.w800,
                         ),
                       ),

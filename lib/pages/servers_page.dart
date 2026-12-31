@@ -179,9 +179,9 @@ class _ServersPageState extends State<ServersPage> {
       margin: const EdgeInsets.only(bottom: 8),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: sel ? const Color(0xFFFFF0D2) : const Color(0xFFFBF0E3),
+        color: sel ? zc(0xFFFFF0D2) : zc(0xFFFBF0E3),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: sel ? _gold : Colors.white, width: sel ? 2 : 1),
+        border: Border.all(color: sel ? _gold : zc(0xFFFFFFFF), width: sel ? 2 : 1),
       ),
       child: Material(
         color: Colors.transparent,

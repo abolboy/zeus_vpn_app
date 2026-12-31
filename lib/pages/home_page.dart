@@ -9,7 +9,7 @@ import '../core/version.dart';
 import '../core/vpn_engine.dart';
 import '../ui/theme.dart';
 
-const _ink = Color(0xFF30251D);
+Color get _ink => zc(0xFF30251D);
 const _gold = Color(0xFFD6A344);
 const _ok = Color(0xFF19B96B);
 
@@ -57,18 +57,18 @@ class _HomePageState extends State<HomePage> {
   }
 
   BoxDecoration _card([double r = 20]) => BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFFFF4E8), Color(0xFFEFD9C3)],
+          colors: [zc(0xFFFFF4E8), zc(0xFFEFD9C3)],
         ),
         borderRadius: BorderRadius.circular(r),
         border: Border.all(color: Colors.white70),
         boxShadow: softInflated(elev: 9),
       );
 
-  Widget _txt(String s, double z, [Color col = _ink, FontWeight w = FontWeight.w700]) => Text(s,
-      maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: z, color: col, fontWeight: w));
+  Widget _txt(String s, double z, [Color? col, FontWeight w = FontWeight.w700]) => Text(s,
+      maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: z, color: col ?? _ink, fontWeight: w));
 
   Widget _square(IconData i, VoidCallback onTap, {bool badge = false}) => GestureDetector(
         onTap: onTap,
@@ -122,7 +122,7 @@ class _HomePageState extends State<HomePage> {
           margin: const EdgeInsets.symmetric(horizontal: 4),
           decoration: _card(18),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(i, color: col, size: 26),
+            Icon(i, color: col ?? _ink, size: 26),
             FittedBox(child: _txt(value, 18, _ink, FontWeight.w900)),
             _txt(unit, 11, kMuted),
           ]),
@@ -148,7 +148,7 @@ class _HomePageState extends State<HomePage> {
             child: Row(children: [
               Icon(i, color: _gold),
               const SizedBox(width: 10),
-              Expanded(child: Text(text, style: const TextStyle(fontSize: 12.5, color: _ink))),
+              Expanded(child: Text(text, style: TextStyle(fontSize: 12.5, color: _ink))),
             ]),
           ),
         ),
@@ -230,7 +230,7 @@ class _HomePageState extends State<HomePage> {
                           _txt(warp ? 'MASQUE' : c.engine.short, 12, kMuted),
                         ]),
                       ),
-                      const Icon(Icons.chevron_right, color: _ink, size: 30),
+                      Icon(Icons.chevron_right, color: _ink, size: 30),
                     ]),
                   ),
                 ),

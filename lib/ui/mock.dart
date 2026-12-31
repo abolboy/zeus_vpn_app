@@ -64,7 +64,7 @@ class MockSegment extends StatelessWidget {
                   margin: const EdgeInsets.symmetric(horizontal: 4),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: value == e.$1 ? const Color(0xFF6B4A22) : const Color(0xFFF8EBDD),
+                    color: value == e.$1 ? const Color(0xFF6B4A22) : zc(0xFFF8EBDD),
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: softInflated(elev: 6),
                   ),

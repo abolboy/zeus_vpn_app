@@ -200,6 +200,15 @@ class _SettingsPageState extends State<SettingsPage> {
               children: [
                 if (_dirty && c.connected) _reconnectBanner(),
 
+                GlassCard(
+                  child: SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('تم مشکی'),
+                    value: zeusDark,
+                    onChanged: (v) => setThemeIdx(v ? kDarkThemeIdx : 0),
+                  ),
+                ),
+                const SizedBox(height: 10),
                 // هدر کاربر — مثل موکاپ
                 GlassCard(
                   onTap: () => Navigator.of(context)

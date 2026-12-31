@@ -68,6 +68,8 @@ const List<ZeusPalette> kPalettes = [
     Color(0xFFF2DDC7),
     Color(0xFFF5E6D5),
   ),
+  ZeusPalette('مشکی طلایی', Color(0xFFD6A344), Color(0xFF19B96B), Color(0xFFB98532),
+      Color(0xFFF3E9DC), Color(0xFFA89A88), Color(0xFF121214), Color(0xFF1C1C1F)),
 ];
 
 const List<Color> kThemeSwatches = [
@@ -124,13 +126,13 @@ LinearGradient get kNeonGradient => LinearGradient(
 List<BoxShadow> neonGlow(Color c, {double blur = 12, double alpha = .22}) => [
       // Soft inflated: warm ambient + light highlight (no neon)
       BoxShadow(color: const Color(0xFF30251D).withValues(alpha: .10), blurRadius: blur, offset: const Offset(4, 6)),
-      BoxShadow(color: const Color(0xFFFFFFFF).withValues(alpha: .55), blurRadius: blur * .6, offset: const Offset(-3, -3)),
+      BoxShadow(color: zc(0xFFFFFFFF).withValues(alpha: .55), blurRadius: blur * .6, offset: const Offset(-3, -3)),
       BoxShadow(color: c.withValues(alpha: alpha * .35), blurRadius: blur * .8, spreadRadius: 0),
     ];
 
 List<BoxShadow> softInflated({double elev = 8}) => [
       BoxShadow(color: const Color(0xFF30251D).withValues(alpha: .12), blurRadius: elev, offset: Offset(elev * .4, elev * .55)),
-      BoxShadow(color: const Color(0xFFFFFFFF).withValues(alpha: .70), blurRadius: elev * .85, offset: Offset(-elev * .35, -elev * .4)),
+      BoxShadow(color: zc(0xFFFFFFFF).withValues(alpha: .70), blurRadius: elev * .85, offset: Offset(-elev * .35, -elev * .4)),
     ];
 
 /// رنگ پینگ: -2 تست‌نشده، -1 timeout
@@ -493,10 +495,10 @@ class GlassCard extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         borderRadius: shape,
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFFFF7ED), Color(0xFFF1DDC8)],
+          colors: [zc(0xFFFFF7ED), zc(0xFFF1DDC8)],
         ),
         border: Border.all(
           color: (borderColor ?? const Color(0xFFD6A344)).withValues(alpha: .22),
@@ -661,7 +663,7 @@ class NeonButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onTap != null;
-    final fill = outlined ? const Color(0xFFF8EBDD) : const Color(0xFFD6A344);
+    final fill = outlined ? zc(0xFFF8EBDD) : const Color(0xFFD6A344);
     final foreground = outlined ? color : const Color(0xFF30251D);
     return AnimatedOpacity(
       duration: const Duration(milliseconds: 180),
@@ -790,7 +792,7 @@ class PillTabs extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
                     decoration: BoxDecoration(
-                      color: selected ? const Color(0xFFD6A344) : const Color(0xFFF8EBDD),
+                      color: selected ? const Color(0xFFD6A344) : zc(0xFFF8EBDD),
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(color: const Color(0xFFD6A344).withValues(alpha: selected ? .65 : .20)),
                       boxShadow: softInflated(elev: selected ? 7 : 5),
@@ -826,10 +828,10 @@ class NeonIconBox extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xFFFFF8EF), Color(0xFFEED8C0)],
+              colors: [zc(0xFFFFF8EF), zc(0xFFEED8C0)],
             ),
             border: Border.all(color: color.withValues(alpha: .24)),
             boxShadow: softInflated(elev: 7),
@@ -910,3 +912,17 @@ String fmtSize(int bytes) {
 
 String fmtRate(int bps) => '${fmtSize(bps)}/s';
 String fmtMbps(int bps) => '${(bps * 8 / 1e6).toStringAsFixed(2)} Mbps';
+
+const int kDarkThemeIdx = 4;
+bool get zeusDark => zeusThemeIdx.value == kDarkThemeIdx;
+
+const Map<int, int> _darkMap = {
+  0xFFF8EBDD: 0xFF1C1C1F, 0xFFFBF0E3: 0xFF18181B, 0xFFF5E6D5: 0xFF121214,
+  0xFFEFD9C3: 0xFF09090A, 0xFFFFF4E8: 0xFF151518, 0xFFFFF7ED: 0xFF222226,
+  0xFFF1DDC8: 0xFF17171A, 0xFFFFF8EF: 0xFF222226, 0xFFEED8C0: 0xFF17171A,
+  0xFFFFF0D2: 0xFF2A2415, 0xFFEED9C2: 0xFF141416, 0xFF2A1F16: 0xFFF3E9DC,
+  0xFF30251D: 0xFFF3E9DC, 0xFFFFFFFF: 0xFF2A2A2E,
+};
+
+/// رنگ تم روشن؛ در تم مشکی معادل تیرهٔ آن
+Color zc(int light) => Color(zeusDark ? (_darkMap[light] ?? light) : light);
