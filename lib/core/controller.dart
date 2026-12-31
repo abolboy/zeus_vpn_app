@@ -693,7 +693,7 @@ Future<String?> connect() async {
           if (!warpReady && !await AetherBridge.ensureBinary()) {
             log(LogKind.system, 'WARP not registered — auto register…');
             final regErr = await warpRegister(duringConnect: true);
-            busy = true;
+            if (mine == _attempt) busy = true;
             if (mine != _attempt) return null;
             if (regErr != null || !warpReady) {
               busy = false;
@@ -796,6 +796,7 @@ Future<String?> connect() async {
                   break;
                 }
               }
+              if (mine != _attempt) return null;
               log(LogKind.core,
                   'Aether attempt ${attempt + 1} failed: ${await AetherBridge.lastError()}',
                   LogLevel.warn);
@@ -808,11 +809,7 @@ Future<String?> connect() async {
         }
       }
 
-      if (mine != _attempt) {
-        if (_aetherActive) await AetherBridge.stop();
-        _aetherActive = false;
-        return null;
-      }
+      if (mine != _attempt) return null;
       if (warpOnly && !_aetherActive && !warpReady) {
         throw Exception('Aether وصل نشد و کلید WARP هم ثبت نشده؛ لاگ‌ها را ببینید');
       }
@@ -869,7 +866,7 @@ Future<String?> connect() async {
       log(LogKind.connection, 'Connect failed: $e', LogLevel.error);
       return 'اتصال ناموفق: $e';
     } finally {
-      busy = false;
+      if (mine == _attempt) busy = false;
       notifyListeners();
     }
   }
