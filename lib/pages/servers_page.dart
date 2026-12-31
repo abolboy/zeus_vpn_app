@@ -1,14 +1,15 @@
-// lib/pages/servers_page.dart — لیست سرورها با جستجو، فیلتر، آمار و انتخاب صریح
-import 'dart:convert';
-
+// lib/pages/servers_page.dart — سرورها به سبک v2rayNG + ابزار هوشمند
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../core/controller.dart';
-import '../core/singbox_core.dart';
 import '../core/models.dart';
+import '../core/singbox_core.dart';
 import '../ui/theme.dart';
+
+const _gold = Color(0xFFD6A344);
+const _ok = Color(0xFF159A5B);
 
 class ServersPage extends StatefulWidget {
   final VoidCallback onBack;
@@ -22,14 +23,8 @@ class ServersPage extends StatefulWidget {
 class _ServersPageState extends State<ServersPage> {
   final c = ZeusController.I;
   final _search = TextEditingController();
-  final int _tab = 0; // 0 همه | 2 سریع‌ترین | 3 علاقه‌مندی
-  String _proto = 'همه';
-  String _group = ''; // برچسب اشتراک (S1، S2… یا *other)؛ خالی = همه (وقتی اشتراکی نیست)
-  bool _searchOpen = false;
-
-  /// سروری که کاربر در این صفحه لمس کرده. تا دکمهٔ «اتصال» زده نشود،
-  /// در حالت متصل هیچ تغییری در c.selUri داده نمی‌شود (اتصال فعلی دست‌نخورده می‌ماند).
-  String? _pendingUri;
+  String _group = '';
+  bool _healthyOnly = false;
   bool _acting = false;
 
   @override
@@ -38,929 +33,301 @@ class _ServersPageState extends State<ServersPage> {
     super.dispose();
   }
 
-
-  void _snack(String m, {bool err = false}) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(m),
-      backgroundColor: err ? kRed.withValues(alpha: 0.9) : kSurface2,
-    ));
+  void _snack(String? m) {
+    if (!mounted || m == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
   }
 
-  ServerNode? get _pending => _pendingUri == null
-      ? null
-      : c.nodes.cast<ServerNode?>().firstWhere((n) => n!.rawUri == _pendingUri, orElse: () => null);
+  /// کلید تب → نام؛ S1… اشتراک‌ها و M دستی
+  Map<String, String> get _groups => {
+        for (var i = 0; i < c.subs.length; i++)
+          'S${i + 1}': c.subs[i].name.isNotEmpty ? c.subs[i].name : (Uri.tryParse(c.subs[i].url)?.host ?? 'اشتراک'),
+        if (c.nodes.any((n) => n.subTag == 'M')) 'M': 'دستی',
+      };
 
-  ServerNode? get _best => c.bestNode();
+  List<ServerNode> get _inGroup => c.nodes.where((n) => _group.isEmpty || n.subTag == _group).toList();
 
-  /// نام قابل‌نمایش یک اشتراک بر اساس برچسبش (S1 ← اولین اشتراک)
-  String _subName(String tag) {
-    final m = RegExp(r'^S(\d+)$').firstMatch(tag);
-    if (m != null) {
-      final i = (int.tryParse(m.group(1)!) ?? 0) - 1;
-      if (i >= 0 && i < c.subs.length) {
-        final s = c.subs[i];
-        if (s.name.isNotEmpty) return s.name;
-        final host = Uri.tryParse(s.url)?.host ?? '';
-        return host.isNotEmpty ? host : 'پروفایل ${i + 1}';
-      }
-    }
-    return tag;
-  }
-
-  bool _isSubTag(String tag) {
-    final m = RegExp(r'^S(\d+)$').firstMatch(tag);
-    final i = m == null ? -1 : (int.tryParse(m.group(1)!) ?? 0) - 1;
-    return i >= 0 && i < c.subs.length;
-  }
-
-  bool _inGroup(ServerNode n, String g) => g == '*other' ? !_isSubTag(n.subTag) : n.subTag == g;
-
-  /// تب‌های اشتراک: هر اشتراک + («سایر» برای لینک‌های دستی)
-  List<_TabItem> get _subTabs {
-    if (c.subs.isEmpty) return const [];
-    final out = <_TabItem>[];
-    for (var i = 0; i < c.subs.length; i++) {
-      final tag = 'S${i + 1}';
-      out.add(_TabItem(tag, _subName(tag), c.nodes.where((e) => e.subTag == tag).length));
-    }
-    final other = c.nodes.where((e) => !_isSubTag(e.subTag)).length;
-    if (other > 0) out.add(_TabItem('*other', 'سایر', other));
-    return out;
-  }
-
-  Future<void> _updateGroup() async {
-    if (!_isSubTag(_group)) return;
-    final i = int.parse(_group.substring(1)) - 1;
-    final err = await c.syncAll(only: c.subs[i]);
-    _snack(err ?? 'اشتراک به‌روز شد');
-  }
-
-  void _pingGroup() {
-    if (c.pinging || c.nodes.isEmpty) return;
-    if (c.connected) _snack('برای پینگ واقعی اول قطع کنید؛ الان فقط TCP سنجیده می‌شود');
-    c.pingAll(only: _group.isEmpty ? null : c.nodes.where((n) => _inGroup(n, _group)).toList());
-  }
-
-  void _onMenu(String v) {
-    switch (v) {
-      case 'refresh':
-        if (!c.loadingSubs) _refresh();
-      case 'subone':
-        _updateGroup();
-        break;
-      case 'ping':
-        _pingGroup();
-      case 'view':
-        c.settings.gridView = !c.settings.gridView;
-        c.saveSettings();
-        c.refresh();
-    }
-  }
-
-
-  List<String> get _protocols {
-    final set = <String>{'همه'};
-    for (final n in c.nodes) {
-      set.add(n.protocol);
-    }
-    return set.toList();
-  }
-
-  List<ServerNode> get _filtered {
+  List<ServerNode> get _visible {
     final q = _search.text.trim().toLowerCase();
-    var list = c.nodes.where((n) {
-      if (_proto != 'همه' && n.protocol != _proto) return false;
-      // وقتی جستجو می‌کنی، نتیجه از همهٔ اشتراک‌هاست؛ وگرنه فقط تبِ انتخاب‌شده
-      if (_group.isNotEmpty && q.isEmpty && !_inGroup(n, _group)) return false;
-      if (q.isNotEmpty && !n.displayName.toLowerCase().contains(q) && !n.host.toLowerCase().contains(q)) {
-        return false;
-      }
-      return true;
-    }).toList();
-
-    switch (_tab) {
-      case 1: // پیشنهادی: REALITY/TLS با پینگ خوب یا تست‌نشده
-        list = list
-            .where((n) => n.security != 'NONE' && (n.pingMs == -2 || (n.pingMs >= 0 && n.pingMs < 400)))
-            .toList();
-        list.sort(_byPing);
-        break;
-      case 2:
-        list = list.where((n) => n.pingMs >= 0).toList()..sort(_byPing);
-        break;
-      case 3:
-        list = list.where((n) => n.favorite).toList();
-        break;
-    }
-    return list;
+    return _inGroup
+        .where((n) => !_healthyOnly || n.pingMs >= 0)
+        .where((n) => q.isEmpty || n.displayName.toLowerCase().contains(q) || n.host.toLowerCase().contains(q))
+        .toList();
   }
 
-  int _byPing(ServerNode a, ServerNode b) {
-    int k(ServerNode n) => n.pingMs < 0 ? 999999 : n.pingMs;
-    return k(a).compareTo(k(b));
+  String _address(ServerNode n) {
+    final p = n.host.split('.');
+    final ip = p.length == 4 && int.tryParse(p.last) != null;
+    return '${ip ? '${p[0]}.${p[1]}.${p[2]}.***' : n.host}:${n.port}';
   }
 
-  // ───────── actions ─────────
+  String _kind(ServerNode n) {
+    final net = Uri.tryParse(n.rawUri)?.queryParameters['type'];
+    return [n.subtitle, if (net != null && net != 'tcp') net].join(' • ');
+  }
 
-  /// لمس کارت = فقط انتخاب. در حالت قطع، انتخاب ذخیره می‌شود؛
-  /// در حالت متصل، فقط به‌صورت «در انتظار» نگه داشته می‌شود تا اتصال فعلی نشکند.
   Future<void> _select(ServerNode n) async {
-    if (!c.connected && !c.connecting) {
-      await c.selectNode(n, reconnect: false);
-    }
-    if (!mounted) return;
-    setState(() => _pendingUri = n.rawUri);
+    HapticFeedback.selectionClick();
+    _snack(await c.selectNode(n));
   }
 
-  /// اتصال/اتصال مجدد صریح؛ فقط بعد از موفقیت به خانه برمی‌گردد.
-  Future<void> _connectSelected() async {
-    final n = _pending;
-    if (n == null || _acting || c.busy) return;
+  /// فقط با لمس کاربر: سریع‌ترین سرور همین تب
+  Future<void> _connectBest() async {
+    if (_acting || c.busy) return;
+    final good = _inGroup.where((n) => n.pingMs >= 0).toList()..sort((a, b) => a.pingMs.compareTo(b.pingMs));
+    if (good.isEmpty) {
+      _snack('اول پینگ این تب را بزنید');
+      return;
+    }
     setState(() => _acting = true);
     try {
       if (c.connected || c.connecting) await c.disconnect();
-      await c.selectNode(n, reconnect: false); // حالا که قطع شدیم، انتخاب واقعی
-      final err = await c.connect();
-      if (!mounted) return;
-      if (err != null) {
-        _snack(err, err: true);
-      } else {
-        _pendingUri = null; // نوار اتصال در بازدید بعدی تکرار نشود
-        widget.onBack();
-      }
+      await c.selectNode(good.first, reconnect: false);
+      _snack(await c.connect() ?? 'اتصال به ${good.first.displayName}');
     } finally {
       if (mounted) setState(() => _acting = false);
     }
   }
 
-  Future<void> _refresh() async {
-    final msg = await c.syncAll();
-    if (msg != null) _snack(msg, err: true);
+  Future<void> _menu(String v) async {
+    switch (v) {
+      case 'update':
+        if (_group.startsWith('S')) {
+          _snack(await c.syncAll(only: c.subs[int.parse(_group.substring(1)) - 1]) ?? 'به‌روز شد');
+        }
+      case 'updateAll':
+        _snack(await c.syncAll() ?? 'به‌روز شد');
+      case 'best':
+        await _connectBest();
+      case 'healthy':
+        setState(() => _healthyOnly = !_healthyOnly);
+      case 'dedupe':
+        _snack('${await c.removeDuplicates()} سرور تکراری حذف شد');
+      case 'export':
+        await Clipboard.setData(ClipboardData(text: _visible.map((n) => n.rawUri).join('\n')));
+        _snack('لینک‌ها کپی شد (شامل کلیدها)');
+    }
   }
 
-  // ───────── build ─────────
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: c,
-      builder: (_, __) {
-        // اگر بعد از به‌روزرسانی اشتراک، پروتکل یا اشتراکِ فیلترشده دیگر وجود نداشته باشد،
-        // فیلتر به «همه» برمی‌گردد (قبلاً تبِ «همه» به‌صورت بصری انتخاب می‌شد ولی فیلتر
-        // قدیمی باقی می‌ماند و لیست همیشه خالی با پیام «نتیجه‌ای یافت نشد» نمایش داده می‌شد)
-        if (_proto != 'همه' && !_protocols.contains(_proto)) _proto = 'همه';
-        // تب اشتراک: همیشه یکی انتخاب است (پیش‌فرض اولین اشتراک)؛ اگر دیگر وجود نداشت به اولی برمی‌گردد
-        final tabs = _subTabs;
-        if (tabs.isEmpty) {
-          _group = '';
-        } else if (!tabs.any((t) => t.key == _group)) {
-          _group = tabs.first.key;
+  void _qr(ServerNode n) => showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: kSurface2,
+        isScrollControlled: true,
+        builder: (ctx) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(n.displayName, maxLines: 2, textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              ColoredBox(color: Colors.white, child: QrImageView(data: n.rawUri, size: 220)),
+              TextButton.icon(
+                onPressed: () {
+                  Clipboard.setData(ClipboardData(text: n.rawUri));
+                  Navigator.pop(ctx);
+                },
+                icon: const Icon(Icons.copy),
+                label: const Text('کپی لینک'),
+              ),
+            ]),
+          ),
+        ),
+      );
+
+  Future<void> _rowMenu(String v, ServerNode n) async {
+    switch (v) {
+      case 'ping':
+        await c.pingOne(n);
+      case 'share':
+        _qr(n);
+      case 'fav':
+        await c.toggleFavorite(n);
+      case 'chain':
+        if (canBeChain(n.rawUri)) {
+          await c.setChain(n.rawUri);
+          _snack('سرور واسطه تنظیم شد');
+        } else {
+          _snack('این پروتکل نمی‌تواند واسطه باشد');
         }
-        final list = _filtered;
-        final avg = c.avgPing;
-        final pending = _pending;
-        return ZeusBackground(
-          child: Scaffold(
+      case 'delete':
+        final yes = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('حذف سرور'),
+            content: Text(n.displayName),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('انصراف')),
+              TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حذف')),
+            ],
+          ),
+        );
+        if (yes == true) await c.removeNode(n);
+    }
+  }
+
+  PopupMenuItem<String> _item(String v, String t) => PopupMenuItem(value: v, child: Text(t));
+
+  Widget _row(ServerNode n) {
+    final sel = n.rawUri == c.selUri;
+    final probing = c.pingingUris.contains(n.rawUri);
+    final ms = n.pingMs;
+    final delay = probing
+        ? '…'
+        : ms >= 0
+            ? '$ms ms${n.viaTcp ? ' tcp' : ''}'
+            : (ms == -1 ? 'بی‌پاسخ' : '');
+    final color = ms < 0 ? Colors.red : (ms < 600 ? _ok : (ms < 1500 ? kAmber : Colors.deepOrange));
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: sel ? const Color(0xFFFFF0D2) : const Color(0xFFFBF0E3),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: sel ? _gold : Colors.white, width: sel ? 2 : 1),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => _select(n),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 12, 8),
+            child: Row(textDirection: TextDirection.ltr, children: [
+              PopupMenuButton<String>(
+                icon: Icon(Icons.more_vert, color: kMuted),
+                onSelected: (v) => _rowMenu(v, n),
+                itemBuilder: (_) => [
+                  _item('ping', 'تست این سرور'),
+                  _item('share', 'اشتراک‌گذاری / QR'),
+                  _item('fav', n.favorite ? 'حذف از علاقه‌مندی' : 'علاقه‌مندی'),
+                  _item('chain', 'سرور واسطه'),
+                  _item('delete', 'حذف'),
+                ],
+              ),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, textDirection: TextDirection.ltr, children: [
+                  Text('${n.favorite ? '★ ' : ''}${n.displayName}',
+                      textDirection: TextDirection.ltr,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: kText, fontSize: 14, fontWeight: FontWeight.w800)),
+                  Text(_address(n), textDirection: TextDirection.ltr, style: TextStyle(color: kMuted, fontSize: 12)),
+                  Row(textDirection: TextDirection.ltr, children: [
+                    Expanded(
+                      child: Text(_kind(n),
+                          textDirection: TextDirection.ltr,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Color(0xFFA9761F), fontSize: 12)),
+                    ),
+                    Text(delay, style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w900)),
+                  ]),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: c,
+        builder: (context, _) {
+          final groups = _groups;
+          if (!groups.containsKey(_group)) _group = groups.isEmpty ? '' : groups.keys.first;
+          final list = _visible;
+          final good = _inGroup.where((n) => n.pingMs >= 0).map((n) => n.pingMs).toList()..sort();
+          final on = c.connected || c.connecting;
+          return Scaffold(
             backgroundColor: Colors.transparent,
             appBar: AppBar(
               backgroundColor: Colors.transparent,
-              surfaceTintColor: Colors.transparent,
-              elevation: 0,
-              centerTitle: true,
-              automaticallyImplyLeading: false,
               leading: IconButton(icon: const Icon(Icons.arrow_back_ios_new_rounded), onPressed: widget.onBack),
-              title: Column(
-                children: [
-                  Text('سرورها', style: TextStyle(color: kText, fontSize: 19, fontWeight: FontWeight.w900)),
-                  Text('انتخاب سرور مناسب', style: TextStyle(color: kMuted, fontSize: 12)),
-                ],
-              ),
+              title: const Text('سرورها'),
               actions: [
                 IconButton(
-                  tooltip: 'پینگ این تب',
-                  icon: const Icon(Icons.speed_rounded),
-                  onPressed: _pingGroup,
-                ),
-                IconButton(
-                  tooltip: 'افزودن پروفایل',
-                  icon: const Icon(Icons.add),
-                  onPressed: widget.onGoSubs,
-                ),
+                    tooltip: 'تست تأخیر واقعی این تب',
+                    icon: const Icon(Icons.speed_rounded),
+                    onPressed: c.pinging ? null : () => c.pingAll(only: _inGroup)),
+                IconButton(tooltip: 'افزودن', icon: const Icon(Icons.add_rounded), onPressed: widget.onGoSubs),
                 PopupMenuButton<String>(
-                  tooltip: 'بیشتر',
-                  color: kSurface2,
-                  icon: const Icon(Icons.more_vert),
-                  onSelected: _onMenu,
+                  onSelected: _menu,
                   itemBuilder: (_) => [
-                    if (_isSubTag(_group))
-                      const PopupMenuItem(value: 'subone', child: Text('به‌روزرسانی این اشتراک')),
-                    const PopupMenuItem(value: 'refresh', child: Text('به‌روزرسانی همهٔ اشتراک‌ها')),
-                    const PopupMenuItem(value: 'ping', child: Text('پینگ این تب')),
-                    PopupMenuItem(value: 'view', child: Text(c.settings.gridView ? 'نمایش لیستی' : 'نمایش شبکه‌ای (دو ستونه)')),
+                    _item('best', 'اتصال به سریع‌ترین'),
+                    if (_group.startsWith('S')) _item('update', 'به‌روزرسانی این اشتراک'),
+                    _item('updateAll', 'به‌روزرسانی همه'),
+                    _item('healthy', _healthyOnly ? 'نمایش همهٔ سرورها' : 'فقط سرورهای سالم'),
+                    _item('dedupe', 'حذف تکراری‌ها'),
+                    _item('export', 'کپی لینک‌های این تب'),
                   ],
                 ),
               ],
             ),
-            body: Column(
-              children: [
-                if (c.loadingSubs) LinearProgressIndicator(minHeight: 2, color: kGreen, backgroundColor: kBorder),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(18),
-                      boxShadow: softInflated(),
-                    ),
-                    child: TextField(
-                      controller: _search,
-                      onChanged: (_) => setState(() {}),
-                      decoration: InputDecoration(
-                        hintText: 'جستجو در سرورها...',
-                        prefixIcon: Icon(Icons.search_rounded, color: kText, size: 24),
-                        suffixIcon: _search.text.isEmpty
-                            ? null
-                            : IconButton(
-                                icon: Icon(Icons.close, color: kMuted, size: 18),
-                                onPressed: () => setState(() {
-                                  _search.clear();
-                                  _searchOpen = false;
-                                }),
-                              ),
+            body: Column(children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: TextField(
+                  controller: _search,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(hintText: 'جستجو…', prefixIcon: Icon(Icons.search), isDense: true),
+                ),
+              ),
+              if (groups.length > 1)
+                SizedBox(
+                  height: 48,
+                  child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.all(6), children: [
+                    for (final g in groups.entries)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: ChoiceChip(
+                          selected: g.key == _group,
+                          selectedColor: _gold,
+                          label: Text('${g.value} (${c.nodes.where((n) => n.subTag == g.key).length})'),
+                          onSelected: (_) => setState(() => _group = g.key),
+                        ),
                       ),
-                    ),
-                  ),
+                  ]),
                 ),
-                // تب‌های اشتراک (مثل ZEUS): هر اشتراک یک تب با تعداد سرورهایش
-                if (_subTabs.isNotEmpty)
-                  _SubTabBar(
-                    items: _subTabs,
-                    selected: _group,
-                    onSelect: (k) => setState(() => _group = k),
-                  ),
-                // نوار پیشرفت «پینگ همه» + شمارنده
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
-                  child: c.pinging
-                      ? Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(3),
-                                child: LinearProgressIndicator(
-                                  value: c.pingTotal > 0 ? c.pingDone / c.pingTotal : null,
-                                  minHeight: 4,
-                                  backgroundColor: kBorder,
-                                  color: kGreen,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'در حال سنجش ${c.pingDone}/${c.pingTotal}…',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(color: kMuted, fontFamily: kMono, fontSize: 10),
-                              ),
-                            ],
-                          ),
-                        )
-                      : const SizedBox(width: double.infinity),
+              if (c.pinging || c.loadingSubs)
+                LinearProgressIndicator(value: c.pinging && c.pingTotal > 0 ? c.pingDone / c.pingTotal : null),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Text(
+                  c.pinging
+                      ? 'در حال سنجش ${c.pingDone} از ${c.pingTotal}'
+                      : c.pingHint ??
+                          '${_inGroup.length} سرور${good.isEmpty ? '' : ' • ${good.length} سالم • بهترین ${good.first} ms'}',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: kMuted, fontSize: 12),
                 ),
-                if (c.pingHint != null && !c.pinging)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: GlassCard(
-                      borderColor: kAmber.withValues(alpha: .6),
-                      padding: const EdgeInsets.all(10),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.warning_amber_rounded, color: kAmber, size: 22),
-                          const SizedBox(width: 10),
-                          Expanded(child: Text(c.pingHint!, style: const TextStyle(fontSize: 12, height: 1.5))),
-                        ],
-                      ),
-                    ),
-                  ),
-                Expanded(child: _list(list)),
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 260),
-                  curve: Curves.easeOutCubic,
-                  child: pending == null ? const SizedBox(width: double.infinity) : _connectBar(pending),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _connectBar(ServerNode n) {
-    final reconnect = c.connected || c.connecting;
-    final isCurrent = reconnect && n.rawUri == c.selUri;
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-        child: GlassCard(
-          margin: EdgeInsets.zero,
-          glow: true,
-          borderColor: (reconnect ? kAmber : kGreen).withValues(alpha: .6),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
-            children: [
-              _flag(n, size: 32),
-              const SizedBox(width: 10),
+              ),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(n.displayName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                    Text(
-                      isCurrent
-                          ? 'همین سرور متصل است؛ می‌توانید دوباره وصل شوید'
-                          : (reconnect ? 'اتصال فعلی قطع و با این سرور برقرار می‌شود' : 'آمادهٔ اتصال'),
-                      style: TextStyle(color: kMuted, fontSize: 10.5),
+                child: list.isEmpty
+                    ? Center(child: Text('سروری نیست', style: TextStyle(color: kMuted)))
+                    : ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                        itemCount: list.length,
+                        itemBuilder: (_, i) => _row(list[i]),
+                      ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+                child: Row(children: [
+                  Expanded(
+                    child: Text(
+                      c.connected ? 'متصل • ${c.duration}' : (c.connecting ? 'در حال اتصال…' : 'قطع'),
+                      style: TextStyle(color: kText, fontWeight: FontWeight.w800),
                     ),
-                  ],
-                ),
+                  ),
+                  FloatingActionButton.small(
+                    heroTag: 'servers-power',
+                    backgroundColor: on ? _ok : _gold,
+                    onPressed: () async => _snack(await c.toggle()),
+                    child: Icon(on ? Icons.stop_rounded : Icons.play_arrow_rounded, color: Colors.white),
+                  ),
+                ]),
               ),
-              const SizedBox(width: 8),
-              NeonButton(
-                label: reconnect ? 'اتصال مجدد' : 'اتصال',
-                icon: _acting ? null : (reconnect ? Icons.sync : Icons.bolt),
-                color: reconnect ? kAmber : kGreen,
-                onTap: _acting || c.busy ? null : _connectSelected,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _list(List<ServerNode> list) {
-    if (c.loadingSubs && c.nodes.isEmpty) {
-      return Center(child: CircularProgressIndicator(color: kGreen));
-    }
-    if (c.nodes.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 72,
-                height: 72,
-                decoration: BoxDecoration(
-                  color: kSurface2,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: kBorder),
-                  boxShadow: softInflated(elev: 8),
-                ),
-                child: Icon(Icons.dns_rounded, size: 36, color: const Color(0xFFD6A344).withValues(alpha: .9)),
-              ),
-              const SizedBox(height: 16),
-              Text('هنوز سروری ندارید',
-                  style: TextStyle(color: kText, fontWeight: FontWeight.w800, fontSize: 16)),
-              const SizedBox(height: 8),
-              Text(
-                'یک پروفایل HTTPS یا لینک تکی vless / vmess / trojan / ss اضافه کنید.\nلینک‌های تکی بعد از به‌روزرسانی پروفایل‌ها حفظ می‌شوند.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: kMuted, fontSize: 12.5, height: 1.45),
-              ),
-              const SizedBox(height: 18),
-              NeonButton(label: 'افزودن پروفایل / لینک', icon: Icons.add_link, onTap: widget.onGoSubs),
-            ],
-          ),
-        ),
-      );
-    }
-    if (list.isEmpty) {
-      return Center(
-        child: Text(
-          _tab == 3
-              ? 'هنوز سروری را ستاره نکرده‌اید'
-              : (_tab == 2 ? 'ابتدا «پینگ همه» را بزنید' : 'نتیجه‌ای یافت نشد'),
-          style: TextStyle(color: kMuted),
-        ),
-      );
-    }
-    // وقتی بیش از یک اشتراک داریم و فیلتری انتخاب نشده، سرورها زیر عنوان هر اشتراک می‌آیند
-    final entries = <Object>[];
-    if (_search.text.trim().isNotEmpty && c.subs.length > 1) {
-      final byTag = <String, List<ServerNode>>{};
-      for (final n in list) {
-        (byTag[n.subTag] ??= <ServerNode>[]).add(n);
-      }
-      final order = <String>[for (var i = 0; i < c.subs.length; i++) 'S${i + 1}'];
-      final tags = <String>[...order.where(byTag.containsKey), ...byTag.keys.where((t) => !order.contains(t))];
-      for (final t in tags) {
-        entries.add(_GroupHeader(t, byTag[t]!.length));
-        entries.addAll(byTag[t]!);
-      }
-    } else {
-      entries.addAll(list);
-    }
-    // نمایش شبکه‌ای: هر ردیف دو کارت؛ عنوان اشتراک ردیف را می‌شکند
-    final rows = <Object>[];
-    if (c.settings.gridView) {
-      List<ServerNode>? cur;
-      for (final e in entries) {
-        if (e is ServerNode) {
-          if (cur == null || cur.length == 2) {
-            cur = <ServerNode>[];
-            rows.add(cur);
-          }
-          cur.add(e);
-        } else {
-          rows.add(e);
-          cur = null;
-        }
-      }
-    } else {
-      rows.addAll(entries);
-    }
-    return RefreshIndicator(
-      color: kGreen,
-      backgroundColor: kSurface,
-      onRefresh: _refresh,
-      child: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-        itemCount: rows.length,
-        itemBuilder: (_, i) {
-          final e = rows[i];
-          if (e is List<ServerNode>) return _Appear(index: i, child: _gridRow(e));
-          if (e is ServerNode) return _Appear(index: i, child: _tile(e));
-          final h = e as _GroupHeader;
-          return SectionLabel('${_subName(h.tag)} • ${h.count}', icon: Icons.folder_open_outlined);
+            ]),
+          );
         },
-      ),
-    );
-  }
-
-  /// نگه‌داشتن روی سرور: QR و کپی لینک برای اشتراک‌گذاری
-  void _share(ServerNode n) {
-    HapticFeedback.selectionClick();
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: kSurface2,
-      isScrollControlled: true,
-      shape: BeveledRectangleBorder(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-        side: BorderSide(color: kBorder),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(n.displayName, maxLines: 2, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-              const SizedBox(height: 14),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
-                child: QrImageView(data: n.rawUri, size: 220),
-              ),
-              const SizedBox(height: 14),
-              NeonButton(
-                label: 'کپی لینک',
-                icon: Icons.copy,
-                onTap: () {
-                  Clipboard.setData(ClipboardData(text: n.rawUri));
-                  Navigator.pop(ctx);
-                  _snack('لینک کپی شد');
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _tile(ServerNode n) => GestureDetector(onLongPress: () => _share(n), child: _tileCard(n));
-
-  // ───────── نمایش شبکه‌ای (دو ستونه) ─────────
-  /// IPv4 را مثل ZEUS نیمه‌پنهان نشان می‌دهد (آخرین بخش ***)؛ دامنه کامل می‌ماند.
-  /// اگر نام از قبل پرچم دارد (🇩🇪 …) دوباره اضافه نشود
-  bool _startsWithFlag(String s) => RegExp(r'^[\u{1F1E6}-\u{1F1FF}]{2}', unicode: true).hasMatch(s);
-
-  String _maskedAddress(ServerNode n) {
-    final m = RegExp(r'^(\d{1,3}\.\d{1,3}\.\d{1,3})\.\d{1,3}$').firstMatch(n.host);
-    final h = m != null ? '${m.group(1)}.***' : n.host;
-    return n.port > 0 ? '$h:${n.port}' : h;
-  }
-
-  String _transport(ServerNode n) {
-    try {
-      final u = n.rawUri;
-      if (u.startsWith('vmess://')) {
-        final j = jsonDecode(utf8.decode(base64.decode(base64.normalize(u.substring(8))))) as Map;
-        return (j['net'] ?? 'tcp').toString().toLowerCase();
-      }
-      return (Uri.parse(u).queryParameters['type'] ?? 'tcp').toLowerCase();
-    } catch (_) {
-      return 'tcp';
-    }
-  }
-
-  /// مثل «VLESS / xhttp / reality»؛ tcp و none نمایش داده نمی‌شوند
-  String _kind(ServerNode n) {
-    final tr = _transport(n);
-    final sec = n.security.toLowerCase();
-    return [n.protocol, if (tr != 'tcp') tr, if (sec.isNotEmpty && sec != 'none') sec].join(' / ');
-  }
-
-  Widget _gridRow(List<ServerNode> p) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: _gridCard(p[0])),
-              const SizedBox(width: 10),
-              Expanded(child: p.length > 1 ? _gridCard(p[1]) : const SizedBox.shrink()),
-            ],
-          ),
-        ),
       );
-
-  Widget _gridCard(ServerNode n) {
-    final sel = n.rawUri == c.selUri;
-    final pend = !sel && n.rawUri == _pendingUri;
-    final probing = c.pingingUris.contains(n.rawUri);
-    final accent = sel ? kGreen : (pend ? kAmber : null);
-    final name = n.displayName.isEmpty ? (n.host.isEmpty ? 'سرور بی‌نام' : n.host) : n.displayName;
-    final ping = probing ? 'سنجش…' : (n.pingMs >= 0 ? '${n.pingMs}ms' : (n.pingMs == -1 ? 'timeout' : ''));
-    final pc = probing ? kAmber : (n.pingMs == -2 ? kMuted : pingColor(n.pingMs));
-    return GestureDetector(
-      onLongPress: () => _share(n),
-      child: GlassCard(
-        padding: const EdgeInsets.fromLTRB(10, 8, 2, 8),
-        borderColor: accent?.withValues(alpha: .7),
-        glow: sel || pend,
-        onTap: () => _select(n),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (accent != null) Container(width: 3, margin: const EdgeInsetsDirectional.only(end: 8), color: accent),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          (n.flag.isEmpty || _startsWithFlag(name)) ? name : '${n.flag} $name',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, height: 1.3, color: sel ? kGreen : kText),
-                        ),
-                      ),
-                      _cardMenu(n),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(_maskedAddress(n),
-                      textDirection: TextDirection.ltr,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: kMuted, fontSize: 11, fontFamily: kMono)),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(_kind(n),
-                            textDirection: TextDirection.ltr,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: kAmber, fontSize: 11, fontWeight: FontWeight.w700)),
-                      ),
-                      if (ping.isNotEmpty)
-                        Text(ping, style: TextStyle(color: pc, fontSize: 11.5, fontWeight: FontWeight.w800, fontFamily: kMono)),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _cardMenu(ServerNode n) => SizedBox(
-        width: 30,
-        height: 30,
-        child: PopupMenuButton<String>(
-          padding: EdgeInsets.zero,
-          color: kSurface2,
-          icon: Icon(Icons.more_vert, size: 18, color: kMuted),
-          onSelected: (v) {
-            switch (v) {
-              case 'share':
-                _share(n);
-              case 'fav':
-                c.toggleFavorite(n);
-              case 'ping':
-                c.pingOne(n);
-              case 'chain':
-                if (canBeChain(n.rawUri)) {
-                  c.setChain(n.rawUri);
-                  _snack('به‌عنوان سرور واسطه (زنجیره) تنظیم شد');
-                } else {
-                  _snack('WireGuard، Hysteria2 و TUIC نمی‌توانند واسطه باشند');
-                }
-              case 'delete':
-                () async {
-                  final ok = await showDialog<bool>(
-                    context: context,
-                    builder: (ctx) => AlertDialog(
-                      title: const Text('حذف سرور'),
-                      content: Text('«' + n.displayName + '» حذف شود؟'),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(ctx, false),
-                          child: const Text('انصراف'),
-                        ),
-                        TextButton(
-                          onPressed: () => Navigator.pop(ctx, true),
-                          child: const Text('حذف'),
-                        ),
-                      ],
-                    ),
-                  );
-                  if (ok == true) {
-                    await c.removeNode(n);
-                    if (context.mounted) {
-                      _snack('سرور حذف شد');
-                    }
-                  }
-                }();
-            }
-          },
-          itemBuilder: (_) => [
-            const PopupMenuItem(value: 'share', child: Text('QR / کپی لینک')),
-            PopupMenuItem(value: 'fav', child: Text(n.favorite ? 'حذف از علاقه‌مندی' : 'علاقه‌مندی')),
-            const PopupMenuItem(value: 'ping', child: Text('پینگ این سرور')),
-            const PopupMenuItem(value: 'chain', child: Text('سرور واسطه (زنجیره)')),
-            const PopupMenuItem(value: 'delete', child: Text('حذف این سرور')),
-          ],
-        ),
-      );
-
-
-  Widget _tileCard(ServerNode n) {
-    final sel = n.rawUri == c.selUri;
-    final pend = !sel && n.rawUri == _pendingUri;
-    final probing = c.pingingUris.contains(n.rawUri);
-    final pc = n.pingMs == -2 ? kMuted : pingColor(n.pingMs);
-    final ms = probing ? 'سنجش…' : (n.pingMs >= 0 ? '${n.pingMs} ms${n.viaTcp ? ' tcp' : ''}' : (n.pingMs == -1 ? 'timeout' : '— ms'));
-    final name = n.displayName.isEmpty ? (n.host.isEmpty ? 'سرور بی‌نام' : n.host) : n.displayName;
-    final Color? edge = sel ? const Color(0xFFD6A344) : (pend ? kAmber : null);
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        border: edge == null ? null : Border.all(color: edge, width: 2.5),
-      ),
-      child: GlassCard(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-        glow: sel || pend,
-        onTap: () => _select(n),
-        child: Row(
-          textDirection: TextDirection.ltr,
-          children: [
-            _flag(n, size: 48),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                textDirection: TextDirection.ltr,
-                children: [
-                  Text(name,
-                      textDirection: TextDirection.ltr,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: kText, fontSize: 14.5, fontWeight: FontWeight.w800)),
-                  Text(n.subtitle.isEmpty ? n.protocol : n.subtitle,
-                      textDirection: TextDirection.ltr,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: kMuted, fontSize: 12)),
-                ],
-              ),
-            ),
-            InkWell(
-              onTap: probing ? null : () => c.pingOne(n),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Directionality(textDirection: TextDirection.ltr, child: _signal(n.pingMs)),
-                    const SizedBox(height: 3),
-                    Text(ms,
-                        textDirection: TextDirection.ltr,
-                        style: TextStyle(color: probing ? kAmber : pc, fontSize: 11.5, fontWeight: FontWeight.w800)),
-                  ],
-                ),
-              ),
-            ),
-            if (sel)
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 4),
-                child: Icon(Icons.check_circle_rounded, color: Color(0xFF30251D), size: 26),
-              ),
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              onPressed: () => c.toggleFavorite(n),
-              icon: Icon(n.favorite ? Icons.star_rounded : Icons.star_border_rounded,
-                  color: n.favorite ? kAmber : kText, size: 24),
-            ),
-            _cardMenu(n),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// نشان «بهترین سرور» با کوتاه‌ترین پینگ — لمس = انتخاب
-  Widget _bestChip(ServerNode n) => GlassCard(
-        margin: EdgeInsets.zero,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        onTap: () => _select(n),
-        borderColor: kGreen.withValues(alpha: .5),
-        glow: true,
-        child: Row(
-          children: [
-            Text('⌁', style: TextStyle(color: kGreen, fontSize: 15, fontFamily: kMono)),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text('بهترین سرور: ${n.displayName}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
-            ),
-            Text('${n.pingMs} ms',
-                style: TextStyle(
-                    color: pingColor(n.pingMs), fontFamily: kMono, fontSize: 12, fontWeight: FontWeight.w700)),
-          ],
-        ),
-      );
-
-  Widget _flag(ServerNode n, {double size = 40}) => Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: kSurface2,
-          shape: BoxShape.circle,
-          border: Border.all(color: kBorder),
-        ),
-        child: n.flag.trim().isEmpty
-            ? Icon(Icons.public, color: kMuted, size: size * .5)
-            : Text(n.flag, style: TextStyle(fontSize: size * .5)),
-      );
-
-  Widget _signal(int ms) {
-    final level = ms < 0 ? 0 : (ms < 150 ? 4 : (ms < 300 ? 3 : (ms < 600 ? 2 : 1)));
-    final col = ms == -2 ? kMuted : pingColor(ms);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: List.generate(
-        4,
-        (i) => AnimatedContainer(
-          duration: const Duration(milliseconds: 300),
-          width: 3,
-          height: 6 + i * 3.0,
-          margin: const EdgeInsets.only(left: 2),
-          decoration: BoxDecoration(
-            color: i < level ? col : kBorder,
-            borderRadius: BorderRadius.circular(1),
-            boxShadow: i < level ? [BoxShadow(color: col.withValues(alpha: .6), blurRadius: 4)] : null,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// ورود پلکانی آیتم‌های لیست (فقط یک‌بار؛ در rebuildهای بعدی تکرار نمی‌شود)
-class _Appear extends StatelessWidget {
-  final int index;
-  final Widget child;
-  const _Appear({required this.index, required this.child});
-  @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: 1),
-        duration: Duration(milliseconds: 260 + index.clamp(0, 8).toInt() * 45),
-        curve: Curves.easeOutCubic,
-        builder: (_, v, w) => Opacity(
-          opacity: v,
-          child: Transform.translate(offset: Offset(0, (1 - v) * 14), child: w),
-        ),
-        child: child,
-      );
-}
-
-class _GroupHeader {
-  final String tag;
-  final int count;
-  const _GroupHeader(this.tag, this.count);
-}
-
-class _TabItem {
-  final String key;
-  final String label;
-  final int count;
-  const _TabItem(this.key, this.label, this.count);
-}
-
-/// نوار تب‌های اشتراک؛ قرص گرد با تب‌های قابل‌پیمایش و نشان تعداد (مثل ZEUS)
-class _SubTabBar extends StatelessWidget {
-  final List<_TabItem> items;
-  final String selected;
-  final ValueChanged<String> onSelect;
-  const _SubTabBar({required this.items, required this.selected, required this.onSelect});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 2, 16, 10),
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: kSurface2.withValues(alpha: .75),
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: kBorder),
-      ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (final t in items)
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onSelect(t.key),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: t.key == selected ? kGreen.withValues(alpha: .16) : Colors.transparent,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: t.key == selected ? kGreen.withValues(alpha: .55) : Colors.transparent),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 150),
-                        child: Text(
-                          t.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: t.key == selected ? kGreen : kMuted,
-                            fontWeight: t.key == selected ? FontWeight.w800 : FontWeight.w600,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: t.key == selected ? kGreen : kMuted.withValues(alpha: .35),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          '${t.count}',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            fontFamily: kMono,
-                            color: t.key == selected ? Colors.black : kText,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
 }

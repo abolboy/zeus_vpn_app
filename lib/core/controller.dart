@@ -1529,6 +1529,21 @@ Future<String?> connect() async {
     }
   }
 
+  /// سرورهای یکسان (بدون توجه به نام) در هر تب؛ انتخاب‌شده و علاقه‌مندی می‌ماند
+  Future<int> removeDuplicates() async {
+    String key(ServerNode n) => '${n.subTag}|${n.rawUri.split('#').first}';
+    final keep = <String, ServerNode>{};
+    for (final n in nodes) {
+      final old = keep[key(n)];
+      if (old == null || n.rawUri == selUri || (n.favorite && old.rawUri != selUri)) keep[key(n)] = n;
+    }
+    final removed = nodes.length - keep.length;
+    nodes = keep.values.toList();
+    await _saveNodes();
+    notifyListeners();
+    return removed;
+  }
+
   /// only = فقط سرورهای تبِ انتخاب‌شده؛ null = همه
   Future<void> pingAll({List<ServerNode>? only}) async {
     if (pinging || nodes.isEmpty) return;
