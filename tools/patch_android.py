@@ -296,7 +296,7 @@ class MainActivity : FlutterActivity() {
                         val mode = call.argument<String>("mode") ?: "masque"
                         val bind = call.argument<String>("bind") ?: "127.0.0.1:1819"
                         try {
-                            result.success(AetherGate.start(this, mode, bind, call.argument<Int>("attempt") ?: 0))
+                            result.success(AetherGate.start(this, mode, bind, call.argument<Int>("attempt") ?: 0, call.argument<List<String>>("args")))
                         } catch (e: Exception) {
                             result.error("aether", e.message, null)
                         }
@@ -522,7 +522,7 @@ object AetherGate {
         return false
     }
 
-    fun start(ctx: android.content.Context, mode: String, bind: String, attempt: Int): Boolean {
+    fun start(ctx: android.content.Context, mode: String, bind: String, attempt: Int, custom: List<String>? = null): Boolean {
         // فقط process را fire-and-forget می‌کند؛ wait برای SOCKS در Dart انجام می‌شود
         // تا MethodChannel (main thread) بلاک نشود → رفع ANR
         stop()
@@ -550,7 +550,8 @@ object AetherGate {
         )
 
         synchronized(logBuf) { logBuf.clear() }
-        val args = attempts[attempt.coerceIn(0, attempts.size - 1)]
+        val args = if (custom.isNullOrEmpty()) attempts[attempt.coerceIn(0, attempts.size - 1)]
+            else listOf(bin.absolutePath) + custom
         return try {
             val pb = ProcessBuilder(args)
             pb.redirectErrorStream(true)
@@ -569,7 +570,7 @@ object AetherGate {
                         val line = raw.replace(Regex("\u001B\\[[0-9;]*m"), "")
                         synchronized(logBuf) {
                             logBuf.addLast(line)
-                            while (logBuf.size > 25) logBuf.removeFirst()
+                            while (logBuf.size > 200) logBuf.removeFirst()
                         }
                         android.util.Log.i(TAG, line)
                     }

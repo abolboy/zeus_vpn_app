@@ -76,11 +76,12 @@ class AetherBridge {
     }
   }
 
-  static Future<bool> start({String mode = 'h2', int attempt = 0}) async {
+  static Future<bool> start({String mode = 'h2', int attempt = 0, List<String>? args}) async {
     try {
       final ok = await _ch.invokeMethod<bool>('start', <String, dynamic>{
         'mode': mode,
         'attempt': attempt,
+        if (args != null) 'args': args,
         'bind': '127.0.0.1:1819',
         'socksPort': 1819,
       });

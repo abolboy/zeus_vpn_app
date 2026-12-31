@@ -792,16 +792,21 @@ Future<String?> connect() async {
             final prefs = await SharedPreferences.getInstance();
             // حالتی که دفعهٔ قبل وصل شد، اول امتحان می‌شود
             final last = (prefs.getInt('aether_mode') ?? 0).clamp(0, 2).toInt();
-            final order = <int>{last, 0, 1, 2};
+            // تنظیم دستی کاربر (اگر ذخیره شده) قبل از حالت خودکار امتحان می‌شود
+            final custom = prefs.getStringList('aether_args');
+            final order = <int>{if (custom != null) -1, last, 0, 1, 2};
             for (final attempt in order) {
               if (mine != _attempt) break;
               final sw = Stopwatch()..start();
-              final aok = await AetherBridge.start(mode: 'h2', attempt: attempt);
+              final aok = await AetherBridge.start(
+                  mode: 'h2',
+                  attempt: attempt < 0 ? 0 : attempt,
+                  args: attempt < 0 ? ['--bind', '127.0.0.1:${AetherBridge.socksPort}', ...custom!] : null);
               if (aok) {
                 log(LogKind.core, 'Aether attempt ${attempt + 1}; searching for gateway (up to 2-3 min)');
-                if (await AetherBridge.waitTunnelReady(timeoutSec: attempt == 2 ? 140 : 45)) {
+                if (await AetherBridge.waitTunnelReady(timeoutSec: attempt < 0 || attempt == 2 ? 150 : 45)) {
                   _aetherActive = true;
-                  await prefs.setInt('aether_mode', attempt);
+                  if (attempt >= 0) await prefs.setInt('aether_mode', attempt);
                   log(LogKind.core,
                       'Aether ready (warp=on) mode=$attempt in ${sw.elapsed.inSeconds}s');
                   break;
