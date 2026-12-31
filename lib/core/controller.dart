@@ -270,8 +270,8 @@ class ZeusController extends ChangeNotifier {
         patt.mux = false;
         patt.blockQuic = true;
         patt.logLevel = 'warning';
-        await p.setString('patt_json', jsonEncode(patt.toJson()));
-        await p.setBool('smooth_v1', true);
+        p.setString('patt_json', jsonEncode(patt.toJson()));
+        p.setBool('smooth_v1', true);
       }
       final sj = p.getString('settings_json');
       if (sj != null) settings.loadJson(jsonDecode(sj) as Map);
