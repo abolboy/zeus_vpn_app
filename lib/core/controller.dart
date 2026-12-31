@@ -187,7 +187,8 @@ class ZeusController extends ChangeNotifier {
     log(LogKind.system, 'ZEUS starting…');
     await _initCore();
     await _detectRunningTunnel();
-    if (settings.autoConnect && !connected && !connecting && (selUri != null || warpReady)) {
+    if (settings.autoConnect && !connected && !connecting &&
+        (selUri != null || warpReady || engine == VpnEngine.wireguard)) {
       unawaited(connect());
     }
     if (subs.isNotEmpty) unawaited(syncAll());
@@ -679,7 +680,7 @@ Future<String?> connect() async {
     // حالت «فقط WARP»: با فعال بودن WARP و انتخاب کاربر، اتصال مستقیم WARP برقرار می‌شود
     // (بدون سرور). اگر سروری انتخاب نشده باشد هم WARP تنها گزینه است.
     var warpOnly = warpReady && (selUri == null || settings.warpMode == 'only');
-    if (selUri == null && !warpReady) return 'اول یک سرور انتخاب کنید';
+    if (selUri == null && !warpReady && engine != VpnEngine.wireguard) return 'اول یک سرور انتخاب کنید';
     busy = true;
     final mine = ++_attempt;
     _stopping = false;
@@ -697,7 +698,8 @@ Future<String?> connect() async {
           engine = await ZeusPrefs.getEngine();
         } catch (_) {}
         if (engine == VpnEngine.wireguard) {
-          if (!warpReady) {
+          // Aether کلید خودش را می‌سازد؛ ثبت‌نام فقط وقتی Aether نیست لازم است
+          if (!warpReady && !await AetherBridge.ensureBinary()) {
             log(LogKind.system, 'WARP not registered — auto register…');
             final regErr = await warpRegister(duringConnect: true);
             busy = true;
@@ -850,6 +852,9 @@ Future<String?> connect() async {
           log(LogKind.core, 'Sing-box does not support this link — using Xray', LogLevel.warn);
         }
       }
+      if (warpOnly && !_aetherActive && !warpReady) {
+        throw Exception('Aether وصل نشد و کلید WARP هم ثبت نشده؛ لاگ‌ها را ببینید');
+      }
       final cfg = warpOnly
           ? (_aetherActive
               ? _builder.buildAetherSocks(port: AetherBridge.socksPort)
@@ -897,6 +902,10 @@ Future<String?> connect() async {
       return null;
     } catch (e) {
       if (mine != _attempt) return null;
+      await SingboxCore.stop();
+      await AetherBridge.stop();
+      _sboxActive = false;
+      _aetherActive = false;
       conn = ConnState.disconnected;
       log(LogKind.connection, 'Connect failed: $e', LogLevel.error);
       return 'اتصال ناموفق: $e';
@@ -1101,10 +1110,11 @@ Future<String?> connect() async {
   }
 
   Future<_SubFetch> _fetchSub(String url) async {
-    final r = await _dio.get<String>(
-      url,
-      options: Options(responseType: ResponseType.plain, headers: {'User-Agent': 'v2rayNG/1.8.0'}),
-    );
+    Future<Response<String>> fetch(Dio d) => d.get<String>(
+          url,
+          options: Options(responseType: ResponseType.plain, headers: {'User-Agent': 'v2rayNG/1.8.0'}),
+        );
+    final r = connected ? await _viaTunnel(fetch) : await fetch(_dio);
     final body = r.data ?? '';
     final meta = parseSubMeta(body, (k) => r.headers.value(k));
     // اشتراک فرمت Clash / Clash.Meta (YAML با کلید proxies:)
@@ -1232,7 +1242,7 @@ Future<String?> connect() async {
         await _saveSel();
       }
       await _saveNodes();
-      log(LogKind.system, 'Loaded \( {nodes.length} servers ( \){manuals.length} manual)');
+      log(LogKind.system, 'Loaded ${nodes.length} servers (${manuals.length} manual)');
       notifyListeners();
       final failed = snapshot.where((s) => !s.lastOk).length;
       if (settings.autoTestAfterSync) unawaited(_postSyncPipeline());
@@ -1305,7 +1315,7 @@ Future<String?> connect() async {
     checkingUpdate = true;
     notifyListeners();
     try {
-      update = await checkForUpdate(_dio);
+      update = await checkForUpdate(connected ? _proxyDio : _dio);
       if (update != null) return manual ? 'نسخهٔ جدید: v' + update!.version : null;
       return manual ? 'نسخهٔ شما به‌روز است' : null;
     } catch (e) {

@@ -44,7 +44,7 @@ class _SecurityPageState extends State<SecurityPage> {
 
   Future<void> _engine(VpnEngine e) async {
     final needsWarp = e == VpnEngine.wireguard || e == VpnEngine.hybrid;
-    if (needsWarp && !_hasWarp) {
+    if (e == VpnEngine.hybrid && !_hasWarp) {
       _snack('اول WARP را در تنظیمات ثبت کنید');
       return;
     }

@@ -783,6 +783,7 @@ class _ServersPageState extends State<ServersPage> {
               icon: Icon(n.favorite ? Icons.star_rounded : Icons.star_border_rounded,
                   color: n.favorite ? kAmber : kText, size: 24),
             ),
+            _cardMenu(n),
           ],
         ),
       ),

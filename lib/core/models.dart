@@ -238,8 +238,11 @@ import 'dart:convert';
       if (d != null && d.contains('://')) text = d;
     }
     return text
-        .split(RegExp(r'[\r\n\s]+'))
+        // فاصله فقط وقتی جداکننده است که بعدش لینک تازه‌ای شروع شود
+        .split(RegExp(r'[\r\n]+|\s+(?=[A-Za-z][A-Za-z0-9+.\-]*://)'))
         .map((e) => e.trim())
+        // بدون «#نام» (و در vmess) هرچه بعد از فاصله باشد جزو لینک نیست
+        .map((e) => e.startsWith('vmess://') || !e.contains('#') ? e.split(RegExp(r'\s')).first : e)
         .where((e) => e.isNotEmpty && isSupportedLink(e) && !_isPlaceholder(e))
         .toList();
   }

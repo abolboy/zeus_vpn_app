@@ -1,4 +1,5 @@
 // lib/core/ping_engine.dart — تأخیر واقعی با Sing-box (مستقل از پلاگین)
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -57,6 +58,8 @@ Future<int> _measure(int port, String url) async {
   }
 }
 
+Future<void> _pingQueue = Future<void>.value();
+
 /// نتیجه: لینک → میلی‌ثانیه (یا -1). لینکی که در نقشه نیست سنجیده نشده است.
 Future<Map<String, int>> singboxDelays(
   List<String> uris,
@@ -86,6 +89,16 @@ Future<Map<String, int>> singboxDelays(
       await run(batch.sublist(half));
       return;
     }
+    // تا پورت باز نشده نسنج، وگرنه همه «بی‌پاسخ» می‌شوند
+    for (var t = 0; t < 20; t++) {
+      try {
+        final s = await Socket.connect('127.0.0.1', _basePort, timeout: const Duration(milliseconds: 500));
+        s.destroy();
+        break;
+      } catch (_) {
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+      }
+    }
     final results = await Future.wait([
       for (var i = 0; i < batch.length; i++)
         _measure(_basePort + i, url).then((ms) {
@@ -98,6 +111,11 @@ Future<Map<String, int>> singboxDelays(
     }
   }
 
+  // دو سنجش هم‌زمان پردازهٔ همدیگر را می‌کشتند
+  final before = _pingQueue;
+  final done = Completer<void>();
+  _pingQueue = done.future;
+  await before;
   try {
     for (var i = 0; i < list.length; i += 16) {
       await run(list.sublist(i, min(i + 16, list.length)));
@@ -106,6 +124,7 @@ Future<Map<String, int>> singboxDelays(
     try {
       await _ch.invokeMethod('stopPing');
     } catch (_) {}
+    done.complete();
   }
   return out;
 }

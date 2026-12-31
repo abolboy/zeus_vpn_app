@@ -423,14 +423,20 @@ object SingboxGate {
 
     @Synchronized
     fun stopPing(ctx: android.content.Context) {
-        pingProc?.destroy()
+        pingProc?.let {
+            it.destroy()
+            try { it.waitFor(1, java.util.concurrent.TimeUnit.SECONDS) } catch (_: Throwable) {}
+        }
         pingProc = null
         File(ctx.filesDir, "singbox-ping.json").delete()
     }
 
     @Synchronized
     fun stop(ctx: android.content.Context) {
-        proc?.destroy()
+        proc?.let {
+            it.destroy()
+            try { it.waitFor(1, java.util.concurrent.TimeUnit.SECONDS) } catch (_: Throwable) {}
+        }
         proc = null
         File(ctx.filesDir, "singbox.json").delete()
     }
