@@ -273,8 +273,8 @@ class ZeusController extends ChangeNotifier {
       if (nc != null) {
         nodes = (jsonDecode(nc) as List)
             .map((e) => ServerNode.fromJson(e as Map))
-            .where((n) => isSupportedLink(n.rawUri))
             .whereType<ServerNode>()
+            .where((n) => isSupportedLink(n.rawUri))
             .toList();
         // ✅ پینگ جلسهٔ قبل معتبر نیست؛ تا سنجش مجدد «تست‌نشده» نمایش داده شود
         for (final n in nodes) {
